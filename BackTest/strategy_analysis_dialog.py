@@ -8,12 +8,12 @@ import math
 from decimal import Decimal
 from datetime import datetime
 from .strategy_analysis_store import ranked_runs, run_return
-from PySide6.QtCore import Qt, QThread, Signal, QUrl
+from PySide6.QtCore import Qt, QThread, Signal, QUrl, QEvent, QTimer
 from PySide6.QtGui import QDesktopServices, QFont
-from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QPushButton,QComboBox,QTableWidget,QTableWidgetItem,QTextBrowser,QTabWidget,QInputDialog,QMessageBox,QFileDialog,QSplitter)
+from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QSizePolicy,QLayout,QPushButton,QComboBox,QTableWidget,QTableWidgetItem,QTextBrowser,QTabWidget,QInputDialog,QMessageBox,QFileDialog,QSplitter)
 from InnerStrategy.strategies.daily_accumulation_follow_strategy import DailyAccumulationFollowStrategy
 from InnerStrategy.strategies.unified_score_strategy import default_config
-from PySide6.QtWidgets import QSpinBox, QLabel
+from PySide6.QtWidgets import QSpinBox, QLabel, QLineEdit
 from .parameter_search import ALGORITHMS
 
 STORE = Path(__file__).resolve().parents[1]/'Config'/'strategy_analysis'
@@ -168,13 +168,32 @@ class StrategyAnalysisDialog(QDialog):
         self.setFont(QFont('Microsoft YaHei', 10))
         self.setWindowTitle('策略分析 · '+job.strategy_key); self.resize(1250,820)
         layout=QVBoxLayout(self); bar=QHBoxLayout(); layout.addLayout(bar)
+        self.tag_search=QLineEdit()
+        self.tag_search.setPlaceholderText('搜索参数名称，例如 42')
+        self.tag_search.setClearButtonEnabled(True)
+        self.tag_search.setMaximumWidth(260)
+        bar.addWidget(self.tag_search)
         self.tags=QComboBox(); bar.addWidget(self.tags)
+        self.tag_search.textChanged.connect(self.filter_tags)
+        self.tag_matches=QPushButton('查看匹配')
+        self.tag_matches.hide()
+        bar.addWidget(self.tag_matches)
+        self.tag_matches.clicked.connect(self.show_tag_matches)
+        self.tag_search.returnPressed.connect(self.show_tag_matches)
+        self.tags.setSizeAdjustPolicy(QComboBox.SizeAdjustPolicy.AdjustToMinimumContentsLengthWithIcon)
+        self.tags.setMinimumContentsLength(20)
+        self.tags.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
+        actions=QGridLayout(); layout.addLayout(actions)
+        action_index=0
         for label,callback in [('保存为新标签',self.save_tag),('删除选中参数',self.delete_tag),('恢复默认',self.defaults),('解除模型绑定',self.detach_model),('校验参数',self.check),('运行回测',self.run_backtest),('停止回测',self.stop_backtest),('导出寻参配置',self.export),('打开选中报告',self.open_report)]:
-            b=QPushButton(label); b.clicked.connect(callback); bar.addWidget(b)
+            if label=='解除模型绑定' and job.strategy_key=='S000004': continue
+            b=QPushButton(label); b.clicked.connect(callback)
+            actions.addWidget(b,action_index//5,action_index%5); action_index+=1
             if label=='解除模型绑定' and job.strategy_key=='S000004': b.hide()
             if label=='运行回测': self.run_button=b
             if label=='停止回测': self.stop_button=b; b.setEnabled(False)
         self.parameter_status=QLabel('当前为默认参数；运行使用表格当前值，修改后可保存为新标签。');layout.addWidget(self.parameter_status)
+        self.parameter_status.setWordWrap(True)
         self._loading_tag=False
         self._parameters_dirty=False
         searchbar=QHBoxLayout(); layout.addLayout(searchbar)
@@ -186,21 +205,58 @@ class StrategyAnalysisDialog(QDialog):
         self.search_budget=QSpinBox(); self.search_budget.setRange(1,10000); self.search_budget.setValue(20); searchbar.addWidget(self.search_budget)
         searchbar.addWidget(QLabel('随机种子'))
         self.search_seed=QSpinBox(); self.search_seed.setRange(0,2147483647); self.search_seed.setValue(42); searchbar.addWidget(self.search_seed)
-        self.search_button=QPushButton('寻找最优参数'); self.search_button.clicked.connect(self.start_search); searchbar.addWidget(self.search_button)
-        self.search_stop=QPushButton('停止寻参'); self.search_stop.setEnabled(False); self.search_stop.clicked.connect(self.stop_backtest); searchbar.addWidget(self.search_stop)
-        self.best_button=QPushButton('载入本次最佳参数'); self.best_button.setEnabled(False); self.best_button.clicked.connect(self.load_best); searchbar.addWidget(self.best_button)
+        search_actions=QHBoxLayout(); layout.addLayout(search_actions)
+        self.search_button=QPushButton('寻找最优参数'); self.search_button.clicked.connect(self.start_search); search_actions.addWidget(self.search_button)
+        self.search_stop=QPushButton('停止寻参'); self.search_stop.setEnabled(False); self.search_stop.clicked.connect(self.stop_backtest); search_actions.addWidget(self.search_stop)
+        self.best_button=QPushButton('载入本次最佳参数'); self.best_button.setEnabled(False); self.best_button.clicked.connect(self.load_best); search_actions.addWidget(self.best_button)
         self.search_status=QLabel('目标：当前区间扣费总收益最大（样本内）'); layout.addWidget(self.search_status)
+        self.search_status.setWordWrap(True)
         self.tabs=QTabWidget(); layout.addWidget(self.tabs)
+        self.tabs.setUsesScrollButtons(True)
+        self.tabs.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Expanding)
         self.table=QTableWidget(0,7); self.table.setHorizontalHeaderLabels(['参数路径','当前值(JSON)','含义','允许下限','允许上限','步长','参与搜索'])
         from .parameter_bounds import RangeDelegate
         self.table.setItemDelegate(RangeDelegate(self.table))
         self.tabs.addTab(self.table,'参数与搜索范围')
         self.help=QTextBrowser(); self.tabs.addTab(self.help,'交易规则与示意')
         self.results=QTableWidget(0,5); self.results.setHorizontalHeaderLabels(['运行时间','参数ID','状态','收益与诊断','报告路径']); self.tabs.addTab(self.results,'参数组收益比较')
-        from matplotlib.figure import Figure
-        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-        self.figure=Figure(); self.canvas=FigureCanvasQTAgg(self.figure)
-        self.tabs.addTab(self.canvas,'参数序号—收益')
+        from PySide6.QtWidgets import QWidget, QScrollArea
+        self.sensitivity_tab=QWidget()
+        sensitivity_layout=QVBoxLayout(self.sensitivity_tab)
+        self.sensitivity_button=QPushButton('分析选中参数 ±5 步')
+        self.sensitivity_button.clicked.connect(self.start_sensitivity)
+        sensitivity_actions=QHBoxLayout()
+        sensitivity_actions.addWidget(self.sensitivity_button)
+        self.sensitivity_stop=QPushButton('停止分析')
+        self.sensitivity_stop.setEnabled(False)
+        self.sensitivity_stop.clicked.connect(self.stop_sensitivity)
+        sensitivity_actions.addWidget(self.sensitivity_stop)
+        self.sensitivity_progress=QLabel('尚未开始')
+        sensitivity_actions.addWidget(self.sensitivity_progress)
+        sensitivity_actions.addStretch()
+        sensitivity_layout.addLayout(sensitivity_actions)
+        self.sensitivity_status=QLabel('选择上方最优参数标签后点击分析；勾选维度优先，否则分析所有可搜索数值维度。横轴为实际参数偏差，0 为参考值。')
+        self.sensitivity_status.setWordWrap(True)
+        sensitivity_layout.addWidget(self.sensitivity_status)
+        self.sensitivity_selection=QLabel('点击收益点查看参数编号、参数值与收益率')
+        self.sensitivity_selection.setWordWrap(True)
+        sensitivity_layout.addWidget(self.sensitivity_selection)
+        self._sensitivity_canvases=[]
+        self._selected_sensitivity_id=None
+        scroll=QScrollArea(); scroll.setWidgetResizable(True)
+        self.sensitivity_scroll=scroll
+        scroll.viewport().installEventFilter(self)
+        scroll.setHorizontalScrollBarPolicy(Qt.ScrollBarAlwaysOff)
+        self.sensitivity_charts=QWidget(); self.sensitivity_layout=QVBoxLayout(self.sensitivity_charts)
+        self.sensitivity_layout.setAlignment(Qt.AlignTop)
+        self.sensitivity_layout.setSizeConstraint(QLayout.SetMinAndMaxSize)
+        self.sensitivity_empty=QLabel('尚未生成参数敏感性图\n\n请先选择上方参考参数，再点击“分析选中参数 ±5 步”。\n相同参数及回测条件下的历史结果会自动恢复。')
+        self.sensitivity_empty.setAlignment(Qt.AlignCenter)
+        self.sensitivity_empty.setWordWrap(True)
+        self.sensitivity_empty.setMinimumHeight(180)
+        self.sensitivity_layout.addWidget(self.sensitivity_empty)
+        scroll.setWidget(self.sensitivity_charts); sensitivity_layout.addWidget(scroll)
+        self.tabs.addTab(self.sensitivity_tab,'参数偏差—收益')
         self.log=QTextBrowser(); self.tabs.addTab(self.log,'运行日志')
         self.table.itemSelectionChanged.connect(self.show_help)
         from .single_stock_widget import SingleStockWidget
@@ -229,11 +285,20 @@ class StrategyAnalysisDialog(QDialog):
         path=self.store/'runs.json'
         if path.exists():
             for record in json.loads(path.read_text(encoding='utf-8')): self.add_result(record)
+        for saved_path in sorted((self.store/'sensitivity').glob('SENS-*.json')):
+            try:
+                saved=json.loads(saved_path.read_text(encoding='utf-8'))
+                self.register_sensitivity_parameters(saved.get('points',[]),saved)
+            except (OSError,ValueError,KeyError,TypeError):
+                continue
         self.refresh_tags()
         self.tags.currentIndexChanged.connect(self.load_tag)
         self.table.itemChanged.connect(self.parameters_changed)
         if self.tags.count():self.tags.setCurrentIndex(0)
         self.tags.setToolTip('选择即载入参数及搜索范围；运行使用当前表格。切换标签会替换未保存的修改，请先保存为新标签。')
+        available=self.screen().availableGeometry()
+        self.resize(min(1250,available.width()-40),min(820,available.height()-80))
+        self.move(available.center()-self.rect().center())
 
     def parameters_changed(self,*args):
         if self._loading_tag:return
@@ -321,8 +386,64 @@ class StrategyAnalysisDialog(QDialog):
         try: self.values(); QMessageBox.information(self,'参数校验','校验通过')
         except Exception as exc: QMessageBox.warning(self,'参数错误',str(exc))
 
+    def register_sensitivity_parameters(self,points,snapshot):
+        """Use the same persistent IDs/order for charts and the parameter selector."""
+        known={r['id'] for r in self.runs}
+        reports={(r['id'],r.get('path','')) for r in self.runs if r['status']=='成功'}
+        changed=False
+        for point in points:
+            config=point['config']
+            try: validate(config)
+            except (ValueError,TypeError,KeyError): continue
+            ident=self.identity(config)
+            success=point.get('status')=='成功' and point.get('total_return') is not None
+            if ident in known and (not success or (ident,point.get('report','')) in reports): continue
+            record=dict(time=snapshot.get('time',''),id=ident,config=deepcopy(config),
+                        context=deepcopy(snapshot.get('context',{})),status=point['status'],
+                        message=f"敏感性分析：{point['parameter']}={point['value']}；{point['status']}",
+                        path=point.get('report',''),total_return=point.get('total_return'))
+            self.add_result(record); changed=True; known.add(ident)
+            if success: reports.add((ident,record['path']))
+        if changed:
+            self.store.mkdir(parents=True,exist_ok=True)
+            path=self.store/'runs.json'; temporary=path.with_suffix('.tmp')
+            temporary.write_text(json.dumps(self.runs,ensure_ascii=False,indent=2),encoding='utf-8')
+            temporary.replace(path)
+        return changed
+
+    def show_tag_matches(self):
+        if self.tags.count(): self.tags.showPopup()
+
+    def filter_tags(self,*args):
+        if not hasattr(self,'_tag_entries'): return
+        selected=self.tags.currentData(Qt.ItemDataRole.UserRole+2)
+        if selected is not None: self._tag_selected_key=selected
+        selected=getattr(self,'_tag_selected_key',None)
+        query=self.tag_search.text().strip().casefold()
+        self.tags.blockSignals(True); self.tags.clear()
+        for text,config,state,key in self._tag_entries:
+            if query and query not in text.casefold(): continue
+            self.tags.addItem(text,config)
+            i=self.tags.count()-1
+            self.tags.setItemData(i,state,Qt.ItemDataRole.UserRole+1)
+            self.tags.setItemData(i,key,Qt.ItemDataRole.UserRole+2)
+        self.tags.setCurrentIndex(self.tags.findData(selected,Qt.ItemDataRole.UserRole+2) if selected is not None else -1)
+        count=self.tags.count()
+        self.tag_matches.setVisible(bool(query))
+        self.tag_matches.setEnabled(count>0)
+        self.tag_matches.setText(f'查看匹配（{count}）')
+        self.tags.setPlaceholderText('无匹配参数，请修改搜索词' if not count else
+                                    f'已找到 {count} 个匹配参数，点击右侧箭头或“查看匹配”选择')
+        if query:
+            self.tags.setToolTip('匹配结果：\n'+'\n'.join(self.tags.itemText(i) for i in range(count)))
+        else:
+            self.tags.setToolTip('选择即载入参数；搜索框输入文字筛选，按回车展开匹配结果。')
+        self.tags.blockSignals(False)
+
     def refresh_tags(self):
         selected_key=self.tags.currentData(Qt.ItemDataRole.UserRole+2)
+        if selected_key is None and self.tags.currentData():
+            selected_key='run:'+self.identity(self.tags.currentData())
         self.tags.blockSignals(True)
         self.tags.clear(); self.store.mkdir(parents=True,exist_ok=True)
         ranked=ranked_runs(self.runs)
@@ -331,6 +452,11 @@ class StrategyAnalysisDialog(QDialog):
         for i,r in enumerate(ranked,1):
             known.add(r['id'])
             self.tags.addItem(f"{'最优 ' if i==1 else ''}参数{ids.index(r['id'])+1} · {r['id']} | 收益 {r['total_return']:.2%}", r['config'])
+            self.tags.setItemData(self.tags.count()-1,'run:'+r['id'],Qt.ItemDataRole.UserRole+2)
+        for r in self.runs:
+            if r['id'] in known or not r.get('config'): continue
+            known.add(r['id'])
+            self.tags.addItem(f"参数{ids.index(r['id'])+1} · {r['id']} | {r['status']}（暂无有效收益）",r['config'])
             self.tags.setItemData(self.tags.count()-1,'run:'+r['id'],Qt.ItemDataRole.UserRole+2)
         for path in sorted(self.store.glob('PS-*.json')):
             data=json.loads(path.read_text(encoding='utf-8'))
@@ -344,16 +470,231 @@ class StrategyAnalysisDialog(QDialog):
             self.tags.setCurrentIndex(-1)
         self.tags.blockSignals(False)
         if self._parameters_dirty:self.parameters_changed()
-        ax=self.figure.clear(); ax=self.figure.add_subplot(111)
-        # 序号按参数首次出现顺序稳定编号；下拉排序变化不会改变横坐标。
+        self._tag_entries=[(self.tags.itemText(i),self.tags.itemData(i),self.tags.itemData(i,Qt.ItemDataRole.UserRole+1),self.tags.itemData(i,Qt.ItemDataRole.UserRole+2)) for i in range(self.tags.count())]
+        self.filter_tags()
+    def restore_sensitivity(self):
+        if self.worker and self.worker.isRunning(): return
+        from .parameter_sensitivity import saved_sweeps, make_sweep, reuse_successes
+        base=deepcopy(self.tags.currentData())
+        if not base: return
+        if self.job.strategy_key=='S000004':
+            from quant.strategy.ma_breakout import SCHEMA
+            base=SCHEMA.validate(base)
+        job=self.job_provider() if hasattr(self,'job_provider') else self.job
+        snapshots=saved_sweeps(self.store/'sensitivity',base,job.__dict__)
+        if not snapshots:
+            if hasattr(self,'sensitivity_snapshot'):
+                self.draw_sensitivity([])
+                self.sensitivity_status.setText('当前参考参数及回测条件没有已保存分析，请点击分析按钮。')
+            return
+        latest=snapshots[0]
+        same=[s for s in snapshots if s['space']==latest['space']]
+        points=reuse_successes(make_sweep(base,latest['space']),same)
+        self.sensitivity_snapshot={k:deepcopy(v) for k,v in latest.items() if k not in ('points','stopped')}
+        # Restore the dimensions and grid so the next click continues the same sweep.
+        state={path:dict(selected=path in latest['space']) for path,_ in self.rows}
+        for path,spec in latest['space'].items():
+            state[path].update({k:str(display_value(path,v)) for k,v in spec.items()})
+        self._loading_tag=True
+        try: self.restore_search_editor(state)
+        finally: self._loading_tag=False
+        self._selected_sensitivity_id=None
+        self.draw_sensitivity(points)
+        self.sensitivity_progress.setText('已恢复｜'+self.sensitivity_progress.text())
+        self.sensitivity_status.setText(f"已恢复保存于 {latest['time']} 的分析；点击分析只补算未成功的参数。历史结果对应保存时的行情数据。")
+
+    def save_sensitivity_progress(self,points,stopped=False):
+        folder=self.store/'sensitivity'
+        try:
+            folder.mkdir(parents=True,exist_ok=True)
+            path=self._sensitivity_save_path
+            temporary=path.with_suffix('.tmp')
+            temporary.write_text(json.dumps({**self.sensitivity_snapshot,'points':points,'stopped':stopped},ensure_ascii=False,indent=2),encoding='utf-8')
+            temporary.replace(path)
+        except Exception as exc:
+            self.log.append('敏感性分析保存失败：'+str(exc))
+
+    def sensitivity_updated(self,points):
+        self.draw_sensitivity(points)
+        self.save_sensitivity_progress(points)
+
+    def start_sensitivity(self):
+        if self.worker and self.worker.isRunning(): return
+        try:
+            from .parameter_sensitivity import make_sweep, SensitivityWorker, saved_sweeps, reuse_successes
+            base=deepcopy(self.tags.currentData())
+            if not base: raise ValueError('请先在上方选择最优参数或已保存的参考参数。')
+            if self.job.strategy_key not in ('S000003','S000004'):
+                raise ValueError('当前策略尚不支持参数敏感性分析。')
+            if self.job.strategy_key=='S000004':
+                from quant.strategy.ma_breakout import SCHEMA
+                base=SCHEMA.validate(base)
+            job=deepcopy(self.job_provider() if hasattr(self,'job_provider') else self.job)
+            if job.strategy_key!=self.job.strategy_key: raise ValueError('主窗口策略已改变，请重新打开策略分析。')
+            space={}; selected={}
+            for row,(path,_) in enumerate(self.rows):
+                item=self.table.item(row,6)
+                if not item.flags() & Qt.ItemFlag.ItemIsEnabled: continue
+                spec=dict(zip(('low','high','step'),[internal_value(path,float(self.table.item(row,i).text())) for i in (3,4,5)]))
+                space[path]=spec
+                if item.checkState()==Qt.CheckState.Checked: selected[path]=spec
+            space=selected or space
+            if not space: raise ValueError('没有可分析的数值参数维度。')
+            points=make_sweep(base,space)
+            reuse_successes(points,saved_sweeps(self.store/'sensitivity',base,job.__dict__,space))
+            self._selected_sensitivity_id=None
+            self.sensitivity_selection.setText('点击收益点查看参数编号、参数值与收益率；悬停此处查看完整参数')
+            self.sensitivity_snapshot=dict(reference=self.tags.currentText(),config=base,space=space,
+                context=deepcopy(job.__dict__),time=datetime.now().isoformat(timespec='seconds'))
+            self.draw_sensitivity(points)
+            self.tabs.setCurrentWidget(self.sensitivity_tab)
+            if not any(p['status']=='待运行' for p in points):
+                self.sensitivity_progress.setText('已完成（复用历史结果）｜'+self.sensitivity_progress.text())
+                self.sensitivity_status.setText('当前参数与回测条件已全部分析完成，直接显示保存结果，无需重复回测。')
+                return
+            self._sensitivity_save_path=self.store/'sensitivity'/(datetime.now().strftime('SENS-%Y%m%d-%H%M%S-%f')+'.json')
+            self.worker=SensitivityWorker(job,points,self)
+            self.worker.progress.connect(self.log.append)
+            self.worker.updated.connect(self.sensitivity_updated)
+            self.worker.done.connect(self.sensitivity_done)
+            self.worker.finished.connect(self.worker_finished)
+            self.sensitivity_button.setEnabled(False)
+            self.sensitivity_stop.setEnabled(True)
+            self.run_button.setEnabled(False); self.search_button.setEnabled(False)
+            self.stop_button.setEnabled(True); self.search_stop.setEnabled(True)
+            self.sensitivity_status.setText(f"分析中：{self.sensitivity_snapshot['reference']}；{job.start_date}～{job.end_date}，{job.market_data_source}，{len(space)} 个维度。参考配置已冻结，表格当前值不替换选中标签。")
+            self.tabs.setCurrentWidget(self.sensitivity_tab)
+            self.worker.start()
+        except Exception as exc:
+            QMessageBox.warning(self,'无法分析',str(exc))
+
+    def stop_sensitivity(self):
+        from .parameter_sensitivity import SensitivityWorker
+        if isinstance(self.worker,SensitivityWorker) and self.worker.isRunning():
+            self.worker.requestInterruption()
+            self.sensitivity_stop.setEnabled(False)
+            self.stop_button.setEnabled(False); self.search_stop.setEnabled(False)
+            self.sensitivity_status.setText('正在停止分析：等待当前回测退出，已完成参数的收益图将保留并保存。')
+            self.log.append('停止敏感性分析：保留已完成参数，未完成参数不记为零收益。')
+
+    def sensitivity_done(self,points):
+        self.draw_sensitivity(points)
+        prefix='已停止' if self.worker.stopped else '分析完成'
+        self.sensitivity_progress.setText(prefix+'｜'+self.sensitivity_progress.text())
+        snapshot={**self.sensitivity_snapshot,'points':points,
+                  'stopped':self.worker.stopped}
+        self.save_sensitivity_progress(points,stopped=snapshot['stopped'])
+        count=sum(p['status']=='成功' for p in points)
+        prefix='已停止' if snapshot['stopped'] else '分析完成'
+        self.sensitivity_status.setText(f"{prefix}：{snapshot['reference']}；{count}/{len(points)} 个有效点。每图仅改变一个参数，0 是原参考值；缺失点见图下说明。邻近点可能超过原最优收益，不自动移动中心。")
+
+    def draw_sensitivity(self,points):
+        from matplotlib.figure import Figure
+        from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
+        if self.register_sensitivity_parameters(points,getattr(self,'sensitivity_snapshot',{})):
+            self.refresh_tags()
+        # Count actual backtests, not chart points: the shared centre runs once.
+        tasks={json.dumps(p['config'],sort_keys=True):p['status'] for p in points if p['status']!='跳过'}
+        completed=sum(status in ('成功','失败') for status in tasks.values())
+        failed=sum(status=='失败' for status in tasks.values())
+        skipped=sum(p['status']=='跳过' for p in points)
+        self.sensitivity_progress.setText(
+            f'已完成 {completed} 个 / 剩余 {len(tasks)-completed} 个'
+            f'（共 {len(tasks)} 组回测，失败 {failed} 组，跳过 {skipped} 个越界或无效点）')
+        while self.sensitivity_layout.count():
+            widget=self.sensitivity_layout.takeAt(0).widget()
+            if widget:
+                widget.hide()
+                widget.deleteLater()
+        self._sensitivity_canvases=[]
         ids=list(dict.fromkeys(r['id'] for r in self.runs))
-        points=sorted((ids.index(r['id'])+1,r['total_return']*100) for r in ranked)
-        ax.plot([x for x,y in points],[y for x,y in points],'o-')
-        ax.set_xlabel('参数序号',fontfamily='Microsoft YaHei'); ax.set_ylabel('总收益率 (%)',fontfamily='Microsoft YaHei')
-        ax.axhline(0,color='gray',linewidth=.7); ax.grid(alpha=.2)
-        if points: ax.set_xticks([x for x,y in points])
-        ax.set_title('每组参数最高成功回测收益（历史不同环境）',fontfamily='Microsoft YaHei')
-        self.figure.tight_layout(); self.canvas.draw_idle()
+        for point in points:
+            ident=self.identity(point['config'])
+            if ident not in ids: ids.append(ident)
+            point['parameter_id']=ident
+            point['parameter_number']=ids.index(ident)+1
+        for parameter in dict.fromkeys(p['parameter'] for p in points):
+            group=[p for p in points if p['parameter']==parameter]
+            figure=Figure(figsize=(9,3),layout='constrained')
+            ax=figure.add_subplot(111)
+            x=[display_value(parameter,p['delta']) for p in group]
+            y=[p['total_return']*100 if p['total_return'] is not None else float('nan') for p in group]
+            line,=ax.plot(x,y,'o-',picker=6)
+            centre=group[5]
+            ax.axvline(0,color='#dc2626',linestyle='--',label='参考参数（0）')
+            if centre['total_return'] is not None:
+                ax.scatter([0],[centre['total_return']*100],color='#dc2626',zorder=5)
+                ax.annotate(f"参考收益 {centre['total_return']:.2%}",
+                            (0,centre['total_return']*100),xytext=(8,-16),va='top',
+                            textcoords='offset points',fontfamily='Microsoft YaHei',color='#dc2626',
+                            bbox=dict(facecolor='white',edgecolor='none',alpha=.85))
+            if not any(p['total_return'] is not None for p in group):
+                ax.set_yticks([])
+                ax.text(.5,.55,'尚无有效收益数据（非 0%）\n中心参数优先回测，完成后立即显示',
+                        transform=ax.transAxes,ha='center',fontfamily='Microsoft YaHei',
+                        bbox=dict(facecolor='white',edgecolor='none',alpha=.9))
+            ax.set_xticks(x)
+            unit='（亿）' if parameter==AMOUNT_PATH else ''
+            ax.set_xlabel('相对参考值的偏差'+unit,fontfamily='Microsoft YaHei',fontsize=8)
+            ax.set_ylabel('总收益率 (%)',fontfamily='Microsoft YaHei',fontsize=8)
+            ax.set_title(f"{parameter} ｜参考值 {display_value(parameter,centre['center']):g} ｜步长 {display_value(parameter,group[6]['delta']):g}",fontfamily='Microsoft YaHei',fontsize=9)
+            ax.tick_params(labelsize=8)
+            ax.grid(alpha=.2)
+            ax.legend(prop={'family':'Microsoft YaHei','size':8})
+            canvas=FigureCanvasQTAgg(figure); canvas.setFixedHeight(210)
+            canvas.setMinimumWidth(0)
+            canvas.setSizePolicy(QSizePolicy.Ignored,QSizePolicy.Fixed)
+            self.sensitivity_layout.addWidget(canvas)
+            canvas._sensitivity_group=group
+            canvas._sensitivity_line=line
+            canvas._selection_artist=None
+            self._sensitivity_canvases.append(canvas)
+            canvas.mpl_connect('pick_event',lambda event,c=canvas:self.pick_sensitivity_point(event,c))
+            issues=[f"{p['offset']:+d}步：{p['reason'] or p['status']}" for p in group if p['status']!='成功']
+            if issues:
+                label=QLabel('；'.join(issues)); label.setWordWrap(True)
+                self.sensitivity_layout.addWidget(label)
+        QTimer.singleShot(0,self.fit_sensitivity_charts)
+
+    def eventFilter(self,watched,event):
+        if hasattr(self,'sensitivity_scroll') and watched is self.sensitivity_scroll.viewport() and event.type()==QEvent.Resize:
+            QTimer.singleShot(0,self.fit_sensitivity_charts)
+        return super().eventFilter(watched,event)
+
+    def fit_sensitivity_charts(self):
+        canvases=self._sensitivity_canvases
+        if not canvases:return
+        margins=self.sensitivity_layout.contentsMargins()
+        overhead=margins.top()+margins.bottom()+max(0,self.sensitivity_layout.count()-1)*self.sensitivity_layout.spacing()
+        for index in range(self.sensitivity_layout.count()):
+            widget=self.sensitivity_layout.itemAt(index).widget()
+            if widget not in canvases:
+                overhead+=widget.heightForWidth(self.sensitivity_scroll.viewport().width()-18) if widget.hasHeightForWidth() else widget.sizeHint().height()
+        # Two dimensions share the visible height; more dimensions remain scrollable.
+        height=max(160,(self.sensitivity_scroll.viewport().height()-overhead)//min(2,len(canvases)))
+        for canvas in canvases:
+            if canvas.height()!=height:canvas.setFixedHeight(height)
+
+    def pick_sensitivity_point(self,event,canvas):
+        if event.artist is not canvas._sensitivity_line or not len(event.ind):return
+        line=canvas._sensitivity_line
+        index=min(event.ind,key=lambda i:sum((a-b)**2 for a,b in zip(
+            line.axes.transData.transform((line.get_xdata()[i],line.get_ydata()[i])),
+            (event.mouseevent.x,event.mouseevent.y))))
+        point=canvas._sensitivity_group[index]
+        if point['total_return'] is None:return
+        self._selected_sensitivity_id=point['parameter_id']
+        self.sensitivity_selection.setText(
+            f"选中参数{point['parameter_number']} · {point['parameter_id']} ｜ {point['parameter']} = {display_value(point['parameter'],point['value']):g} ｜总收益 {point['total_return']:.2%}")
+        self.sensitivity_selection.setToolTip(json.dumps(point['config'],ensure_ascii=False,indent=2))
+        for chart in self._sensitivity_canvases:
+            if chart._selection_artist is not None:chart._selection_artist.remove();chart._selection_artist=None
+            for p in chart._sensitivity_group:
+                if p['parameter_id']==point['parameter_id'] and p['total_return'] is not None:
+                    chart._selection_artist=chart.figure.axes[0].scatter(
+                        [display_value(p['parameter'],p['delta'])],[p['total_return']*100],
+                        s=100,facecolors='none',edgecolors='#f59e0b',linewidths=2,zorder=6)
+            chart.draw_idle()
 
     def search_editor_state(self):
         # 保存所有行，包括未勾选的范围；当前值与搜索范围独立。
@@ -433,6 +774,7 @@ class StrategyAnalysisDialog(QDialog):
         self.parameter_status.setText('已应用：'+self.tags.currentText()+'；运行使用表格当前值。')
         if hasattr(self,'single_stock'): self.single_stock.mark_stale()
         if not state:self.log.append('此历史标签未保存搜索范围，已显示默认建议范围；修改后保存为新标签即可保留。')
+        self.restore_sensitivity()
 
     def identity(self,c): return 'PS-'+self.job.strategy_key+'-'+hashlib.sha256(json.dumps(c,sort_keys=True).encode()).hexdigest()[:16]
 
@@ -479,6 +821,10 @@ class StrategyAnalysisDialog(QDialog):
         self.add_result(record); (self.store/'runs.json').write_text(json.dumps(self.runs,ensure_ascii=False,indent=2),encoding='utf-8'); self.tabs.setCurrentWidget(self.results); self.refresh_tags()
 
     def stop_backtest(self):
+        from .parameter_sensitivity import SensitivityWorker
+        if isinstance(self.worker,SensitivityWorker):
+            self.stop_sensitivity()
+            return
         if self.worker and self.worker.isRunning():
             self.worker.requestInterruption(); self.stop_button.setEnabled(False)
             self.search_stop.setEnabled(False)
@@ -486,6 +832,8 @@ class StrategyAnalysisDialog(QDialog):
             self.log.append('正在停止：等待当前数据读取/特征计算完成，在下一个检查点退出。')
 
     def worker_finished(self):
+        self.sensitivity_button.setEnabled(True)
+        self.sensitivity_stop.setEnabled(False)
         self.run_button.setEnabled(True); self.stop_button.setEnabled(False)
         self.search_button.setEnabled(self.job.strategy_key in ('S000003','S000004')); self.search_stop.setEnabled(False)
 

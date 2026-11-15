@@ -282,12 +282,10 @@ class SingleStockWidget(QWidget):
         self.axes[0].plot(f.datetime,f.sell_ma,label=f"卖出均线 {self.config.get('sell_ma_window',self.config['ma_window'])} 日",color='#f59e0b',linestyle='--')
         trades=self.bundle['trades']
         trades=trades[trades.vt_symbol==self.symbol.currentText()] if not trades.empty else trades
-        for side,marker,color,label,offset in [('BUY','^','#dc2626','买入',-24),('SELL','v','#059669','卖出',24)]:
+        for side,marker,color,label in [('BUY','^','#dc2626','买入'),('SELL','v','#059669','卖出')]:
             t=trades[trades.side==side]
             if t.empty:continue
             self.axes[0].scatter(t.datetime,t.price,marker=marker,s=90,color=color,zorder=6,label=label)
-            for r in t.itertuples():
-                self.axes[0].annotate(label,(date2num(r.datetime),r.price),xytext=(0,offset),textcoords='offset points',ha='center',fontproperties=font,color=color)
         self.axes[0].legend(prop=font,loc='upper left')
         volume=pd.to_numeric(f.get('volume',pd.Series(index=f.index,dtype=float)),errors='coerce')
         valid=np.isfinite(volume)&(volume>=0)

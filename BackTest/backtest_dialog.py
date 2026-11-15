@@ -21,6 +21,7 @@ from PySide6.QtWidgets import (
     QPlainTextEdit,
     QPushButton,
     QSpinBox,
+    QSizePolicy,
     QVBoxLayout,
     QWidget,
 )
@@ -410,13 +411,15 @@ def _ensure_k_plot_canvas(plot_host: QWidget, result_widget: ResultWidget | None
         layout = QVBoxLayout(plot_host)
         layout.setContentsMargins(0, 0, 0, 0)
         plot_host.setLayout(layout)
-    fig = Figure(figsize=(8, 4), dpi=100)
+    fig = Figure(figsize=(8, 4), dpi=100, layout="constrained")
     # 价格与成交量共用日期轴；3:1 的高度兼顾 K 线可读性和量能观察。
     grid = fig.add_gridspec(4, 1, hspace=0.04)
     ax = fig.add_subplot(grid[:3, 0])
     volume_ax = fig.add_subplot(grid[3, 0], sharex=ax)
     ax.tick_params(axis="x", which="both", labelbottom=False)
     canvas = FigureCanvasQTAgg(fig)
+    canvas.setMinimumSize(0, 0)
+    canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
     # 导航工具栏：支持框选缩放、平移、重置等标准交互。
     toolbar = NavigationToolbar2QT(canvas, plot_host)
     # 使用更明确的中文提示，避免仅凭图标猜测功能。
@@ -434,8 +437,9 @@ def _ensure_k_plot_canvas(plot_host: QWidget, result_widget: ResultWidget | None
         action = getattr(toolbar, "_actions", {}).get(action_name)
         if action is not None:
             action.setToolTip(tip)
-    layout.addWidget(toolbar)
-    layout.addWidget(canvas)
+    layout.setSpacing(0)
+    layout.addWidget(toolbar, 0)
+    layout.addWidget(canvas, 1)
     setattr(plot_host, "_k_plot_canvas", canvas)
     setattr(plot_host, "_k_plot_ax", ax)
     setattr(plot_host, "_k_plot_volume_ax", volume_ax)
@@ -607,11 +611,11 @@ def _ensure_finance_plot_canvas(plot_host: QWidget, result_widget: ResultWidget 
         layout = QVBoxLayout(plot_host)
         layout.setContentsMargins(0, 0, 0, 0)
         plot_host.setLayout(layout)
-    fig = Figure(figsize=(8, 1.7), dpi=100)
-    # 双行标题同时展示组合名称和六项指标，预留顶部空间避免第一行被容器裁切。
-    fig.subplots_adjust(left=0.075, right=0.985, top=0.70, bottom=0.22)
+    fig = Figure(figsize=(8, 2.2), dpi=100, layout="constrained")
     ax = fig.add_subplot(111)
     canvas = FigureCanvasQTAgg(fig)
+    canvas.setMinimumSize(0, 0)
+    canvas.setSizePolicy(QSizePolicy.Expanding, QSizePolicy.Expanding)
     layout.addWidget(canvas)
     setattr(plot_host, "_finance_plot_canvas", canvas)
     setattr(plot_host, "_finance_plot_ax", ax)
@@ -724,6 +728,27 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
             benchmark = pd.DataFrame(columns=["datetime", "close"])
             _append_result_text(result_widget, f"基准行情加载失败（{BENCHMARK_SYMBOL}）：{type(exc).__name__}: {exc}")
     comparison = build_nav_comparison(equity, benchmark)
+    valid_benchmark = comparison.dropna(subset=["benchmark_nav"])
+    benchmark_source = "报告内嵌净值" if has_embedded_benchmark else _market_source_label(_bound_market_data_source(sub))
+    audit = f"基准核对：{benchmark_label}｜{benchmark_source}｜净值覆盖 {len(valid_benchmark)}/{len(comparison)} 日"
+    if not valid_benchmark.empty:
+        first, last = valid_benchmark.iloc[0], valid_benchmark.iloc[-1]
+        audit += (
+            f"｜{first['datetime']:%Y-%m-%d} 净值 {first['benchmark_nav']:.6f}"
+            f" → {last['datetime']:%Y-%m-%d} 净值 {last['benchmark_nav']:.6f}"
+        )
+    else:
+        audit += "｜未读取到有效基准，无法计算超额净值"
+    if not has_embedded_benchmark:
+        dates = pd.to_datetime(benchmark["datetime"], errors="coerce").dt.normalize()
+        matched = int(comparison["datetime"].isin(dates).sum())
+        audit += f"｜原始行情日期匹配 {matched}/{len(comparison)} 日"
+        if matched < len(comparison):
+            audit += "（存在缺失；首个有效值之后的缺口沿用前值）"
+    audit_key = (getattr(sub, "_latest_strategy_excel_path", ""), audit)
+    if getattr(sub, "_benchmark_audit_key", None) != audit_key:
+        _append_result_text(result_widget, audit)
+        setattr(sub, "_benchmark_audit_key", audit_key)
     if comparison.empty:
         ax.text(0.5, 0.5, "净值数据为空", ha="center", va="center", transform=ax.transAxes)
         ax.set_axis_off()
@@ -745,7 +770,7 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
     metrics = (
         f"总收益 {_format_percent(summary.total_return)}  |  "
         f"年化 {_format_percent(summary.annualized_return)}  |  "
-        f"最大回撤 {_format_percent(summary.max_drawdown)}  |  "
+        f"最大回撤 {_format_percent(summary.max_drawdown)}\n"
         f"夏普 {sharpe}  |  胜率 {_format_percent(summary.win_rate)}  |  "
         f"交易成功率(回合/交易日) {_format_percent(summary.trade_success_rate)}"
     )
@@ -776,19 +801,23 @@ def _k_plot_title(
     marks: pd.DataFrame,
     market_data_source: str = "qmt_dat",
 ) -> str:
+    from quant.data.localdata_market import load_instrument_name
+
+    name = load_instrument_name(symbol)
+    display_symbol = f"{symbol} {name}" if name else symbol
     summary = calculate_symbol_performance(bars, marks)
     source_label = _market_source_label(market_data_source)
     if summary.trade_days == 0:
-        return f"{symbol} 日K线（{source_label}）"
+        return f"{display_symbol} 日K线（{source_label}）"
     sharpe = "--" if summary.sharpe_ratio is None else f"{summary.sharpe_ratio:.2f}"
     metrics = (
         f"单股收益 {_format_percent(summary.total_return)}  |  "
         f"年化 {_format_percent(summary.annualized_return)}  |  "
-        f"最大回撤 {_format_percent(summary.max_drawdown)}  |  "
+        f"最大回撤 {_format_percent(summary.max_drawdown)}\n"
         f"夏普 {sharpe}  |  胜率 {_format_percent(summary.win_rate)}  |  "
         f"交易成功率(回合/交易日) {_format_percent(summary.trade_success_rate)}"
     )
-    return f"{symbol} 日K线（{source_label}）\n{metrics}"
+    return f"{display_symbol} 日K线（{source_label}）\n{metrics}"
 
 
 def _load_trade_markers_from_report(report_path: str | None, symbol: str) -> pd.DataFrame:
@@ -956,7 +985,10 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
     volume_ax.set_ylabel(f"成交量\n（{volume_unit}）", fontsize=9)
     volume_ax.grid(axis="y", alpha=0.2, linestyle="--")
     volume_ax.margins(x=0.01)
-    getattr(host, "_k_plot_fig").autofmt_xdate()
+    # Avoid autofmt_xdate's fixed subplot margins with constrained layout.
+    for label in volume_ax.get_xticklabels():
+        label.set_rotation(30)
+        label.set_horizontalalignment("right")
     # 每次完整重绘都把当前价格、成交量和日期范围登记为唯一 Home 基线。
     # 没有这两步时，工具栏是在空坐标轴上创建的，Home 可能无状态可恢复，
     # 或在切换股票后恢复到上一只股票的旧范围。

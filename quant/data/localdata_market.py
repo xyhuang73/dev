@@ -42,6 +42,23 @@ def _connect() -> duckdb.DuckDBPyConnection:
     return duckdb.connect(str(DB_PATH), read_only=True)
 
 
+def load_instrument_name(symbol: str) -> str:
+    """Read the local instrument display name without requiring a QMT connection.
+
+    Missing metadata must not prevent the price chart from being displayed.
+    Names are current local metadata, not historical names as of the bar date.
+    """
+    try:
+        with _connect() as con:
+            row = con.execute(
+                "SELECT name FROM instruments WHERE symbol = ?",
+                [str(symbol).strip().upper()],
+            ).fetchone()
+    except (FileNotFoundError, duckdb.Error):
+        return ""
+    return str(row[0]).strip() if row and row[0] else ""
+
+
 def _month_keys(start: str, end: str) -> list[str]:
     lo, hi = pd.to_datetime(start), pd.to_datetime(end)
     if lo > hi:

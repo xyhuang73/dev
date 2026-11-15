@@ -8,7 +8,7 @@ from pathlib import Path
 
 from PySide6.QtCore import QFile, QIODevice, Qt
 from PySide6.QtUiTools import QUiLoader
-from PySide6.QtWidgets import QWidget
+from PySide6.QtWidgets import QWidget, QSplitter, QGridLayout
 
 # 后续若在子窗体内绑定「开始回测」等控件，可在 backtest_dialog 中扩展 wire_backtest_dialog
 from .backtest_dialog import refresh_backtest_panel, wire_backtest_dialog
@@ -16,6 +16,42 @@ from .backtest_dialog import refresh_backtest_panel, wire_backtest_dialog
 
 # 项目根目录（BackTest 的上一级）
 _APP_DIR = Path(__file__).resolve().parent.parent
+
+
+def _install_chart_splitter(window):
+    """Let Qt size the chart area after the main window has laid out its centre."""
+    root = window.centralWidget()
+    finance = root.findChild(QWidget, "widget_finance")
+    candles = root.findChild(QWidget, "widget_K_plot")
+    log = root.findChild(QWidget, "plainTextEdit_result")
+    chart_top = finance.y()
+    log_width = log.width()
+    splitter = QSplitter(Qt.Vertical, root)
+    splitter.setObjectName("splitter_backtest_charts")
+    splitter.setChildrenCollapsible(False)
+    splitter.setHandleWidth(10)
+    splitter.setStyleSheet(
+        "QSplitter::handle:vertical { background: #cbd5e1; }"
+        "QSplitter::handle:vertical:hover { background: #60a5fa; }"
+    )
+    finance.setMinimumHeight(200)
+    candles.setMinimumHeight(300)
+    splitter.addWidget(finance)
+    splitter.addWidget(candles)
+    splitter.setSizes([220, 440])
+    splitter.handle(1).setCursor(Qt.SplitVCursor)
+    splitter.handle(1).setToolTip("上下拖动，调整净值图与 K 线图高度")
+    # The controls above chart_top keep their Designer positions. Only the
+    # log/chart body is managed here; never derive margins from root.size(),
+    # which is still Qt's temporary 100 x 30 size before the first show.
+    layout = QGridLayout(root)
+    layout.setContentsMargins(10, chart_top, 10, 10)
+    layout.setHorizontalSpacing(10)
+    log.setFixedWidth(log_width)
+    layout.addWidget(log, 0, 0)
+    layout.addWidget(splitter, 0, 1)
+    layout.setColumnStretch(1, 1)
+    layout.setRowStretch(0, 1)
 
 
 def load_backtest_window(parent: QWidget | None = None):
@@ -54,6 +90,7 @@ def load_backtest_window(parent: QWidget | None = None):
     window.setAttribute(Qt.WA_DeleteOnClose, False)
 
     window.setWindowTitle("回测")
+    _install_chart_splitter(window)
     return window
 
 
