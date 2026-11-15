@@ -1,0 +1,2021 @@
+[
+  {
+    "time": "2026-11-14T23:56:46",
+    "id": "PS-S000004-25daf78b7b40dc1a",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=21\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -2.76%；最大回撤 27.55%；成交 271 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-c80c013399ff453ba8bac01306dbd74b\\report.xlsx",
+    "config": {
+      "ma_window": 21,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.02764409288149783,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 1,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-14T23:57:15",
+    "id": "PS-S000004-3aa10aa899e0aff3",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=17\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 23.28%；最大回撤 20.97%；成交 275 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-a647360691564344bca9ef3d7028372d\\report.xlsx",
+    "config": {
+      "ma_window": 17,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.2328257135335028,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 2,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-14T23:58:04",
+    "id": "PS-S000004-43ed5debcd462889",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=14\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -19.65%；最大回撤 27.58%；成交 395 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-4485da596ff44022b559a5daaa069f81\\report.xlsx",
+    "config": {
+      "ma_window": 14,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1965405222499966,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 3,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-14T23:58:41",
+    "id": "PS-S000004-493a5e1924b56bee",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=30\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 4.43%；最大回撤 19.60%；成交 179 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-b541c3363dbf42e8978e30683f07976c\\report.xlsx",
+    "config": {
+      "ma_window": 30,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.04434240529750144,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 4,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-14T23:59:09",
+    "id": "PS-S000004-7c80f705177b12d2",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=24\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 21.51%；最大回撤 15.01%；成交 229 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-7b3211c39aa743bf86f2d834764b1404\\report.xlsx",
+    "config": {
+      "ma_window": 24,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.2150779345700018,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 5,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-14T23:59:38",
+    "id": "PS-S000004-d9032831a9611881",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=11\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 0.43%；最大回撤 24.81%；成交 423 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-9c1b89394ec1469e940265eb039de002\\report.xlsx",
+    "config": {
+      "ma_window": 11,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.004306900871504205,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 6,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:00:06",
+    "id": "PS-S000004-318952ad10b09f7b",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=10\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -15.56%；最大回撤 21.98%；成交 439 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-85a24233ce1046a4a8e2e989bbb86a73\\report.xlsx",
+    "config": {
+      "ma_window": 10,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1555995727274961,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 7,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:00:34",
+    "id": "PS-S000004-193c036e1571fa2d",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=15\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 6.16%；最大回撤 22.82%；成交 335 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-636dcf60d67c496ea947c111d1624878\\report.xlsx",
+    "config": {
+      "ma_window": 15,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.06156569326050376,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 8,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:01:02",
+    "id": "PS-S000004-7ff12e20e646a666",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=20\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -18.93%；最大回撤 24.20%；成交 283 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-811140e8b45d47b7b9eaee21b8d5fe6a\\report.xlsx",
+    "config": {
+      "ma_window": 20,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.189267562710998,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 9,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:01:30",
+    "id": "PS-S000004-832391a8f744d026",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=27\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 31.03%；最大回撤 13.46%；成交 177 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-bf43addc0a49488688fa87dce47fae60\\report.xlsx",
+    "config": {
+      "ma_window": 27,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.310294114417502,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 10,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:01:58",
+    "id": "PS-S000004-2b73810398a1ea75",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=16\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 39.90%；最大回撤 16.71%；成交 283 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-a6d6845f9d634b559366772f8edfaab3\\report.xlsx",
+    "config": {
+      "ma_window": 16,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.3989705068375029,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 11,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:02:25",
+    "id": "PS-S000004-1d55cf5657ac8377",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=23\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 8.53%；最大回撤 15.88%；成交 237 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-8cd5ef6789ec42688ccfb28ec99f0ade\\report.xlsx",
+    "config": {
+      "ma_window": 23,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.08527160309400239,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 12,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:02:55",
+    "id": "PS-S000004-a938e3f965d92e22",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=6\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -37.16%；最大回撤 49.28%；成交 617 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-076fac2c8d454d5ea22e79038a52adbc\\report.xlsx",
+    "config": {
+      "ma_window": 6,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.3715575739589952,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 13,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:03:30",
+    "id": "PS-S000004-236366c48fea7311",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=19\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -8.32%；最大回撤 21.58%；成交 257 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-045b137e1f044fd3ab0c8f21685e9469\\report.xlsx",
+    "config": {
+      "ma_window": 19,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.08323842887399824,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 14,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:04:04",
+    "id": "PS-S000004-580a6cc225e18b6b",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=28\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 20.33%；最大回撤 10.94%；成交 191 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-c4f83640815c441cbee4dd87fe2c5f02\\report.xlsx",
+    "config": {
+      "ma_window": 28,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.2032780378335017,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 15,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:04:46",
+    "id": "PS-S000004-aa479b4199b3db79",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=18\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -13.20%；最大回撤 29.79%；成交 297 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-a813bc9dd23c4f83a77d70ca5d77f9bf\\report.xlsx",
+    "config": {
+      "ma_window": 18,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1319854217914973,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 16,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:05:27",
+    "id": "PS-S000004-e16c1d45ea0caacd",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=7\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -29.84%；最大回撤 44.41%；成交 559 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-8d83ca57ef224e0f904a536f5ce51f23\\report.xlsx",
+    "config": {
+      "ma_window": 7,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.2984003120599941,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 17,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:06:04",
+    "id": "PS-S000004-7c307812309ed03e",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=22\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 28.41%；最大回撤 23.26%；成交 247 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-6a159f581f444b2387147559f25e1999\\report.xlsx",
+    "config": {
+      "ma_window": 22,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.2841056086795024,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 18,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:06:47",
+    "id": "PS-S000004-a11f602a3924c3dd",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=29\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 3.90%；最大回撤 22.48%；成交 213 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-7fb7348f9ba04dfca1e39f04ed6015aa\\report.xlsx",
+    "config": {
+      "ma_window": 29,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.03897789560400167,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 19,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:07:30",
+    "id": "PS-S000004-a7421f334eaf3dfe",
+    "status": "成功",
+    "message": "S000004 单均线突破 N=9\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -7.79%；最大回撤 23.91%；成交 479 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-1ac6e5f275404edc84bdbe869be7e37f\\report.xlsx",
+    "config": {
+      "ma_window": 9,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.07788172510849578,
+    "study_id": "SEARCH-20261114-235619-135215",
+    "trial_index": 20,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 5.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:27:13",
+    "id": "PS-S000004-30e7bef9afe741f8",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=75，卖出周期=170\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -14.56%；最大回撤 22.18%；成交 3 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-1e3caa9b74204a1cb92e0f75c0365baf\\report.xlsx",
+    "config": {
+      "ma_window": 75,
+      "sell_ma_window": 170,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1456312586699996,
+    "study_id": "SEARCH-20261115-002645-575330",
+    "trial_index": 1,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 250.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 250.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:27:40",
+    "id": "PS-S000004-5ed472ddf7cfb301",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=77，卖出周期=31\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -43.65%；最大回撤 45.39%；成交 23 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-22c0618f1aa548adb75a7e2d47578c3c\\report.xlsx",
+    "config": {
+      "ma_window": 77,
+      "sell_ma_window": 31,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.4365200561689992,
+    "study_id": "SEARCH-20261115-002645-575330",
+    "trial_index": 2,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 250.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 250.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:28:07",
+    "id": "PS-S000004-b06b8773210cb6ca",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=147，卖出周期=8\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -14.49%；最大回撤 23.96%；成交 41 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-cb52b4219a2541769863b6885c1cfcaa\\report.xlsx",
+    "config": {
+      "ma_window": 147,
+      "sell_ma_window": 8,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1449117735269975,
+    "study_id": "SEARCH-20261115-002645-575330",
+    "trial_index": 3,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 250.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 250.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:29:25",
+    "id": "PS-S000004-d042183b6ecf2f72",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=18，卖出周期=19\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -27.63%；最大回撤 47.59%；成交 57 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-869a4ba53afe46a48cfa3c242b5aff57\\report.xlsx",
+    "config": {
+      "ma_window": 18,
+      "sell_ma_window": 19,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.2763107035614969,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 1,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:29:53",
+    "id": "PS-S000004-5ad012a4f43b2834",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=22，卖出周期=14\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 6.09%；最大回撤 32.42%；成交 65 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-b21858ba0e6f47db9fb627fc5dc29276\\report.xlsx",
+    "config": {
+      "ma_window": 22,
+      "sell_ma_window": 14,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.06087867398950508,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 2,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:30:23",
+    "id": "PS-S000004-c395a130919b754d",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=3，卖出周期=24\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -11.37%；最大回撤 39.00%；成交 13 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-5f2084340a3144e18da62b838e4b08b3\\report.xlsx",
+    "config": {
+      "ma_window": 3,
+      "sell_ma_window": 24,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1136813440319987,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 3,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:30:51",
+    "id": "PS-S000004-9ca01d354e25e022",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=30，卖出周期=21\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -7.35%；最大回撤 32.25%；成交 31 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-f517b14284a94477ad186edbf30e8312\\report.xlsx",
+    "config": {
+      "ma_window": 30,
+      "sell_ma_window": 21,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.07346702903749758,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 4,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:31:21",
+    "id": "PS-S000004-dd34a7e5f7e3c6f3",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=3，卖出周期=5\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -16.97%；最大回撤 55.12%；成交 97 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-f8e299a049a046eebf02bd525f271766\\report.xlsx",
+    "config": {
+      "ma_window": 3,
+      "sell_ma_window": 5,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1697169167949962,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 5,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:31:50",
+    "id": "PS-S000004-156b1211a9059fe7",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=8，卖出周期=14\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -18.83%；最大回撤 59.00%；成交 65 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-99427609e83a4fdc8a4a335839e792c0\\report.xlsx",
+    "config": {
+      "ma_window": 8,
+      "sell_ma_window": 14,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1883079356354972,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 6,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:32:19",
+    "id": "PS-S000004-a10462c5a6f9bff3",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=20，卖出周期=12\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 66.67%；最大回撤 24.47%；成交 55 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-5f9961d3b70649cdaece5a0c6968820e\\report.xlsx",
+    "config": {
+      "ma_window": 20,
+      "sell_ma_window": 12,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.6666757522370048,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 7,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:32:48",
+    "id": "PS-S000004-de5fe47aec9e12f5",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=29，卖出周期=7\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 73.63%；最大回撤 26.18%；成交 77 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-808b277cba1b48768a4c800a3e1084d0\\report.xlsx",
+    "config": {
+      "ma_window": 29,
+      "sell_ma_window": 7,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.7363407234570052,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 8,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:33:18",
+    "id": "PS-S000004-5f3de87ad6fc13c5",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=3，卖出周期=28\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -2.99%；最大回撤 33.78%；成交 15 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-554db04b7fc1499fa98dbd79f8e94dc6\\report.xlsx",
+    "config": {
+      "ma_window": 3,
+      "sell_ma_window": 28,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.02993834560549824,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 9,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:33:46",
+    "id": "PS-S000004-45ae5946def18cdc",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=19，卖出周期=21\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 184.84%；最大回撤 26.25%；成交 27 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-9c63b6726ba047619b921fcfc3021faa\\report.xlsx",
+    "config": {
+      "ma_window": 19,
+      "sell_ma_window": 21,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 1.848374422548004,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 10,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:34:14",
+    "id": "PS-S000004-19cfbf8347394f48",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=7，卖出周期=5\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -27.04%；最大回撤 66.23%；成交 131 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-dc00ea8770fe4a5e89a0c315b2bd0a8d\\report.xlsx",
+    "config": {
+      "ma_window": 7,
+      "sell_ma_window": 5,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.2704314173809954,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 11,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:34:43",
+    "id": "PS-S000004-b6de2f51865c594f",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=22，卖出周期=3\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -12.32%；最大回撤 48.78%；成交 155 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-aca3fe66fc104bdfbdba67e87795082f\\report.xlsx",
+    "config": {
+      "ma_window": 22,
+      "sell_ma_window": 3,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1231679250099916,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 12,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:35:11",
+    "id": "PS-S000004-a98449e99752f695",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=8，卖出周期=20\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -33.45%；最大回撤 46.11%；成交 37 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-f2152563065a45b0942f18cd05fc7ecb\\report.xlsx",
+    "config": {
+      "ma_window": 8,
+      "sell_ma_window": 20,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.3345042804694983,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 13,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:35:40",
+    "id": "PS-S000004-1d05b283bad5962f",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=20，卖出周期=5\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -6.15%；最大回撤 36.55%；成交 105 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-35a81d45000044bb9c6b49ab8f23c281\\report.xlsx",
+    "config": {
+      "ma_window": 20,
+      "sell_ma_window": 5,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.0615209793794933,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 14,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:36:07",
+    "id": "PS-S000004-ec589a7ef61e088a",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=27，卖出周期=22\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -1.94%；最大回撤 35.03%；成交 45 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-b2fe8629a27e41aa96ebaa04905eed90\\report.xlsx",
+    "config": {
+      "ma_window": 27,
+      "sell_ma_window": 22,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.01939450429299627,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 15,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:36:35",
+    "id": "PS-S000004-13621a6f3f5e79b5",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=20，卖出周期=9\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -10.06%；最大回撤 31.54%；成交 73 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-c47e574da13b4f4a8f4508265eddbcc1\\report.xlsx",
+    "config": {
+      "ma_window": 20,
+      "sell_ma_window": 9,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.1006499431534957,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 16,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:37:03",
+    "id": "PS-S000004-52790bec537c825f",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=19，卖出周期=25\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 3.16%；最大回撤 32.68%；成交 29 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-cca10754772a431c96a3bea05d2a004a\\report.xlsx",
+    "config": {
+      "ma_window": 19,
+      "sell_ma_window": 25,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.03155892287850137,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 17,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:37:32",
+    "id": "PS-S000004-6b608caa5dc0495a",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=8，卖出周期=24\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -30.09%；最大回撤 40.74%；成交 29 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-23aba49a71794e088b40839a2bb7a70e\\report.xlsx",
+    "config": {
+      "ma_window": 8,
+      "sell_ma_window": 24,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": -0.3009352920639993,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 18,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:38:00",
+    "id": "PS-S000004-d47eb0d1a946d11d",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=4，卖出周期=19\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 36.62%；最大回撤 24.14%；成交 33 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-d07969847c2c43ab9d3aabc366d19193\\report.xlsx",
+    "config": {
+      "ma_window": 4,
+      "sell_ma_window": 19,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.3661844688345008,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 19,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T00:38:29",
+    "id": "PS-S000004-8273587c6dc5c26b",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=11，卖出周期=12\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 29.03%；最大回撤 32.04%；成交 85 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-5819da2ba1e84197bbab1f41f4c37a11\\report.xlsx",
+    "config": {
+      "ma_window": 11,
+      "sell_ma_window": 12,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 0.2902835480475061,
+    "study_id": "SEARCH-20261115-002858-051885",
+    "trial_index": 20,
+    "algorithm": "random",
+    "seed": 42,
+    "search_space": {
+      "ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      },
+      "sell_ma_window": {
+        "low": 2.0,
+        "high": 30.0,
+        "step": 1.0
+      }
+    },
+    "objective": "同区间扣费总收益最大"
+  },
+  {
+    "time": "2026-11-15T12:56:41",
+    "id": "PS-S000004-45ae5946def18cdc",
+    "status": "成功",
+    "message": "S000004 均线突破 买入周期=19，卖出周期=21\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 184.84%；最大回撤 26.25%；成交 27 笔。",
+    "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-7650816fb03e40919574da6fa3536fce\\report.xlsx",
+    "config": {
+      "ma_window": 19,
+      "sell_ma_window": 21,
+      "max_positions": 1,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "context": {
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "factor_key": "F000001",
+      "strategy_key": "S000004",
+      "backtest_mode": "vector",
+      "strategy_params": {},
+      "resolved_strategy_params": {},
+      "run_id": null,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "random_seed": 0
+    },
+    "total_return": 1.848374422548004
+  }
+]

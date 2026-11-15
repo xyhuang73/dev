@@ -59,7 +59,7 @@ class _AlwaysLongStrategy:
 
 
 class QixingaozhaoSimulationTests(unittest.TestCase):
-    def test_missing_index_uses_equal_weight_stock_pool_benchmark(self) -> None:
+    def test_missing_index_uses_zero_return_benchmark(self) -> None:
         dates = pd.to_datetime(["2022-01-03", "2022-01-04"])
         equity = pd.DataFrame({"datetime": dates, "unit_nav": [1.0, 1.1]})
         panel = pd.DataFrame(
@@ -73,9 +73,9 @@ class QixingaozhaoSimulationTests(unittest.TestCase):
 
         result, benchmark_name = _attach_benchmark_nav(equity, panel, ["600001.SH", "600002.SH"])
 
-        self.assertEqual(benchmark_name, "本次股票池等权基准")
-        self.assertAlmostEqual(float(result.iloc[-1]["benchmark_nav"]), 1.1)
-        self.assertAlmostEqual(float(result.iloc[-1]["excess_nav"]), 1.0)
+        self.assertEqual(benchmark_name, "沪深300缺失（对照收益按0）")
+        self.assertAlmostEqual(float(result.iloc[-1]["benchmark_nav"]), 1.0)
+        self.assertAlmostEqual(float(result.iloc[-1]["excess_nav"]), 1.1)
 
     def test_close_signal_executes_at_next_open_and_marks_to_market(self) -> None:
         dates = [pd.Timestamp("2022-01-03"), pd.Timestamp("2022-01-04"), pd.Timestamp("2022-01-05")]

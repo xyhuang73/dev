@@ -139,14 +139,14 @@ def build_registry_dict() -> dict[str, Any]:
     strategies = [spec.legacy_entry() for spec in list_strategy_specs()]
 
     return {
-        "version": 3,
+        "version": 5,
         "factors": factors,
         "strategies": strategies,
     }
 
 
 # 注册表结构升级时递增，旧文件会自动重写
-_MIN_REGISTRY_VERSION = 3
+_MIN_REGISTRY_VERSION = 5
 
 
 def ensure_inner_registry_file() -> Path:

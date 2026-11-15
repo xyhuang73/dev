@@ -1,0 +1,478 @@
+{
+  "name": "参数标签-20261114-215635-430301",
+  "id": "PS-S000003-89d1c53c03d76171",
+  "config": {
+    "data": {
+      "benchmark": "000300.SH",
+      "end": null,
+      "source": null,
+      "start": null
+    },
+    "decision": {
+      "buy_threshold": 0.005,
+      "buy_uncertainty_weight": 1.0,
+      "sell_threshold": 0.005,
+      "sell_uncertainty_weight": 1.0
+    },
+    "entry": {
+      "breakout_atr_max": 1.0,
+      "breakout_atr_min": 0.1,
+      "close_location_min": 0.75,
+      "open_gap_atr_max": 0.5,
+      "risk_atr_max": 2.0,
+      "risk_atr_min": 0.8,
+      "risk_price_max": 0.08,
+      "trend_ma": 60,
+      "volume_ratio_max": 3.0,
+      "volume_ratio_min": 1.3
+    },
+    "execution": {
+      "fees": null,
+      "fill": "next_tradable_open",
+      "missing_cost_policy": "require_explicit_resolution",
+      "signal": "close",
+      "slippage": null
+    },
+    "exit": {
+      "failed_breakout_atr": 0.5,
+      "failed_breakout_days": 5,
+      "initial_price_atr": 2.0,
+      "initial_structure_atr": 1.0,
+      "max_age": 30,
+      "partial_exit_fraction": 0.5,
+      "profit_floor_r": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "progress_check_day": 10,
+      "progress_min_r": 0.5,
+      "schedule": [
+        {
+          "atr_multiple": 3.0,
+          "through_day": 10,
+          "tp1_r": 2.0,
+          "tp2_r": 4.0
+        },
+        {
+          "atr_multiple": 2.5,
+          "through_day": 20,
+          "tp1_r": 2.0,
+          "tp2_r": 3.0
+        },
+        {
+          "atr_multiple": 2.0,
+          "through_day": 30,
+          "tp1_r": 1.5,
+          "tp2_r": 2.0
+        }
+      ]
+    },
+    "features": {
+      "atr_method": "simple",
+      "atr_window": 20,
+      "up_down_days_min": 3,
+      "weights": {
+        "A": 0.25,
+        "L": 0.2,
+        "M": 0.25,
+        "U": 0.3
+      },
+      "window": 20
+    },
+    "filter": {
+      "A_min": 0.1,
+      "L_min": 0.0,
+      "M_strict_min": 0.0,
+      "U_min": 1.2,
+      "score_min": 70
+    },
+    "model": {
+      "atr_window": 20,
+      "block_days": 20,
+      "ensemble_size": 20,
+      "horizon": 5,
+      "lookback": 30,
+      "refit_days": 20,
+      "regularization": 0.01,
+      "seed": 42,
+      "training_fraction": 0.8
+    },
+    "portfolio": {
+      "add_positions": false,
+      "max_positions": 1,
+      "mean_amount_participation_max": 0.005,
+      "risk_per_trade": 0.005,
+      "risk_total_max": 0.03,
+      "weight_max": 1.0
+    },
+    "risk": {
+      "max_hold_days": 30,
+      "max_missing_prediction_days": 3,
+      "stop_loss_pct": 0.08,
+      "trailing_drawdown_pct": 0.1
+    },
+    "status": "research_unvalidated",
+    "strategy_id": "daily_accumulation_follow_v1",
+    "training_setup": {
+      "allow_short_history": true,
+      "benchmark": "000300.SH",
+      "data_end": "2021-12-31",
+      "data_start": "2021-01-01",
+      "max_symbols": 300,
+      "source": "T",
+      "train_end": "2021-06-30",
+      "train_start": "2021-01-01",
+      "validation_end": "2021-12-31",
+      "validation_start": "2021-07-01"
+    },
+    "universe": {
+      "complete_history_days": 30,
+      "listing_days_min": 30,
+      "mean_amount_20_min": 50000000
+    },
+    "validation": {
+      "cost_stress_multiple": 2.0,
+      "final_holdout_fraction": 0.2,
+      "purge_days": 30,
+      "train_years": 3,
+      "validation_years": 1,
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ]
+    },
+    "version": "3.0.0"
+  },
+  "search_editor": {
+    "data.benchmark": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "data.end": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "data.source": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "data.start": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "decision.buy_threshold": {
+      "low": "0.0",
+      "high": "0.03",
+      "step": "0.001",
+      "selected": false
+    },
+    "decision.buy_uncertainty_weight": {
+      "low": "0.0",
+      "high": "3.0",
+      "step": "0.05",
+      "selected": false
+    },
+    "decision.sell_threshold": {
+      "low": "0.0",
+      "high": "0.03",
+      "step": "0.001",
+      "selected": false
+    },
+    "decision.sell_uncertainty_weight": {
+      "low": "0.0",
+      "high": "3.0",
+      "step": "0.05",
+      "selected": false
+    },
+    "execution.fees": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "execution.fill": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "execution.missing_cost_policy": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "execution.signal": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "execution.slippage": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "model.atr_window": {
+      "low": "10",
+      "high": "40",
+      "step": "1",
+      "selected": false
+    },
+    "model.block_days": {
+      "low": "5",
+      "high": "60",
+      "step": "1",
+      "selected": false
+    },
+    "model.ensemble_size": {
+      "low": "2",
+      "high": "30",
+      "step": "1",
+      "selected": false
+    },
+    "model.horizon": {
+      "low": "3",
+      "high": "30",
+      "step": "1",
+      "selected": false
+    },
+    "model.lookback": {
+      "low": "10",
+      "high": "60",
+      "step": "1",
+      "selected": false
+    },
+    "model.refit_days": {
+      "low": "5",
+      "high": "60",
+      "step": "1",
+      "selected": false
+    },
+    "model.regularization": {
+      "low": "0.0001",
+      "high": "1.0",
+      "step": "0.001",
+      "selected": false
+    },
+    "model.seed": {
+      "low": "0",
+      "high": "10000",
+      "step": "1",
+      "selected": false
+    },
+    "model.training_fraction": {
+      "low": "0.1",
+      "high": "1.0",
+      "step": "0.05",
+      "selected": false
+    },
+    "portfolio.max_positions": {
+      "low": "1",
+      "high": "2",
+      "step": "1",
+      "selected": false
+    },
+    "portfolio.mean_amount_participation_max": {
+      "low": "0",
+      "high": "1",
+      "step": "0.05",
+      "selected": false
+    },
+    "portfolio.risk_per_trade": {
+      "low": "0.002",
+      "high": "0.01",
+      "step": "0.05",
+      "selected": false
+    },
+    "portfolio.risk_total_max": {
+      "low": "0.01",
+      "high": "0.06",
+      "step": "0.05",
+      "selected": false
+    },
+    "portfolio.weight_max": {
+      "low": "0.05",
+      "high": "1",
+      "step": "0.05",
+      "selected": false
+    },
+    "risk.max_hold_days": {
+      "low": "5",
+      "high": "60",
+      "step": "1",
+      "selected": false
+    },
+    "risk.max_missing_prediction_days": {
+      "low": "1",
+      "high": "10",
+      "step": "1",
+      "selected": false
+    },
+    "risk.stop_loss_pct": {
+      "low": "0.02",
+      "high": "0.15",
+      "step": "0.05",
+      "selected": false
+    },
+    "risk.trailing_drawdown_pct": {
+      "low": "0.03",
+      "high": "0.2",
+      "step": "0.05",
+      "selected": false
+    },
+    "status": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "strategy_id": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.allow_short_history": {
+      "low": "",
+      "high": "",
+      "step": "1",
+      "selected": false
+    },
+    "training_setup.benchmark": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.data_end": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.data_start": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.max_symbols": {
+      "low": "0",
+      "high": "600",
+      "step": "1",
+      "selected": false
+    },
+    "training_setup.source": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.train_end": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.train_start": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.validation_end": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "training_setup.validation_start": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "universe.complete_history_days": {
+      "low": "30",
+      "high": "120",
+      "step": "1",
+      "selected": false
+    },
+    "universe.listing_days_min": {
+      "low": "30",
+      "high": "250",
+      "step": "1",
+      "selected": false
+    },
+    "universe.mean_amount_20_min": {
+      "low": "0.2",
+      "high": "5.0",
+      "step": "1e-08",
+      "selected": false
+    },
+    "validation.cost_stress_multiple": {
+      "low": "0",
+      "high": "4.0",
+      "step": "0.05",
+      "selected": false
+    },
+    "validation.final_holdout_fraction": {
+      "low": "0",
+      "high": "1",
+      "step": "0.05",
+      "selected": false
+    },
+    "validation.purge_days": {
+      "low": "0",
+      "high": "60",
+      "step": "1",
+      "selected": false
+    },
+    "validation.train_years": {
+      "low": "0",
+      "high": "6",
+      "step": "1",
+      "selected": false
+    },
+    "validation.validation_years": {
+      "low": "0",
+      "high": "2",
+      "step": "1",
+      "selected": false
+    },
+    "validation.variants": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    },
+    "version": {
+      "low": "",
+      "high": "",
+      "step": "0.05",
+      "selected": false
+    }
+  },
+  "search_editor_version": 1
+}

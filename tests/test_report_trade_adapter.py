@@ -18,6 +18,16 @@ from BackTest.report_trade_adapter import load_trade_markers, normalize_trade_ac
 
 
 class ReportTradeAdapterTests(unittest.TestCase):
+    def test_s000003_legacy_side_column(self):
+        with tempfile.TemporaryDirectory() as directory:
+            report = Path(directory) / 'legacy.xlsx'
+            pd.DataFrame([
+                dict(vt_symbol='000030.SZ', datetime='2021-11-23', side='BUY', price=7.633815),
+                dict(vt_symbol='000030.SZ', datetime='2021-12-03', side='SELL', price=8.41579),
+            ]).to_excel(report, sheet_name='逐笔买卖明细', index=False)
+            markers = load_trade_markers(report, '000030.SZ')
+        self.assertEqual(markers.action.tolist(), ['BUY', 'SELL'])
+
     def test_normalize_trade_action_accepts_english_and_chinese(self) -> None:
         self.assertEqual(normalize_trade_action("buy"), "BUY")
         self.assertEqual(normalize_trade_action("买入开仓"), "BUY")

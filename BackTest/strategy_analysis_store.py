@@ -1,0 +1,73 @@
+"""参数收益排名；收益为扣费后总收益率，失败/取消不参与。"""
+import json
+import math
+import re
+from pathlib import Path
+STORE=Path(__file__).resolve().parents[1]/'Config'/'strategy_analysis'
+
+def run_return(record):
+    if record.get('status')!='成功': return None
+    value=record.get('total_return')
+    if value is None and record.get('path') and Path(record['path']).is_file():
+        try:
+            import pandas as pd
+            rows=pd.read_excel(record['path'],sheet_name='组合收益统计')
+            value=dict(zip(rows.key,rows.value)).get('simple_return_vs_initial_capital')
+        except Exception: pass
+    if value is None:
+        match=re.search(r'总收益\s*([-+]?\d+(?:\.\d+)?)%',record.get('message',''))
+        if match: value=float(match.group(1))/100
+    try: return float(value) if math.isfinite(float(value)) else None
+    except (TypeError,ValueError): return None
+
+def read_runs():
+    path=STORE/'runs.json'
+    return json.loads(path.read_text(encoding='utf-8')) if path.exists() else []
+
+def ranked_runs(records):
+    best={}
+    for r in records:
+        value=run_return(r)
+        if value is None or not r.get('config'): continue
+        item=dict(r,total_return=value)
+        if r['id'] not in best or value>best[r['id']]['total_return']: best[r['id']]=item
+    return sorted(best.values(),key=lambda r:(-r['total_return'],r['id']))
+
+def apply_best(job):
+    """主窗口使用该策略历史成功记录中的最高收益参数，并显式记录来源环境。"""
+    if job.strategy_key!='S000003': return None
+    ranked=ranked_runs(read_runs())
+    if not ranked: return None
+    best=ranked[0]
+    job.strategy_params={**job.strategy_params,'strategy_config':best['config']}
+    job.resolved_strategy_params={}
+    return best
+
+
+def delete_parameter_set(parameter_id, store=None):
+    """删除一个参数组合的全部标签文件与排名记录；历史Excel报告保留。
+
+    只处理指定目录中的PS参数JSON，不使用记录里的报告路径进行文件删除。
+    """
+    directory = Path(store if store is not None else STORE).resolve()
+    if not re.fullmatch(r'PS-S00000[34]-[0-9a-f]{16}', parameter_id):
+        raise ValueError('无效参数编号')
+    files = []
+    for path in directory.glob('PS-*.json'):
+        if path.is_symlink() or path.resolve().parent != directory:
+            continue
+        data = json.loads(path.read_text(encoding='utf-8'))
+        if data.get('id') == parameter_id:
+            files.append(path)
+    runs_path = directory / 'runs.json'
+    if runs_path.is_symlink():
+        raise ValueError('参数记录不能为符号链接')
+    runs = json.loads(runs_path.read_text(encoding='utf-8')) if runs_path.exists() else []
+    remaining = [r for r in runs if r.get('id') != parameter_id]
+    if runs_path.exists():
+        temporary = directory / 'runs.delete.tmp'
+        temporary.write_text(json.dumps(remaining, ensure_ascii=False, indent=2), encoding='utf-8')
+        temporary.replace(runs_path)
+    for path in files:
+        path.unlink()
+    return remaining, len(files), len(runs)-len(remaining)

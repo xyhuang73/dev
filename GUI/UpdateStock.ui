@@ -1,4 +1,4 @@
-<?xml version="1.0" encoding="UTF-8"?>
+<?xml version='1.0' encoding='utf-8'?>
 <ui version="4.0">
  <class>MainWindow</class>
  <widget class="QMainWindow" name="MainWindow">
@@ -6,8 +6,8 @@
    <rect>
     <x>0</x>
     <y>0</y>
-    <width>790</width>
-    <height>335</height>
+    <width>1000</width>
+    <height>700</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -128,57 +128,468 @@
      <string>更新(独立行情)</string>
     </property>
    </widget>
-   <widget class="QLabel" name="label_local_source">
-    <property name="geometry"><rect><x>20</x><y>165</y><width>80</width><height>25</height></rect></property>
-    <property name="text"><string>数据源</string></property>
+   <widget class="QCheckBox" name="checkBox_import_q_daily">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>160</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>QMT日线数据目录</string>
+    </property>
    </widget>
-   <widget class="QComboBox" name="comboBox_local_source">
-    <property name="geometry"><rect><x>105</x><y>163</y><width>220</width><height>30</height></rect></property>
-    <item><property name="text"><string>T 数据 (CSV)</string></property></item>
-    <item><property name="text"><string>QMT 本地 DAT</string></property></item>
+   <widget class="QLineEdit" name="lineEdit_path_q_daily">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>158</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
    </widget>
-   <widget class="QLabel" name="label_local_period">
-    <property name="geometry"><rect><x>340</x><y>165</y><width>60</width><height>25</height></rect></property>
-    <property name="text"><string>周期</string></property>
+   <widget class="QPushButton" name="pushButton_browse_q_daily">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>158</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
    </widget>
-   <widget class="QComboBox" name="comboBox_local_period">
-    <property name="geometry"><rect><x>395</x><y>163</y><width>150</width><height>30</height></rect></property>
+   <widget class="QCheckBox" name="checkBox_import_t_daily">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>194</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>T每日指标目录</string>
+    </property>
    </widget>
-   <widget class="QPushButton" name="pushButton_local_import">
-    <property name="geometry"><rect><x>580</x><y>160</y><width>180</width><height>35</height></rect></property>
-    <property name="text"><string>导入到 LocalData</string></property>
+   <widget class="QLineEdit" name="lineEdit_path_t_daily">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>192</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_t_daily">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>192</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_import_stock_master">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>228</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>股票列表文件</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_stock_master">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>226</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_stock_master">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>226</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_import_calendar">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>262</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>交易日历文件</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_calendar">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>260</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_calendar">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>260</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_import_t_equity_minute">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>296</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>T股票分钟数据</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_t_equity_minute">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>294</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_t_equity_minute">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>294</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_import_t_index_minute">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>330</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>T指数分钟数据</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_t_index_minute">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>328</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_t_index_minute">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>328</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_import_market_stat">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>364</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>市场统计分钟数据</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_market_stat">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>362</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_market_stat">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>362</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_import_sector">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>398</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>行业板块分钟数据</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_sector">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>396</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_sector">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>396</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
    </widget>
    <widget class="QLabel" name="label_convert_start">
-    <property name="geometry"><rect><x>20</x><y>215</y><width>85</width><height>25</height></rect></property>
-    <property name="text"><string>转换起始</string></property>
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>446</y>
+      <width>85</width>
+      <height>25</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>转换起始</string>
+    </property>
    </widget>
    <widget class="QDateEdit" name="dateEdit_convert_start">
-    <property name="geometry"><rect><x>105</x><y>212</y><width>140</width><height>30</height></rect></property>
-    <property name="calendarPopup"><bool>true</bool></property>
+    <property name="geometry">
+     <rect>
+      <x>105</x>
+      <y>443</y>
+      <width>140</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="calendarPopup">
+     <bool>true</bool>
+    </property>
    </widget>
    <widget class="QLabel" name="label_convert_end">
-    <property name="geometry"><rect><x>265</x><y>215</y><width>85</width><height>25</height></rect></property>
-    <property name="text"><string>转换终止</string></property>
+    <property name="geometry">
+     <rect>
+      <x>265</x>
+      <y>446</y>
+      <width>85</width>
+      <height>25</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>转换终止</string>
+    </property>
    </widget>
    <widget class="QDateEdit" name="dateEdit_convert_end">
-    <property name="geometry"><rect><x>350</x><y>212</y><width>140</width><height>30</height></rect></property>
-    <property name="calendarPopup"><bool>true</bool></property>
+    <property name="geometry">
+     <rect>
+      <x>350</x>
+      <y>443</y>
+      <width>140</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="calendarPopup">
+     <bool>true</bool>
+    </property>
    </widget>
    <widget class="QLabel" name="label_max_symbols">
-    <property name="geometry"><rect><x>510</x><y>215</y><width>90</width><height>25</height></rect></property>
-    <property name="text"><string>最大股票数</string></property>
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>486</y>
+      <width>100</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>转换前 N 个标的</string>
+    </property>
    </widget>
    <widget class="QLineEdit" name="lineEdit_max_symbols">
-    <property name="geometry"><rect><x>605</x><y>212</y><width>80</width><height>30</height></rect></property>
-    <property name="text"><string>0</string></property>
+    <property name="geometry">
+     <rect>
+      <x>125</x>
+      <y>484</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>0</string>
+    </property>
+    <property name="toolTip">
+     <string>0表示不限制</string>
+    </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_force_overwrite">
+    <property name="geometry">
+     <rect>
+      <x>740</x>
+      <y>486</y>
+      <width>120</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>强制覆盖</string>
+    </property>
    </widget>
    <widget class="QLabel" name="label_import_progress">
-    <property name="geometry"><rect><x>20</x><y>255</y><width>520</width><height>25</height></rect></property>
-    <property name="text"><string>转换进度：空闲</string></property>
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>535</y>
+      <width>960</width>
+      <height>70</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>转换进度：空闲</string>
+    </property>
+    <property name="wordWrap">
+     <bool>true</bool>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_local_import">
+    <property name="geometry">
+     <rect>
+      <x>650</x>
+      <y>610</y>
+      <width>170</width>
+      <height>36</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>导入到 LocalData</string>
+    </property>
    </widget>
    <widget class="QPushButton" name="pushButton_local_stock_info">
-    <property name="geometry"><rect><x>580</x><y>250</y><width>180</width><height>35</height></rect></property>
-    <property name="text"><string>本地股票信息</string></property>
+    <property name="geometry">
+     <rect>
+      <x>835</x>
+      <y>610</y>
+      <width>145</width>
+      <height>36</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>本地股票信息</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_available_symbols">
+    <property name="geometry">
+     <rect>
+      <x>530</x>
+      <y>443</y>
+      <width>440</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>区间股票总数：统计中…</string>
+    </property>
+   </widget>
+   <widget class="QLabel" name="label_limit_hint">
+    <property name="geometry">
+     <rect>
+      <x>240</x>
+      <y>486</y>
+      <width>490</width>
+      <height>28</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>0 = 不限制；各行情类别按源文件排序取前 N 个</string>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_stop_import">
+    <property name="geometry">
+     <rect>
+      <x>480</x>
+      <y>610</y>
+      <width>150</width>
+      <height>36</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>停止解析</string>
+    </property>
    </widget>
   </widget>
   <widget class="QMenuBar" name="menubar">
@@ -186,13 +597,13 @@
     <rect>
      <x>0</x>
      <y>0</y>
-    <width>790</width>
+     <width>1000</width>
      <height>21</height>
     </rect>
    </property>
   </widget>
-  <widget class="QStatusBar" name="statusbar"/>
+  <widget class="QStatusBar" name="statusbar" />
  </widget>
- <resources/>
- <connections/>
+ <resources />
+ <connections />
 </ui>

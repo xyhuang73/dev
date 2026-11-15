@@ -1,0 +1,642 @@
+{
+  "study_id": "SEARCH-20261113-231657-348156",
+  "spec": {
+    "version": 1,
+    "context": {
+      "strategy_key": "S000003",
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "random_seed": 0
+    },
+    "params": {},
+    "base": {
+      "strategy_id": "daily_accumulation_follow_v1",
+      "version": "3.0.0",
+      "status": "research_unvalidated",
+      "data": {
+        "source": null,
+        "start": null,
+        "end": null,
+        "benchmark": "000300.SH"
+      },
+      "universe": {
+        "listing_days_min": 120,
+        "complete_history_days": 60,
+        "mean_amount_20_min": 100000000
+      },
+      "features": {
+        "window": 20,
+        "up_down_days_min": 3,
+        "atr_window": 20,
+        "atr_method": "simple",
+        "weights": {
+          "U": 0.3,
+          "A": 0.25,
+          "L": 0.2,
+          "M": 0.25
+        }
+      },
+      "filter": {
+        "U_min": 1.2,
+        "A_min": 0.1,
+        "L_min": 0.0,
+        "M_strict_min": 0.0,
+        "score_min": 70
+      },
+      "entry": {
+        "breakout_atr_min": 0.1,
+        "breakout_atr_max": 1.0,
+        "volume_ratio_min": 1.3,
+        "volume_ratio_max": 3.0,
+        "close_location_min": 0.75,
+        "trend_ma": 60,
+        "open_gap_atr_max": 0.5,
+        "risk_atr_min": 0.8,
+        "risk_atr_max": 2.0,
+        "risk_price_max": 0.08
+      },
+      "portfolio": {
+        "max_positions": 10,
+        "risk_per_trade": 0.005,
+        "weight_max": 0.1,
+        "risk_total_max": 0.03,
+        "mean_amount_participation_max": 0.005,
+        "add_positions": false
+      },
+      "exit": {
+        "initial_structure_atr": 1.0,
+        "initial_price_atr": 2.0,
+        "failed_breakout_days": 5,
+        "failed_breakout_atr": 0.5,
+        "progress_check_day": 10,
+        "progress_min_r": 0.5,
+        "max_age": 30,
+        "profit_floor_r": [
+          [
+            1,
+            0
+          ],
+          [
+            2,
+            1
+          ],
+          [
+            3,
+            2
+          ]
+        ],
+        "schedule": [
+          {
+            "through_day": 10,
+            "atr_multiple": 3.0,
+            "tp1_r": 2.0,
+            "tp2_r": 4.0
+          },
+          {
+            "through_day": 20,
+            "atr_multiple": 2.5,
+            "tp1_r": 2.0,
+            "tp2_r": 3.0
+          },
+          {
+            "through_day": 30,
+            "atr_multiple": 2.0,
+            "tp1_r": 1.5,
+            "tp2_r": 2.0
+          }
+        ],
+        "partial_exit_fraction": 0.5
+      },
+      "execution": {
+        "signal": "close",
+        "fill": "next_tradable_open",
+        "fees": null,
+        "slippage": null,
+        "missing_cost_policy": "require_explicit_resolution"
+      },
+      "validation": {
+        "variants": [
+          "A",
+          "B",
+          "C"
+        ],
+        "final_holdout_fraction": 0.2,
+        "train_years": 3,
+        "validation_years": 1,
+        "purge_days": 30,
+        "cost_stress_multiple": 2.0
+      },
+      "model": {
+        "lookback": 20,
+        "horizon": 10,
+        "train_days": 504,
+        "min_train_dates": 120,
+        "min_samples": 500,
+        "refit_days": 20,
+        "ensemble_size": 20,
+        "block_days": 20,
+        "seed": 42,
+        "atr_window": 20,
+        "regularization": 0.01
+      },
+      "decision": {
+        "buy_threshold": 0.005,
+        "buy_uncertainty_weight": 1.0,
+        "sell_threshold": 0.005,
+        "sell_uncertainty_weight": 1.0
+      },
+      "risk": {
+        "stop_loss_pct": 0.08,
+        "trailing_drawdown_pct": 0.1,
+        "max_hold_days": 30,
+        "max_missing_prediction_days": 3
+      }
+    },
+    "space": [
+      [
+        "decision.buy_threshold",
+        {
+          "low": 0.0,
+          "high": 0.02,
+          "step": 0.005
+        }
+      ],
+      [
+        "decision.sell_threshold",
+        {
+          "low": 0.0,
+          "high": 0.02,
+          "step": 0.005
+        }
+      ]
+    ],
+    "algorithm": "random",
+    "seed": 42,
+    "code": {
+      "BackTest/parameter_search.py": "c412507f6c86b3b5a2eea619621b080211d7b45dbaf32b0bb27bdf06ad43f4e3",
+      "BackTest/daily_accumulation_backtest_runner.py": "a93af68bcef6dca21f33505e8c6abd7ef2651762a7c658b50f28b1eebff70762",
+      "InnerStrategy/strategies/daily_accumulation_follow_strategy.py": "91caec01a4063c4fa86d2ea5cfeeecd7d661f322363bb2bf3bf5a98a1f040ee3"
+    }
+  },
+  "completed": 2,
+  "best": {
+    "strategy_id": "daily_accumulation_follow_v1",
+    "version": "3.0.0",
+    "status": "research_unvalidated",
+    "data": {
+      "source": null,
+      "start": null,
+      "end": null,
+      "benchmark": "000300.SH"
+    },
+    "universe": {
+      "listing_days_min": 120,
+      "complete_history_days": 60,
+      "mean_amount_20_min": 100000000
+    },
+    "features": {
+      "window": 20,
+      "up_down_days_min": 3,
+      "atr_window": 20,
+      "atr_method": "simple",
+      "weights": {
+        "U": 0.3,
+        "A": 0.25,
+        "L": 0.2,
+        "M": 0.25
+      }
+    },
+    "filter": {
+      "U_min": 1.2,
+      "A_min": 0.1,
+      "L_min": 0.0,
+      "M_strict_min": 0.0,
+      "score_min": 70
+    },
+    "entry": {
+      "breakout_atr_min": 0.1,
+      "breakout_atr_max": 1.0,
+      "volume_ratio_min": 1.3,
+      "volume_ratio_max": 3.0,
+      "close_location_min": 0.75,
+      "trend_ma": 60,
+      "open_gap_atr_max": 0.5,
+      "risk_atr_min": 0.8,
+      "risk_atr_max": 2.0,
+      "risk_price_max": 0.08
+    },
+    "portfolio": {
+      "max_positions": 10,
+      "risk_per_trade": 0.005,
+      "weight_max": 0.1,
+      "risk_total_max": 0.03,
+      "mean_amount_participation_max": 0.005,
+      "add_positions": false
+    },
+    "exit": {
+      "initial_structure_atr": 1.0,
+      "initial_price_atr": 2.0,
+      "failed_breakout_days": 5,
+      "failed_breakout_atr": 0.5,
+      "progress_check_day": 10,
+      "progress_min_r": 0.5,
+      "max_age": 30,
+      "profit_floor_r": [
+        [
+          1,
+          0
+        ],
+        [
+          2,
+          1
+        ],
+        [
+          3,
+          2
+        ]
+      ],
+      "schedule": [
+        {
+          "through_day": 10,
+          "atr_multiple": 3.0,
+          "tp1_r": 2.0,
+          "tp2_r": 4.0
+        },
+        {
+          "through_day": 20,
+          "atr_multiple": 2.5,
+          "tp1_r": 2.0,
+          "tp2_r": 3.0
+        },
+        {
+          "through_day": 30,
+          "atr_multiple": 2.0,
+          "tp1_r": 1.5,
+          "tp2_r": 2.0
+        }
+      ],
+      "partial_exit_fraction": 0.5
+    },
+    "execution": {
+      "signal": "close",
+      "fill": "next_tradable_open",
+      "fees": null,
+      "slippage": null,
+      "missing_cost_policy": "require_explicit_resolution"
+    },
+    "validation": {
+      "variants": [
+        "A",
+        "B",
+        "C"
+      ],
+      "final_holdout_fraction": 0.2,
+      "train_years": 3,
+      "validation_years": 1,
+      "purge_days": 30,
+      "cost_stress_multiple": 2.0
+    },
+    "model": {
+      "lookback": 20,
+      "horizon": 10,
+      "train_days": 504,
+      "min_train_dates": 120,
+      "min_samples": 500,
+      "refit_days": 20,
+      "ensemble_size": 20,
+      "block_days": 20,
+      "seed": 42,
+      "atr_window": 20,
+      "regularization": 0.01
+    },
+    "decision": {
+      "buy_threshold": 0.005,
+      "buy_uncertainty_weight": 1.0,
+      "sell_threshold": 0.015,
+      "sell_uncertainty_weight": 1.0
+    },
+    "risk": {
+      "stop_loss_pct": 0.08,
+      "trailing_drawdown_pct": 0.1,
+      "max_hold_days": 30,
+      "max_missing_prediction_days": 3
+    }
+  },
+  "score": 0.0,
+  "trials": [
+    {
+      "index": 1,
+      "config": {
+        "strategy_id": "daily_accumulation_follow_v1",
+        "version": "3.0.0",
+        "status": "research_unvalidated",
+        "data": {
+          "source": null,
+          "start": null,
+          "end": null,
+          "benchmark": "000300.SH"
+        },
+        "universe": {
+          "listing_days_min": 120,
+          "complete_history_days": 60,
+          "mean_amount_20_min": 100000000
+        },
+        "features": {
+          "window": 20,
+          "up_down_days_min": 3,
+          "atr_window": 20,
+          "atr_method": "simple",
+          "weights": {
+            "U": 0.3,
+            "A": 0.25,
+            "L": 0.2,
+            "M": 0.25
+          }
+        },
+        "filter": {
+          "U_min": 1.2,
+          "A_min": 0.1,
+          "L_min": 0.0,
+          "M_strict_min": 0.0,
+          "score_min": 70
+        },
+        "entry": {
+          "breakout_atr_min": 0.1,
+          "breakout_atr_max": 1.0,
+          "volume_ratio_min": 1.3,
+          "volume_ratio_max": 3.0,
+          "close_location_min": 0.75,
+          "trend_ma": 60,
+          "open_gap_atr_max": 0.5,
+          "risk_atr_min": 0.8,
+          "risk_atr_max": 2.0,
+          "risk_price_max": 0.08
+        },
+        "portfolio": {
+          "max_positions": 10,
+          "risk_per_trade": 0.005,
+          "weight_max": 0.1,
+          "risk_total_max": 0.03,
+          "mean_amount_participation_max": 0.005,
+          "add_positions": false
+        },
+        "exit": {
+          "initial_structure_atr": 1.0,
+          "initial_price_atr": 2.0,
+          "failed_breakout_days": 5,
+          "failed_breakout_atr": 0.5,
+          "progress_check_day": 10,
+          "progress_min_r": 0.5,
+          "max_age": 30,
+          "profit_floor_r": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "schedule": [
+            {
+              "through_day": 10,
+              "atr_multiple": 3.0,
+              "tp1_r": 2.0,
+              "tp2_r": 4.0
+            },
+            {
+              "through_day": 20,
+              "atr_multiple": 2.5,
+              "tp1_r": 2.0,
+              "tp2_r": 3.0
+            },
+            {
+              "through_day": 30,
+              "atr_multiple": 2.0,
+              "tp1_r": 1.5,
+              "tp2_r": 2.0
+            }
+          ],
+          "partial_exit_fraction": 0.5
+        },
+        "execution": {
+          "signal": "close",
+          "fill": "next_tradable_open",
+          "fees": null,
+          "slippage": null,
+          "missing_cost_policy": "require_explicit_resolution"
+        },
+        "validation": {
+          "variants": [
+            "A",
+            "B",
+            "C"
+          ],
+          "final_holdout_fraction": 0.2,
+          "train_years": 3,
+          "validation_years": 1,
+          "purge_days": 30,
+          "cost_stress_multiple": 2.0
+        },
+        "model": {
+          "lookback": 20,
+          "horizon": 10,
+          "train_days": 504,
+          "min_train_dates": 120,
+          "min_samples": 500,
+          "refit_days": 20,
+          "ensemble_size": 20,
+          "block_days": 20,
+          "seed": 42,
+          "atr_window": 20,
+          "regularization": 0.01
+        },
+        "decision": {
+          "buy_threshold": 0.005,
+          "buy_uncertainty_weight": 1.0,
+          "sell_threshold": 0.015,
+          "sell_uncertainty_weight": 1.0
+        },
+        "risk": {
+          "stop_loss_pct": 0.08,
+          "trailing_drawdown_pct": 0.1,
+          "max_hold_days": 30,
+          "max_missing_prediction_days": 3
+        }
+      },
+      "ok": true,
+      "message": "S000003 双目标函数与强制退出 v3\n探索回测：历史ST/退市状态及复权未核验；用已观察历史长度替代上市年龄，首版限主板，开盘涨跌5%保守拒单；不能作为正式可交易收益。\n总收益 0.00%，最大回撤 0.00%，成交 0 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\strategy\\strategy_backtest_S000003_20261113_231734_701828.xlsx",
+      "value": 0.0
+    },
+    {
+      "index": 2,
+      "config": {
+        "strategy_id": "daily_accumulation_follow_v1",
+        "version": "3.0.0",
+        "status": "research_unvalidated",
+        "data": {
+          "source": null,
+          "start": null,
+          "end": null,
+          "benchmark": "000300.SH"
+        },
+        "universe": {
+          "listing_days_min": 120,
+          "complete_history_days": 60,
+          "mean_amount_20_min": 100000000
+        },
+        "features": {
+          "window": 20,
+          "up_down_days_min": 3,
+          "atr_window": 20,
+          "atr_method": "simple",
+          "weights": {
+            "U": 0.3,
+            "A": 0.25,
+            "L": 0.2,
+            "M": 0.25
+          }
+        },
+        "filter": {
+          "U_min": 1.2,
+          "A_min": 0.1,
+          "L_min": 0.0,
+          "M_strict_min": 0.0,
+          "score_min": 70
+        },
+        "entry": {
+          "breakout_atr_min": 0.1,
+          "breakout_atr_max": 1.0,
+          "volume_ratio_min": 1.3,
+          "volume_ratio_max": 3.0,
+          "close_location_min": 0.75,
+          "trend_ma": 60,
+          "open_gap_atr_max": 0.5,
+          "risk_atr_min": 0.8,
+          "risk_atr_max": 2.0,
+          "risk_price_max": 0.08
+        },
+        "portfolio": {
+          "max_positions": 10,
+          "risk_per_trade": 0.005,
+          "weight_max": 0.1,
+          "risk_total_max": 0.03,
+          "mean_amount_participation_max": 0.005,
+          "add_positions": false
+        },
+        "exit": {
+          "initial_structure_atr": 1.0,
+          "initial_price_atr": 2.0,
+          "failed_breakout_days": 5,
+          "failed_breakout_atr": 0.5,
+          "progress_check_day": 10,
+          "progress_min_r": 0.5,
+          "max_age": 30,
+          "profit_floor_r": [
+            [
+              1,
+              0
+            ],
+            [
+              2,
+              1
+            ],
+            [
+              3,
+              2
+            ]
+          ],
+          "schedule": [
+            {
+              "through_day": 10,
+              "atr_multiple": 3.0,
+              "tp1_r": 2.0,
+              "tp2_r": 4.0
+            },
+            {
+              "through_day": 20,
+              "atr_multiple": 2.5,
+              "tp1_r": 2.0,
+              "tp2_r": 3.0
+            },
+            {
+              "through_day": 30,
+              "atr_multiple": 2.0,
+              "tp1_r": 1.5,
+              "tp2_r": 2.0
+            }
+          ],
+          "partial_exit_fraction": 0.5
+        },
+        "execution": {
+          "signal": "close",
+          "fill": "next_tradable_open",
+          "fees": null,
+          "slippage": null,
+          "missing_cost_policy": "require_explicit_resolution"
+        },
+        "validation": {
+          "variants": [
+            "A",
+            "B",
+            "C"
+          ],
+          "final_holdout_fraction": 0.2,
+          "train_years": 3,
+          "validation_years": 1,
+          "purge_days": 30,
+          "cost_stress_multiple": 2.0
+        },
+        "model": {
+          "lookback": 20,
+          "horizon": 10,
+          "train_days": 504,
+          "min_train_dates": 120,
+          "min_samples": 500,
+          "refit_days": 20,
+          "ensemble_size": 20,
+          "block_days": 20,
+          "seed": 42,
+          "atr_window": 20,
+          "regularization": 0.01
+        },
+        "decision": {
+          "buy_threshold": 0.01,
+          "buy_uncertainty_weight": 1.0,
+          "sell_threshold": 0.01,
+          "sell_uncertainty_weight": 1.0
+        },
+        "risk": {
+          "stop_loss_pct": 0.08,
+          "trailing_drawdown_pct": 0.1,
+          "max_hold_days": 30,
+          "max_missing_prediction_days": 3
+        }
+      },
+      "ok": true,
+      "message": "S000003 双目标函数与强制退出 v3\n探索回测：历史ST/退市状态及复权未核验；用已观察历史长度替代上市年龄，首版限主板，开盘涨跌5%保守拒单；不能作为正式可交易收益。\n总收益 0.00%，最大回撤 0.00%，成交 0 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\strategy\\strategy_backtest_S000003_20261113_231819_012620.xlsx",
+      "value": 0.0
+    }
+  ],
+  "sampling_diagnostics": {
+    "attempts": 3,
+    "duplicates": 0,
+    "accepted": 3,
+    "rejected": {},
+    "examples": {},
+    "outcome": "cancelled",
+    "space_size": 25
+  }
+}

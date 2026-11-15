@@ -10,7 +10,7 @@ from quant.strategy.registry import get_strategy_spec, list_strategy_specs
 class StrategyIdStabilityAndResolutionTests(unittest.TestCase):
     def test_official_strategy_ids_are_explicit_and_stable(self) -> None:
         specs = list_strategy_specs()
-        self.assertEqual([spec.strategy_id for spec in specs], ["S000001", "S000002"])
+        self.assertEqual([spec.strategy_id for spec in specs], ["S000001", "S000002", "S000003", "S000004"])
         self.assertEqual(get_strategy_spec("S000001").class_name, "QixingaozhaoEtfRotationStrategy")
         self.assertEqual(get_strategy_spec("S000002").class_name, "StratifiedLongShortSharpeEqualWeightStrategy")
 
@@ -18,7 +18,7 @@ class StrategyIdStabilityAndResolutionTests(unittest.TestCase):
         with patch("InnerStrategy.inner_registry._parse_strategy_classes", side_effect=AssertionError("不应扫描策略类编号")):
             registry = build_registry_dict()
 
-        self.assertEqual([row["id"] for row in registry["strategies"]], ["S000001", "S000002"])
+        self.assertEqual([row["id"] for row in registry["strategies"]], ["S000001", "S000002", "S000003", "S000004"])
 
     def test_parameter_schema_rejects_unknown_parameters(self) -> None:
         schema = get_strategy_spec("S000001").parameter_schema

@@ -1,0 +1,343 @@
+{
+  "study_id": "SEARCH-20261114-235619-135215",
+  "spec": {
+    "version": 1,
+    "context": {
+      "strategy_key": "S000004",
+      "initial_capital": 10000.0,
+      "start_date": "20210101",
+      "end_date": "20211230",
+      "market_data_source": "localdata_t",
+      "universe_size": 300,
+      "dataset_id": "market-localdata_t-1d",
+      "universe_id": "configured-current",
+      "random_seed": 0
+    },
+    "params": {},
+    "base": {
+      "ma_window": 12,
+      "max_positions": 5,
+      "commission_rate": 0.0003,
+      "minimum_commission": 5.0,
+      "slippage_bps": 5.0
+    },
+    "space": [
+      [
+        "ma_window",
+        {
+          "low": 5.0,
+          "high": 30.0,
+          "step": 1.0
+        }
+      ]
+    ],
+    "algorithm": "random",
+    "seed": 42,
+    "code": {
+      "BackTest/parameter_search.py": "c412507f6c86b3b5a2eea619621b080211d7b45dbaf32b0bb27bdf06ad43f4e3",
+      "BackTest/ma_breakout_backtest_runner.py": "cdd255bd539a33f47cf17d57b1d7f765dc877935299ed7b2d01590eb783c9a74",
+      "quant/strategy/ma_breakout.py": "3ba3723d3921995a47b72375ab5730cfdd19e9a93152434c6c38c59da8eb964d",
+      "quant/engine/close_signal_backtest.py": "a23f4468500ca0e20a5b4bee4b7d179d178f8ee91d75d13e06e4ec798812c5da"
+    }
+  },
+  "completed": 20,
+  "best": {
+    "ma_window": 16,
+    "max_positions": 5,
+    "commission_rate": 0.0003,
+    "minimum_commission": 5.0,
+    "slippage_bps": 5.0
+  },
+  "score": 0.3989705068375029,
+  "trials": [
+    {
+      "index": 1,
+      "config": {
+        "ma_window": 21,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=21\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -2.76%；最大回撤 27.55%；成交 271 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-c80c013399ff453ba8bac01306dbd74b\\report.xlsx",
+      "value": -0.02764409288149783
+    },
+    {
+      "index": 2,
+      "config": {
+        "ma_window": 17,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=17\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 23.28%；最大回撤 20.97%；成交 275 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-a647360691564344bca9ef3d7028372d\\report.xlsx",
+      "value": 0.2328257135335028
+    },
+    {
+      "index": 3,
+      "config": {
+        "ma_window": 14,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=14\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -19.65%；最大回撤 27.58%；成交 395 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-4485da596ff44022b559a5daaa069f81\\report.xlsx",
+      "value": -0.1965405222499966
+    },
+    {
+      "index": 4,
+      "config": {
+        "ma_window": 30,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=30\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 4.43%；最大回撤 19.60%；成交 179 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-b541c3363dbf42e8978e30683f07976c\\report.xlsx",
+      "value": 0.04434240529750144
+    },
+    {
+      "index": 5,
+      "config": {
+        "ma_window": 24,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=24\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 21.51%；最大回撤 15.01%；成交 229 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-7b3211c39aa743bf86f2d834764b1404\\report.xlsx",
+      "value": 0.2150779345700018
+    },
+    {
+      "index": 6,
+      "config": {
+        "ma_window": 11,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=11\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 0.43%；最大回撤 24.81%；成交 423 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-9c1b89394ec1469e940265eb039de002\\report.xlsx",
+      "value": 0.004306900871504205
+    },
+    {
+      "index": 7,
+      "config": {
+        "ma_window": 10,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=10\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -15.56%；最大回撤 21.98%；成交 439 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-85a24233ce1046a4a8e2e989bbb86a73\\report.xlsx",
+      "value": -0.1555995727274961
+    },
+    {
+      "index": 8,
+      "config": {
+        "ma_window": 15,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=15\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 6.16%；最大回撤 22.82%；成交 335 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-636dcf60d67c496ea947c111d1624878\\report.xlsx",
+      "value": 0.06156569326050376
+    },
+    {
+      "index": 9,
+      "config": {
+        "ma_window": 20,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=20\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -18.93%；最大回撤 24.20%；成交 283 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-811140e8b45d47b7b9eaee21b8d5fe6a\\report.xlsx",
+      "value": -0.189267562710998
+    },
+    {
+      "index": 10,
+      "config": {
+        "ma_window": 27,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=27\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 31.03%；最大回撤 13.46%；成交 177 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-bf43addc0a49488688fa87dce47fae60\\report.xlsx",
+      "value": 0.310294114417502
+    },
+    {
+      "index": 11,
+      "config": {
+        "ma_window": 16,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=16\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 39.90%；最大回撤 16.71%；成交 283 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-a6d6845f9d634b559366772f8edfaab3\\report.xlsx",
+      "value": 0.3989705068375029
+    },
+    {
+      "index": 12,
+      "config": {
+        "ma_window": 23,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=23\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 8.53%；最大回撤 15.88%；成交 237 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-8cd5ef6789ec42688ccfb28ec99f0ade\\report.xlsx",
+      "value": 0.08527160309400239
+    },
+    {
+      "index": 13,
+      "config": {
+        "ma_window": 6,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=6\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -37.16%；最大回撤 49.28%；成交 617 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-076fac2c8d454d5ea22e79038a52adbc\\report.xlsx",
+      "value": -0.3715575739589952
+    },
+    {
+      "index": 14,
+      "config": {
+        "ma_window": 19,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=19\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -8.32%；最大回撤 21.58%；成交 257 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-045b137e1f044fd3ab0c8f21685e9469\\report.xlsx",
+      "value": -0.08323842887399824
+    },
+    {
+      "index": 15,
+      "config": {
+        "ma_window": 28,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=28\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 20.33%；最大回撤 10.94%；成交 191 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-c4f83640815c441cbee4dd87fe2c5f02\\report.xlsx",
+      "value": 0.2032780378335017
+    },
+    {
+      "index": 16,
+      "config": {
+        "ma_window": 18,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=18\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -13.20%；最大回撤 29.79%；成交 297 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-a813bc9dd23c4f83a77d70ca5d77f9bf\\report.xlsx",
+      "value": -0.1319854217914973
+    },
+    {
+      "index": 17,
+      "config": {
+        "ma_window": 7,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=7\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -29.84%；最大回撤 44.41%；成交 559 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-8d83ca57ef224e0f904a536f5ce51f23\\report.xlsx",
+      "value": -0.2984003120599941
+    },
+    {
+      "index": 18,
+      "config": {
+        "ma_window": 22,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=22\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 28.41%；最大回撤 23.26%；成交 247 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-6a159f581f444b2387147559f25e1999\\report.xlsx",
+      "value": 0.2841056086795024
+    },
+    {
+      "index": 19,
+      "config": {
+        "ma_window": 29,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=29\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 3.90%；最大回撤 22.48%；成交 213 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-7fb7348f9ba04dfca1e39f04ed6015aa\\report.xlsx",
+      "value": 0.03897789560400167
+    },
+    {
+      "index": 20,
+      "config": {
+        "ma_window": 9,
+        "max_positions": 5,
+        "commission_rate": 0.0003,
+        "minimum_commission": 5.0,
+        "slippage_bps": 5.0
+      },
+      "ok": true,
+      "message": "S000004 单均线突破 N=9\n探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。\n收益 -7.79%；最大回撤 23.91%；成交 479 笔。",
+      "path": "E:\\02_code\\01_dev\\dev\\reports\\runs\\S000004-1ac6e5f275404edc84bdbe869be7e37f\\report.xlsx",
+      "value": -0.07788172510849578
+    }
+  ],
+  "sampling_diagnostics": {
+    "attempts": 20,
+    "duplicates": 0,
+    "accepted": 20,
+    "rejected": {},
+    "examples": {},
+    "outcome": "budget_reached",
+    "space_size": 26
+  }
+}

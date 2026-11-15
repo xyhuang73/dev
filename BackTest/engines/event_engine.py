@@ -23,6 +23,10 @@ class EventDrivenBacktestEngine(BacktestEngine):
     mode_id = "event"
 
     def run(self, job: BacktestJobConfig, *, progress: Callable[[str], None] | None = None) -> BacktestResult:
+        from quant.strategy.registry import get_strategy_spec
+        spec = get_strategy_spec(job.strategy_key)
+        if spec is not None and 'event' not in spec.supported_modes:
+            return BacktestResult(False, '当前策略尚未支持正式事件回测，请选择向量回测。')
         msg = "[事件回测] 占位引擎：未执行真实撮合，仅输出步骤说明。"
         print(msg, flush=True)
         if progress is not None:

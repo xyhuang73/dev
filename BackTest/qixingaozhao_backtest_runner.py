@@ -98,7 +98,10 @@ def _discover_available_codes(
         from quant.data.localdata_market import list_daily_symbols  # noqa: PLC0415
 
         source = "Q" if market_data_source == "localdata_q" else "T"
-        codes = list_daily_symbols(source, start_date, end_date)
+        codes = list_daily_symbols(
+            source, start_date, end_date,
+            asset_type="equity" if market_data_source == "localdata_t" else None,
+        )
         _log(progress, f"  LocalData-{source} 在所选区间有日线数据的标的：{len(codes)} 只")
         return codes
 
@@ -517,7 +520,9 @@ def _write_excel(
     from InnerStrategy.inner_registry import get_strategy_entry
     from datetime import datetime as _dt
     ts = _dt.now().strftime('%Y%m%d_%H%M%S')
-    path = _reports_dir() / ('strategy_backtest_%s_%s.xlsx' % (job.strategy_key, ts))
+    path = _reports_dir() / ('strategy_backtest_%s_%s_%s_%s.xlsx' % (
+        job.strategy_key, job.start_date, job.end_date, ts,
+    ))
     se = get_strategy_entry(job.strategy_key) or {}
     strat_row = pd.DataFrame([{'strategy_key': job.strategy_key,
         'module': se.get('module', 'qixingaozhao_etf_rotation_strategy'),
@@ -597,7 +602,7 @@ def _attach_benchmark_nav(
     market_panel: pd.DataFrame,
     universe: list[str],
 ) -> tuple[pd.DataFrame, str]:
-    """给净值明细增加可复现基准；优先沪深300，缺失时使用当次股票池等权基准。"""
+    """优先使用沪深300作基准；缺失时按用户设定将对照收益置零。"""
     if equity_df.empty or market_panel.empty:
         return equity_df, ""
     panel = market_panel.copy()
@@ -700,13 +705,13 @@ def run_qixingaozhao_backtest(job, *, progress=None):
 
     # 3) 加载所需的日线面板（含 ETF / 指数 / 兜底股票）
     if market_data_source == "qmt_dat":
-        load_codes = sorted(set(universe) | regime_set | {DEFENSIVE_ETF})
+        load_codes = sorted(set(universe) | regime_set | {DEFENSIVE_ETF, "000300.SH"})
     elif market_data_source == "localdata_t" and not universe:
-        load_codes = list(available_codes)
+        load_codes = sorted(set(available_codes) | {"000300.SH"})
     else:
         # 即使策略 ETF 一个也没有，也载入所选来源已有标的来构造交易日历；
         # universe 仍为空，因此这些非候选标的不会被策略交易。
-        load_codes = sorted(set(universe) | (set(available_codes) if not universe else set(regime_set) | {DEFENSIVE_ETF}))
+        load_codes = sorted(set(universe) | (set(available_codes) if not universe else set(regime_set) | {DEFENSIVE_ETF}) | {"000300.SH"})
     try:
         if market_data_source == "localdata_q":
             missing_candidates = sorted(set(FULL_ETF_POOL) - set(available_codes))

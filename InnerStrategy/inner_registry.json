@@ -1,5 +1,5 @@
 {
-  "version": 3,
+  "version": 5,
   "factors": [
     {
       "id": "F000001",
@@ -1030,6 +1030,20 @@
       "module": "stratified_ls_sharpe_equal_weight_strategy",
       "class": "StratifiedLongShortSharpeEqualWeightStrategy",
       "version": "1.0.0"
+    },
+    {
+      "id": "S000003",
+      "label": "S000003 | objective_strategy | ObjectiveStrategy",
+      "module": "objective_strategy",
+      "class": "ObjectiveStrategy",
+      "version": "3.0.0"
+    },
+    {
+      "id": "S000004",
+      "label": "S000004 | ma_breakout_strategy | MaBreakoutStrategy",
+      "module": "ma_breakout_strategy",
+      "class": "MaBreakoutStrategy",
+      "version": "1.1.0"
     }
   ]
 }

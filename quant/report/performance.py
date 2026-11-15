@@ -70,6 +70,20 @@ def load_performance_summary(report_path: str | Path | None) -> PerformanceSumma
     if not path.is_file():
         return None
     key_values, wide_metrics, equity = _read_report_parts(path)
+    # 兼容S000003早期报告：当时只写了收益和回撤，三个绩效字段被遗漏。
+    # 从原报告净值/含费成交重建，不必重新读取行情或重跑策略。
+    if key_values.get('strategy_id') == 'S000003' and not equity.empty:
+        missing = {'annualized_sharpe','all_round_trips_win_rate','total_round_trips','trade_success_rate'} - key_values.keys()
+        if missing:
+            from .volume_price_metrics import calculate_metrics
+            try:
+                trades = pd.read_excel(path, sheet_name='逐笔买卖明细')
+                computed = calculate_metrics(equity, trades)
+            except (ValueError, KeyError, OSError):
+                computed = {}
+            for key in missing:
+                if key in computed:
+                    key_values[key] = computed[key]
     if not equity.empty:
         equity = equity.copy()
         equity["datetime"] = pd.to_datetime(equity["datetime"], errors="coerce")

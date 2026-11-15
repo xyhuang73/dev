@@ -798,15 +798,16 @@ def _load_trade_markers_from_report(report_path: str | None, symbol: str) -> pd.
     return load_trade_markers(report_path, symbol)
 
 
-def _volume_display_scale(volume: pd.Series) -> tuple[float, str]:
+def _volume_display_scale(volume: pd.Series, unit: str = "lots") -> tuple[float, str]:
     """按本地日线成交量（手）的量级返回显示除数和纵轴单位。"""
+    suffix = {"lots": "手", "shares": "股"}.get(unit, "源单位（未核验）")
     clean = pd.to_numeric(volume, errors="coerce").dropna()
     peak = float(clean.max()) if not clean.empty else 0.0
     if peak >= 100_000_000:
-        return 100_000_000.0, "亿手"
+        return 100_000_000.0, "亿" + suffix
     if peak >= 10_000:
-        return 10_000.0, "万手"
-    return 1.0, "手"
+        return 10_000.0, "万" + suffix
+    return 1.0, suffix
 
 
 def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
@@ -836,7 +837,13 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
             timer.stop()
     try:
         market_data_source = _bound_market_data_source(sub)
-        bars = _load_local_symbol_bars(sym, start_s, end_s, market_data_source)
+        # Load preceding observations so the visible left edge can have a full MA20.
+        history_start = (pd.Timestamp(start_s) - pd.Timedelta(days=90)).strftime("%Y%m%d")
+        bars = _load_local_symbol_bars(sym, history_start, end_s, market_data_source)
+        close_history = pd.to_numeric(bars["close"], errors="coerce")
+        for window in (5, 10, 20):
+            bars[f"ma{window}"] = close_history.rolling(window, min_periods=window).mean()
+        bars = bars.loc[bars["datetime"] >= pd.Timestamp(start_s)].copy()
     except Exception as exc:  # noqa: BLE001
         ax.clear()
         volume_ax.clear()
@@ -901,7 +908,11 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
                 antialiaseds=False,
             )
         )
-    volume_scale, volume_unit = _volume_display_scale(volume)
+    for window, color in ((5, "#d97706"), (10, "#7c3aed"), (20, "#0284c7")):
+        ax.plot(x, bars[f"ma{window}"], color=color, linewidth=1.1,
+                label=f"MA{window}", zorder=3)
+    units = bars["volume_unit"].dropna().unique() if "volume_unit" in bars else []
+    volume_scale, volume_unit = _volume_display_scale(volume, str(units[0]) if len(units)==1 else "source_unit")
     scaled_volume = volume / volume_scale
     volume_bodies: list[list[tuple[float, float]]] = []
     volume_colors: list[str] = []
@@ -936,6 +947,7 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
             ax.scatter(ms["datetime"], ms["price"], marker="v", s=40, color="#f97316", label="卖出", zorder=5)
         if (not mb.empty) or (not ms.empty):
             ax.legend(loc="best")
+    ax.legend(loc="best", fontsize=9, ncol=3)
     ax.set_title(_k_plot_title(sym, bars, marks, market_data_source), fontsize=10)
     ax.set_ylabel("Price")
     ax.grid(alpha=0.2, linestyle="--")
@@ -982,6 +994,70 @@ def _setup_market_source_combo(root: QWidget) -> None:
     for label, key in _MARKET_SOURCE_OPTIONS:
         combo.addItem(label, key)
 
+
+def present_strategy_result(sub, job, result):
+    """主线程统一更新日志、绑定报告、股票列表和收益/K线，失败保留旧图。"""
+    root = _ui_search_root(sub)
+    result_widget = _find_result_widget(sub)
+    if not result.ok:
+        _append_result_text(result_widget, result.message)
+        return
+    # 引擎若已生成详细报告（如 SLSS 向量）则沿用；否则补写通用 Excel
+    excel_path = result.excel_path or ensure_backtest_excel_report(job, result)
+    # 保留上文进度行，仅在末尾追加汇总（避免 _set_result_text 清空日志）
+    tail = "\n—— 回测汇总 ——\n" + result.message
+    report_loaded = False
+    if excel_path:
+        tail += f"\n\nExcel 报告已生成:\n{excel_path}"
+    _append_result_text(result_widget, tail)
+    # 只有包含股票汇总/交易明细的报告才能替换当前展示。事件占位、失败或
+    # 损坏报告仍可留档，但不得清空上一次有效股票列表和净值/K线。
+    if excel_path:
+        report_loaded = _load_stock_list_to_combo_from_latest_report(
+            sub, result_widget, excel_path,
+        )
+    if report_loaded:
+        setattr(sub, "_performance_report_path", None)
+        _render_finance_plot(sub, result_widget)
+        _render_k_plot(sub, result_widget)
+    elif result.ok and job.strategy_key in {"S000001", "S000003", "S000004"} and job.market_data_source in {
+        "localdata_q", "localdata_t",
+    } and excel_path:
+        # 本次 LocalData 回测可能因无可交易 ETF 而零交易；绑定本次结果，
+        # 清掉旧报告股票列表/图表，避免继续把旧 QMT DAT 图误认为本次结果。
+        report_path = Path(excel_path)
+        if report_path.is_file():
+            _remember_bound_report(sub, report_path)
+            setattr(sub, "_performance_report_path", None)
+            combo_stock = root.findChild(QComboBox, "comboBox_stock_list")
+            if combo_stock is not None:
+                combo_stock.blockSignals(True)
+                combo_stock.clear()
+                combo_stock.blockSignals(False)
+            _render_finance_plot(sub, result_widget)
+            host = root.findChild(QWidget, "widget_K_plot")
+            if host is not None:
+                ax = getattr(host, "_k_plot_ax", None)
+                volume_ax = getattr(host, "_k_plot_volume_ax", None)
+                canvas = getattr(host, "_k_plot_canvas", None)
+                if ax is not None:
+                    ax.clear()
+                    ax.set_title(
+                        f"{_market_source_label(job.market_data_source)}｜本次回测无可展示的交易标的",
+                        fontsize=10,
+                    )
+                    ax.set_axis_off()
+                if volume_ax is not None:
+                    volume_ax.clear()
+                    volume_ax.set_axis_off()
+                if canvas is not None:
+                    canvas.draw_idle()
+            _append_result_text(result_widget, "本次 LocalData 回测没有可展示的个股交易，图表已切换到本次结果。")
+    else:
+        _append_result_text(
+            result_widget,
+            "本次结果没有可展示的股票交易数据，继续保留上一次有效回测的股票列表和图表。",
+        )
 
 def _populate_combos(sub: QWidget) -> None:
     """扫描 InnerStrategy 填充因子、策略；回测方式固定为向量/事件两种。"""
@@ -1217,120 +1293,25 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
     if sp_max is not None:
         sp_max.valueChanged.connect(lambda *_: _on_field_changed())
 
-    btn = root.findChild(QPushButton, "pushButton")
+    analysis_button = QPushButton("策略分析", root)
+    analysis_button.setObjectName("pushButton_strategy_analysis")
+    analysis_button.setGeometry(1030, 67, 160, 35)
+    def open_strategy_analysis():
+        from .strategy_analysis_dialog import StrategyAnalysisDialog
+        analysis_job = read_ui_to_job(sub)
+        dialog = StrategyAnalysisDialog(analysis_job, sub)
+        dialog.job_provider = lambda: read_ui_to_job(sub)
+        dialog.run_started.connect(lambda job: _set_result_text(_find_result_widget(sub), '—— 策略回测 ——\n'+job.describe()))
+        dialog.run_progress.connect(lambda text: _append_result_text(_find_result_widget(sub), text))
+        dialog.run_completed.connect(lambda job, result: present_strategy_result(sub, job, result))
+        if not hasattr(sub, '_strategy_analysis_windows'):
+            sub._strategy_analysis_windows = []
+        sub._strategy_analysis_windows.append(dialog)
+        dialog.show()
+    analysis_button.clicked.connect(open_strategy_analysis)
+    analysis_button.show()
     btn_factor = root.findChild(QPushButton, "pushButton_2")
     result_widget = _find_result_widget(sub)
-
-    def on_start_backtest() -> None:
-        """先读回测方式；向量模式再读策略下拉并执行对应向量引擎。"""
-        try:
-            persist_ui_to_config(sub)
-            # 1) 回测方式：向量 / 事件
-            mode = "vector"
-            if cm is not None and cm.currentIndex() >= 0:
-                raw_mode = cm.currentData()
-                if raw_mode in ("vector", "event"):
-                    mode = str(raw_mode)
-            # 2) 向量回测：记录 comboBox_strategy 当前选项（与 read_ui_to_job 中 strategy_key 一致）
-            strat_header = ""
-            if mode == "vector" and cs is not None and cs.currentIndex() >= 0:
-                sk = str(cs.currentData() or default_strategy_id())
-                strat_label = cs.currentText()
-                strat_header = (
-                    "—— 策略回测（向量）——\n"
-                    f"comboBox_backtest_mode = vector\n"
-                    f"comboBox_strategy = {sk} | {strat_label}\n\n"
-                )
-            job = read_ui_to_job(sub)
-            if job.start_date > job.end_date:
-                _set_result_text(result_widget, "起始日期不能晚于结束日期。")
-                return
-            # 先写入策略头信息；后续进度由引擎 print + 本回调追加到文本框（无进度条）
-            _set_result_text(result_widget, strat_header if strat_header else "")
-
-            def ui_log(msg: str) -> None:
-                # 与引擎内 print 配套：把同一行文本同步到结果区，并刷新事件循环避免界面假死
-                _append_result_text(result_widget, msg)
-                QApplication.processEvents()
-
-            result = run_backtest(job, progress=ui_log)
-            # 引擎若已生成详细报告（如 SLSS 向量）则沿用；否则补写通用 Excel
-            excel_path = result.excel_path or ensure_backtest_excel_report(job, result)
-            # 保留上文进度行，仅在末尾追加汇总（避免 _set_result_text 清空日志）
-            tail = "\n—— 回测汇总 ——\n" + result.message
-            report_loaded = False
-            if excel_path:
-                tail += f"\n\nExcel 报告已生成:\n{excel_path}"
-            _append_result_text(result_widget, tail)
-            # 只有包含股票汇总/交易明细的报告才能替换当前展示。事件占位、失败或
-            # 损坏报告仍可留档，但不得清空上一次有效股票列表和净值/K线。
-            if excel_path:
-                report_loaded = _load_stock_list_to_combo_from_latest_report(
-                    sub, result_widget, excel_path,
-                )
-            if report_loaded:
-                setattr(sub, "_performance_report_path", None)
-                _render_finance_plot(sub, result_widget)
-                _render_k_plot(sub, result_widget)
-            elif result.ok and job.strategy_key == "S000001" and job.market_data_source in {
-                "localdata_q", "localdata_t",
-            } and excel_path:
-                # 本次 LocalData 回测可能因无可交易 ETF 而零交易；绑定本次结果，
-                # 清掉旧报告股票列表/图表，避免继续把旧 QMT DAT 图误认为本次结果。
-                report_path = Path(excel_path)
-                if report_path.is_file():
-                    _remember_bound_report(sub, report_path)
-                    setattr(sub, "_performance_report_path", None)
-                    combo_stock = root.findChild(QComboBox, "comboBox_stock_list")
-                    if combo_stock is not None:
-                        combo_stock.blockSignals(True)
-                        combo_stock.clear()
-                        combo_stock.blockSignals(False)
-                    _render_finance_plot(sub, result_widget)
-                    host = root.findChild(QWidget, "widget_K_plot")
-                    if host is not None:
-                        ax = getattr(host, "_k_plot_ax", None)
-                        volume_ax = getattr(host, "_k_plot_volume_ax", None)
-                        canvas = getattr(host, "_k_plot_canvas", None)
-                        if ax is not None:
-                            ax.clear()
-                            ax.set_title(
-                                f"{_market_source_label(job.market_data_source)}｜本次回测无可展示的交易标的",
-                                fontsize=10,
-                            )
-                            ax.set_axis_off()
-                        if volume_ax is not None:
-                            volume_ax.clear()
-                            volume_ax.set_axis_off()
-                        if canvas is not None:
-                            canvas.draw_idle()
-                    _append_result_text(result_widget, "本次 LocalData 回测没有可展示的个股交易，图表已切换到本次结果。")
-            else:
-                _append_result_text(
-                    result_widget,
-                    "本次结果没有可展示的股票交易数据，继续保留上一次有效回测的股票列表和图表。",
-                )
-        except Exception as exc:  # noqa: BLE001 — 必须反馈到界面与 stderr，避免静默失败
-            tb = traceback.format_exc()
-            err = f"策略回测执行失败: {type(exc).__name__}: {exc}\n\n{tb}"
-            print(err, file=sys.stderr)
-            if result_widget is not None:
-                _set_result_text(result_widget, err)
-            else:
-                QMessageBox.critical(sub, "策略回测错误", err[:4000])
-
-    if btn is not None:
-        btn.clicked.connect(on_start_backtest)
-    else:
-        print(
-            "BackTest: 未在 centralwidget 下找到 pushButton（策略回测），请检查 GUI/BackTest.ui。",
-            file=sys.stderr,
-        )
-        QMessageBox.warning(
-            sub,
-            "回测界面异常",
-            "未找到「策略回测」按钮（objectName=pushButton）。\n请确认 GUI/BackTest.ui 未改名且已保存。",
-        )
 
     def on_factor_batch_backtest() -> None:
         """全因子「IC 门槛与多空夏普」评估：后台线程 + Excel 报告。"""

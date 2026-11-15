@@ -1,0 +1,51 @@
+{
+  "name": "参数标签-20261115-002842-156217",
+  "id": "PS-S000004-0462dc53f4e8f65e",
+  "config": {
+    "ma_window": 16,
+    "sell_ma_window": 16,
+    "max_positions": 1,
+    "commission_rate": 0.0003,
+    "minimum_commission": 5.0,
+    "slippage_bps": 5.0
+  },
+  "search_editor": {
+    "commission_rate": {
+      "low": "0",
+      "high": "0.01",
+      "step": "0.0001",
+      "selected": false
+    },
+    "ma_window": {
+      "low": "2",
+      "high": "30",
+      "step": "1",
+      "selected": true
+    },
+    "max_positions": {
+      "low": "1",
+      "high": "2",
+      "step": "1",
+      "selected": false
+    },
+    "minimum_commission": {
+      "low": "0",
+      "high": "1000",
+      "step": "0.1",
+      "selected": false
+    },
+    "sell_ma_window": {
+      "low": "2",
+      "high": "30",
+      "step": "1",
+      "selected": true
+    },
+    "slippage_bps": {
+      "low": "0",
+      "high": "100",
+      "step": "0.1",
+      "selected": false
+    }
+  },
+  "search_editor_version": 1
+}

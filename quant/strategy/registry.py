@@ -90,6 +90,29 @@ def _registry() -> dict[str, StrategySpec]:
             warmup_bars=60,
         ),
     )
+    specs += (StrategySpec(
+        strategy_id="S000003", strategy_version="3.0.0",
+        display_name="双目标函数利润策略",
+        module="objective_strategy",
+        class_name="ObjectiveStrategy",
+        vector_runner="BackTest.daily_accumulation_backtest_runner.run_daily_accumulation_backtest",
+        parameter_schema=ParameterSchema((
+            ParameterDefinition("variant", "str", "C", choices=("A", "B", "C")),
+            ParameterDefinition("strategy_config", "object", {}),
+            ParameterDefinition("commission_rate", "float", 0.0003, minimum=0, maximum=0.01),
+            ParameterDefinition("minimum_commission", "float", 5.0, minimum=0),
+            ParameterDefinition("slippage_bps", "float", 5.0, minimum=0, maximum=100),
+        )), supported_modes=("vector",), warmup_bars=120,
+    ),)
+    from .ma_breakout import SCHEMA
+    specs += (StrategySpec(
+        strategy_id="S000004", strategy_version="1.1.0",
+        display_name="单均线突破（S4）", module="ma_breakout_strategy",
+        class_name="MaBreakoutStrategy",
+        vector_runner="BackTest.ma_breakout_backtest_runner.run_ma_breakout_backtest",
+        parameter_schema=SCHEMA, supported_modes=("vector",),
+        asset_types=("stock",), warmup_bars=251,
+    ),)
     return {spec.strategy_id: spec for spec in specs}
 
 

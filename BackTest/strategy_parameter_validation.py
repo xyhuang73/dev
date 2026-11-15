@@ -1,0 +1,47 @@
+"""Pure validation shared by analysis config adapters and the parameter editor."""
+import math
+from InnerStrategy.strategies.unified_score_strategy import validate_model
+
+def flatten(config,prefix=""):
+    for key,value in config.items():
+        path=f"{prefix}.{key}" if prefix else key
+        if isinstance(value,dict): yield from flatten(value,path)
+        else: yield path,value
+
+def validate(c):
+    if 'ma_window' in c:
+        from quant.strategy.ma_breakout import MaBreakoutStrategy
+        MaBreakoutStrategy(c)
+        return
+    from quant.research.daily_ridge.coefficient_adjustments import validate_adjustments
+    validate_adjustments(c.get('coefficient_adjustments',{}))
+    for path,value in flatten(c):
+        if isinstance(value,(float,int)) and not isinstance(value,bool) and not math.isfinite(value):
+            raise ValueError(f'{path} 必须为有限数')
+    if 'model' in c:
+        from InnerStrategy.strategies.unified_score_strategy import MODEL_DEFAULTS
+        validate_model({**MODEL_DEFAULTS,**c['model']})
+        if 'training_fraction' in c['model']:
+            from quant.research.daily_ridge.training_selection import validate_fraction
+            validate_fraction(c['model']['training_fraction'])
+        if 'decision' in c:
+            if any(v<0 for v in c['decision'].values()): raise ValueError('决策参数须非负')
+            r=c['risk']
+            if not 0<r['stop_loss_pct']<1 or not 0<r['trailing_drawdown_pct']<1: raise ValueError('止损比例须在0到1之间')
+            if any(type(r[k]) is not int or r[k]<1 for k in ('max_hold_days','max_missing_prediction_days')): raise ValueError('风控天数须为正整数')
+            if c['model']['regularization']<=0 or c['model']['atr_window']<2: raise ValueError('正则强度或ATR窗口不合法')
+        p=c['portfolio']
+        if not 0<p['weight_max']<=1 or not 0<p['risk_per_trade']<=p['risk_total_max']<=1 or p['max_positions']<1: raise ValueError('仓位或风险预算不合法')
+        if c['features']['atr_window']<2 or c['features']['window']<4: raise ValueError('特征窗口过短')
+        return
+    for group,low,high in [('entry','breakout_atr_min','breakout_atr_max'),('entry','volume_ratio_min','volume_ratio_max'),('entry','risk_atr_min','risk_atr_max')]:
+        if c[group][low]>c[group][high]: raise ValueError(f'{low}不能大于{high}')
+    f=c['features']; e=c['exit']; p=c['portfolio']
+    if f['window']<4 or f['atr_window']<2 or f['up_down_days_min']<1 or 2*f['up_down_days_min']>f['window']: raise ValueError('窗口或最少样本数不合法')
+    if abs(sum(f['weights'].values())-1)>1e-8 or min(f['weights'].values())<0: raise ValueError('权重必须非负且合计为1')
+    if not 0<p['weight_max']<=1 or not 0<p['risk_per_trade']<=p['risk_total_max']<=1 or p['max_positions']<1: raise ValueError('仓位或风险预算不合法')
+    if not 0<e['partial_exit_fraction']<1 or e['max_age']<=e['progress_check_day']: raise ValueError('持有期或减仓比例不合法')
+    days=[x['through_day'] for x in e['schedule']]
+    if days != sorted(set(days)) or days[-1]!=e['max_age']: raise ValueError('阶段截止日须递增且最后等于最大持有日')
+    if any(x['tp1_r']>=x['tp2_r'] or x['atr_multiple']<=0 for x in e['schedule']): raise ValueError('阶段目标须TP1<TP2，ATR倍数须为正')
+

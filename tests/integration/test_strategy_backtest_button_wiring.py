@@ -14,7 +14,9 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
             from PySide6.QtWidgets import QApplication, QPushButton, QWidget
             from BackTest import backtest_dialog
             from BackTest.backtest_ui import load_backtest_window
-            from BackTest.models import BacktestResult
+            from BackTest.models import BacktestResult, BacktestJobConfig
+            from BackTest import ma_breakout_dialog
+            import time
         except (ImportError, OSError) as exc:
             self.skipTest(f"当前解释器无法加载 Qt，GUI 冒烟测试跳过: {exc}")
 
@@ -27,7 +29,8 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
             return BacktestResult(True, "button smoke ok")
 
         with (
-            patch.object(backtest_dialog, "run_backtest", side_effect=fake_run),
+            patch.object(ma_breakout_dialog, "run_ma_breakout_backtest", side_effect=fake_run),
+            patch.object(backtest_dialog, "read_ui_to_job", return_value=BacktestJobConfig(100000,'2020-01-01','2021-01-01','F000001','S000004','vector')),
             patch.object(backtest_dialog, "ensure_backtest_excel_report", return_value=None),
             patch.object(backtest_dialog, "_restore_report_for_current_selection", return_value=False),
             patch.object(backtest_dialog, "_load_stock_list_to_combo_from_latest_report"),
@@ -35,13 +38,23 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
         ):
             window = load_backtest_window()
             backtest_dialog.wire_backtest_dialog(window, owner)
-            button = window.findChild(QPushButton, "pushButton")
+            button = window.findChild(QPushButton, "pushButton_strategy_analysis")
             self.assertIsNotNone(button)
             button.click()
             app.processEvents()
+            dialog = window._strategy_analysis_windows[-1]
+            self.assertIsInstance(dialog, ma_breakout_dialog.MaBreakoutDialog)
+            dialog.run_button.click()
+            deadline = time.monotonic()+5
+            while dialog.worker.isRunning() and time.monotonic()<deadline:
+                app.processEvents()
+                time.sleep(.01)
+            dialog.worker.wait(1000)
+            app.processEvents()
+            dialog.close()
 
         self.assertEqual(len(called), 1)
-        self.assertIn(called[0].strategy_key, {"S000001", "S000002"})
+        self.assertEqual(called[0].strategy_key, "S000004")
         window.close()
         owner.close()
 

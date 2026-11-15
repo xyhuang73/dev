@@ -1,0 +1,133 @@
+{
+  "strategy_id": "daily_accumulation_follow_v1",
+  "version": "2.0.0",
+  "status": "research_unvalidated",
+  "data": {
+    "source": null,
+    "start": null,
+    "end": null,
+    "benchmark": "000300.SH"
+  },
+  "universe": {
+    "listing_days_min": 120,
+    "complete_history_days": 60,
+    "mean_amount_20_min": 100000000
+  },
+  "features": {
+    "window": 20,
+    "up_down_days_min": 3,
+    "atr_window": 20,
+    "atr_method": "simple",
+    "weights": {
+      "U": 0.3,
+      "A": 0.25,
+      "L": 0.2,
+      "M": 0.25
+    }
+  },
+  "filter": {
+    "U_min": 1.2,
+    "A_min": 0.1,
+    "L_min": 0.0,
+    "M_strict_min": 0.0,
+    "score_min": 70
+  },
+  "entry": {
+    "breakout_atr_min": 0.1,
+    "breakout_atr_max": 1.0,
+    "volume_ratio_min": 1.3,
+    "volume_ratio_max": 3.0,
+    "close_location_min": 0.75,
+    "trend_ma": 60,
+    "open_gap_atr_max": 0.5,
+    "risk_atr_min": 0.8,
+    "risk_atr_max": 2.0,
+    "risk_price_max": 0.08
+  },
+  "portfolio": {
+    "max_positions": 10,
+    "risk_per_trade": 0.005,
+    "weight_max": 0.1,
+    "risk_total_max": 0.03,
+    "mean_amount_participation_max": 0.005,
+    "add_positions": false
+  },
+  "exit": {
+    "initial_structure_atr": 1.0,
+    "initial_price_atr": 2.0,
+    "failed_breakout_days": 5,
+    "failed_breakout_atr": 0.5,
+    "progress_check_day": 10,
+    "progress_min_r": 0.5,
+    "max_age": 30,
+    "profit_floor_r": [
+      [
+        1,
+        0
+      ],
+      [
+        2,
+        1
+      ],
+      [
+        3,
+        2
+      ]
+    ],
+    "schedule": [
+      {
+        "through_day": 10,
+        "atr_multiple": 3.0,
+        "tp1_r": 2.0,
+        "tp2_r": 4.0
+      },
+      {
+        "through_day": 20,
+        "atr_multiple": 2.5,
+        "tp1_r": 2.0,
+        "tp2_r": 3.0
+      },
+      {
+        "through_day": 30,
+        "atr_multiple": 2.0,
+        "tp1_r": 1.5,
+        "tp2_r": 2.0
+      }
+    ],
+    "partial_exit_fraction": 0.5
+  },
+  "execution": {
+    "signal": "close",
+    "fill": "next_tradable_open",
+    "fees": null,
+    "slippage": null,
+    "missing_cost_policy": "require_explicit_resolution"
+  },
+  "validation": {
+    "variants": [
+      "A",
+      "B",
+      "C"
+    ],
+    "final_holdout_fraction": 0.2,
+    "train_years": 3,
+    "validation_years": 1,
+    "purge_days": 30,
+    "cost_stress_multiple": 2.0
+  },
+  "model": {
+    "lookback": 20,
+    "horizon": 10,
+    "train_days": 504,
+    "min_train_dates": 120,
+    "min_samples": 500,
+    "refit_days": 20,
+    "alpha": 10.0,
+    "ensemble_size": 10,
+    "block_days": 20,
+    "seed": 42,
+    "kappa": 1.0,
+    "margin": 0.002,
+    "risk_atr": 2.0
+  }
+}

@@ -41,6 +41,9 @@ def load_trade_markers(report_path: str | Path | None, symbol: str) -> pd.DataFr
     except Exception:  # noqa: BLE001 - 兼容旧报告、损坏报告和缺失工作表
         return _empty_markers()
 
+    # S000003 初版使用 side；兼容已生成报告，不要求用户重新回测。
+    if "action" not in trades.columns and "side" in trades.columns:
+        trades = trades.rename(columns={"side": "action"})
     required = {"vt_symbol", "datetime", "action", "price"}
     if trades.empty or not required.issubset(trades.columns):
         return _empty_markers()

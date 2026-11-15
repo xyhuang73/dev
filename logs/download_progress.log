@@ -21215,3 +21215,1075 @@
 [20:59:34] 下载失败:
 连接 QMT 行情接口或获取板块「沪深A股」标的失败: 无法连接xtquant服务，请检查QMT-投研版或QMT-极简版是否开启
 提示：如果 QMT 客户端刚启动，请等待 5~10 秒后再试（行情服务需要初始化时间）。
+[22:22:08] —— 导入 T CSV / 日线 到 LocalData ——
+转换区间：20210101 ~ 20211231
+最大股票数：4700
+[22:22:14] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[22:27:31] T 1d: 文件 100/5921，读取 654,264 行，写入 21,575 行
+[22:32:41] T 1d: 文件 200/5921，读取 1,331,631 行，写入 42,189 行
+[22:37:41] T 1d: 文件 300/5921，读取 1,951,897 行，写入 63,583 行
+[22:42:38] T 1d: 文件 400/5921，读取 2,563,645 行，写入 84,801 行
+[22:47:59] T 1d: 文件 500/5921，读取 3,176,242 行，写入 107,789 行
+[22:48:47] T 1d: 文件 600/5921，读取 3,286,696 行，写入 110,706 行
+[22:52:44] T 1d: 文件 700/5921，读取 3,690,903 行，写入 129,195 行
+[22:57:37] T 1d: 文件 800/5921，读取 4,143,670 行，写入 153,215 行
+[23:02:25] T 1d: 文件 900/5921，读取 4,577,479 行，写入 176,996 行
+[23:07:05] T 1d: 文件 1000/5921，读取 4,969,278 行，写入 201,009 行
+[23:11:40] T 1d: 文件 1100/5921，读取 5,346,226 行，写入 225,084 行
+[23:16:11] T 1d: 文件 1200/5921，读取 5,710,778 行，写入 248,863 行
+[23:20:42] T 1d: 文件 1300/5921，读取 6,053,767 行，写入 272,883 行
+[23:25:01] T 1d: 文件 1400/5921，读取 6,339,476 行，写入 296,666 行
+[23:29:12] T 1d: 文件 1500/5921，读取 6,577,774 行，写入 320,944 行
+[23:33:08] T 1d: 文件 1600/5921，读取 6,766,883 行，写入 345,219 行
+[23:37:23] T 1d: 文件 1700/5921，读取 7,052,343 行，写入 368,895 行
+[23:42:05] T 1d: 文件 1800/5921，读取 7,421,691 行，写入 392,422 行
+[23:46:50] T 1d: 文件 1900/5921，读取 7,777,735 行，写入 416,217 行
+[23:51:31] T 1d: 文件 2000/5921，读取 8,105,511 行，写入 440,491 行
+[23:55:54] T 1d: 文件 2100/5921，读取 8,378,994 行，写入 464,056 行
+[00:00:21] T 1d: 文件 2200/5921，读取 8,630,543 行，写入 488,326 行
+[00:04:52] T 1d: 文件 2300/5921，读取 8,860,699 行，写入 512,500 行
+[00:09:19] T 1d: 文件 2400/5921，读取 9,071,319 行，写入 536,743 行
+[00:13:21] T 1d: 文件 2500/5921，读取 9,229,128 行，写入 559,670 行
+[00:17:11] T 1d: 文件 2600/5921，读取 9,369,876 行，写入 581,497 行
+[00:19:21] T 1d: 文件 2700/5921，读取 9,497,835 行，写入 592,298 行
+[00:19:57] T 1d: 文件 2800/5921，读取 9,608,793 行，写入 593,323 行
+[00:20:21] T 1d: 文件 2900/5921，读取 9,707,695 行，写入 593,359 行
+[00:20:41] T 1d: 文件 3000/5921，读取 9,789,713 行，写入 593,359 行
+[00:21:02] T 1d: 文件 3100/5921，读取 9,850,525 行，写入 594,088 行
+[00:26:46] T 1d: 文件 3200/5921，读取 10,461,403 行，写入 616,187 行
+[00:32:46] T 1d: 文件 3300/5921，读取 11,092,524 行，写入 639,717 行
+[00:38:19] T 1d: 文件 3400/5921，读取 11,667,642 行，写入 662,065 行
+[00:43:53] T 1d: 文件 3500/5921，读取 12,219,777 行，写入 685,306 行
+[00:49:31] T 1d: 文件 3600/5921，读取 12,774,928 行，写入 708,837 行
+[00:55:19] T 1d: 文件 3700/5921，读取 13,490,027 行，写入 729,316 行
+[01:01:22] T 1d: 文件 3800/5921，读取 14,152,892 行，写入 751,338 行
+[01:07:39] T 1d: 文件 3900/5921，读取 14,863,795 行，写入 773,371 行
+[01:12:14] T 1d: 文件 4000/5921，读取 15,214,905 行，写入 793,648 行
+[01:16:46] T 1d: 文件 4100/5921，读取 15,510,314 行，写入 814,734 行
+[01:21:42] T 1d: 文件 4200/5921，读取 15,826,749 行，写入 838,263 行
+[01:25:35] T 1d: 文件 4300/5921，读取 16,045,921 行，写入 857,478 行
+[01:28:53] T 1d: 文件 4400/5921，读取 16,225,911 行，写入 872,991 行
+[01:32:59] T 1d: 文件 4500/5921，读取 16,405,166 行，写入 889,438 行
+[01:38:00] T 1d: 文件 4600/5921，读取 16,598,230 行，写入 909,143 行
+[01:44:11] T 1d: 文件 4700/5921，读取 16,829,951 行，写入 933,361 行
+[01:50:22] T 1d: 文件 4800/5921，读取 17,061,245 行，写入 957,555 行
+[01:55:41] T 1d: 文件 4900/5921，读取 17,227,712 行，写入 979,213 行
+[02:00:21] T 1d: 文件 5000/5921，读取 17,374,170 行，写入 997,401 行
+[02:04:06] T 1d: 文件 5100/5921，读取 17,510,382 行，写入 1,011,527 行
+[02:06:40] T 1d: 文件 5200/5921，读取 17,638,132 行，写入 1,020,739 行
+[02:09:58] T 1d: 文件 5300/5921，读取 17,767,055 行，写入 1,033,267 行
+[02:12:44] T 1d: 文件 5400/5921，读取 17,879,463 行，写入 1,043,416 行
+[02:15:59] T 1d: 文件 5500/5921，读取 17,993,138 行，写入 1,055,761 行
+[02:16:54] T 1d: 文件 5600/5921，读取 18,052,366 行，写入 1,058,824 行
+[02:17:12] T 1d: 文件 5700/5921，读取 18,100,188 行，写入 1,059,357 行
+[02:17:44] T 1d: 文件 5800/5921，读取 18,182,742 行，写入 1,060,236 行
+[02:18:21] T 1d: 文件 5900/5921，读取 18,279,872 行，写入 1,061,230 行
+[02:18:30] LocalData 导入完成：1,061,650 行，扫描 5,918 个文件。
+数据库：E:\03_back_test_data\LocalData\market.duckdb
+状态：completed
+[20:54:51] —— 准备从 QMT 拉取数据 —— 日线
+  日期区间: 20210101 ~ 20210301
+[20:54:56] 下载失败:
+连接 QMT 行情接口或获取板块「沪深A股」标的失败: 无法连接xtquant服务，请检查QMT-投研版或QMT-极简版是否开启
+提示：如果 QMT 客户端刚启动，请等待 5~10 秒后再试（行情服务需要初始化时间）。
+[22:37:16] —— 导入 T CSV / 日线 到 LocalData ——
+转换区间：20210101 ~ 20211231
+最大股票数：100
+[22:37:22] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[19:39:44] —— 导入 T CSV / 日线 到 LocalData ——
+转换区间：20210101 ~ 20211231
+最大股票数：3
+[19:39:50] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[19:40:17] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[19:40:17] [SET] LocalData 股票信息统计失败：ConnectionException: Connection Error: Can't open a connection to same database file with a different configuration than existing connections
+[19:40:33] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[19:40:33] [SET] LocalData 股票信息统计失败：ConnectionException: Connection Error: Can't open a connection to same database file with a different configuration than existing connections
+[19:40:35] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[19:40:35] [SET] LocalData 股票信息统计失败：ConnectionException: Connection Error: Can't open a connection to same database file with a different configuration than existing connections
+[19:40:36] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[19:40:36] [SET] LocalData 股票信息统计失败：ConnectionException: Connection Error: Can't open a connection to same database file with a different configuration than existing connections
+[19:40:36] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[19:40:36] [SET] LocalData 股票信息统计失败：ConnectionException: Connection Error: Can't open a connection to same database file with a different configuration than existing connections
+[19:46:32] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[19:46:32] [SET] ──────── LocalData 股票季度统计 ────────
+数据库：E:\03_back_test_data\LocalData\market.duckdb
+行情记录：1,061,650 行
+口径：仅统计 asset_type=equity；该季度内至少有一条行情记录的去重股票数。
+
+【全部周期/来源】季度股票数（全局去重）
+  2021年 Q1：4,228 只
+  2021年 Q2：4,374 只
+  2021年 Q3：4,563 只
+  2021年 Q4：4,679 只
+
+【日线】季度股票数（合计去重）
+  2021年 Q1：4,228 只
+  2021年 Q2：4,374 只
+  2021年 Q3：4,563 只
+  2021年 Q4：4,679 只
+来源拆分：
+  CSV (T)
+    2021年 Q1：4,228 只
+    2021年 Q2：4,374 只
+    2021年 Q3：4,563 只
+    2021年 Q4：4,679 只
+[22:45:18] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T股票分钟、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:45:18] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:45:18] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:45:18] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:45:18] 开始导入 T股票分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_沪深\1分钟_按年汇总
+[22:45:19] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总
+[22:45:19] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总
+[22:45:19] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总
+[22:45:19] LocalData 导入失败:
+LocalData 导入结束，但存在错误或没有可导入内容：0 行，处理 0 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：没有生成
+状态：completed_with_errors
+错误：
+T每日指标：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+股票列表：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+交易日历：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T股票分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T指数分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+市场统计分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+行业板块分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+[22:45:21] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T股票分钟、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:45:22] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:45:22] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:45:22] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:45:22] 开始导入 T股票分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_沪深\1分钟_按年汇总
+[22:45:22] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总
+[22:45:22] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总
+[22:45:22] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总
+[22:45:22] LocalData 导入失败:
+LocalData 导入结束，但存在错误或没有可导入内容：0 行，处理 0 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：没有生成
+状态：completed_with_errors
+错误：
+T每日指标：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+股票列表：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+交易日历：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T股票分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T指数分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+市场统计分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+行业板块分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+[22:45:32] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T股票分钟、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:45:33] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:45:33] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:45:33] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:45:33] 开始导入 T股票分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_沪深\1分钟_按年汇总
+[22:45:33] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总
+[22:45:33] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总
+[22:45:33] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总
+[22:45:33] LocalData 导入失败:
+LocalData 导入结束，但存在错误或没有可导入内容：0 行，处理 0 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：没有生成
+状态：completed_with_errors
+错误：
+T每日指标：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+股票列表：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+交易日历：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T股票分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T指数分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+市场统计分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+行业板块分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+[22:45:34] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T股票分钟、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:45:35] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:45:35] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:45:35] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:45:35] 开始导入 T股票分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_沪深\1分钟_按年汇总
+[22:45:35] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总
+[22:45:35] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总
+[22:45:35] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总
+[22:45:35] LocalData 导入失败:
+LocalData 导入结束，但存在错误或没有可导入内容：0 行，处理 0 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：没有生成
+状态：completed_with_errors
+错误：
+T每日指标：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+股票列表：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+交易日历：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T股票分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T指数分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+市场统计分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+行业板块分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+[22:46:05] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T股票分钟、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:46:05] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:46:05] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:46:05] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:46:05] 开始导入 T股票分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_沪深\1分钟_按年汇总
+[22:46:05] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总
+[22:46:05] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总
+[22:46:05] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总
+[22:46:05] LocalData 导入失败:
+LocalData 导入结束，但存在错误或没有可导入内容：0 行，处理 0 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：没有生成
+状态：completed_with_errors
+错误：
+T每日指标：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+股票列表：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+交易日历：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T股票分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T指数分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+市场统计分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+行业板块分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+[22:49:46] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:49:47] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:49:47] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:49:47] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:49:47] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[22:49:47] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总\2021_1min
+[22:49:47] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总\2021_1min
+[22:49:47] LocalData 导入失败:
+LocalData 导入结束，但存在错误或没有可导入内容：0 行，处理 0 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：没有生成
+状态：completed_with_errors
+错误：
+T每日指标：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+股票列表：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+交易日历：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+T指数分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+市场统计分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+行业板块分钟：IOException: IO Error: Cannot open file "E:\03_back_test_data\LocalData\market.duckdb": 另一个程序正在使用此文件，进程无法访问。
+
+File is already open in 
+D:\dbeaver\ins\dbeaver.exe (PID 31620)
+[22:50:20] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：3
+模式：强制覆盖
+[22:50:20] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[22:50:25] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[22:50:34] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[22:53:03] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[22:54:07] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[22:57:07] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[22:57:07] [SET] ──────── LocalData 股票季度统计 ────────
+数据库：E:\03_back_test_data\LocalData\market.duckdb
+行情记录：1,072,388 行
+口径：仅统计 asset_type=equity；该季度内至少有一条行情记录的去重股票数。
+
+【全部周期/来源】季度股票数（全局去重）
+  2021年 Q1：4,229 只
+  2021年 Q2：4,374 只
+  2021年 Q3：4,563 只
+  2021年 Q4：4,679 只
+
+【日线】季度股票数（合计去重）
+  2021年 Q1：4,228 只
+  2021年 Q2：4,374 只
+  2021年 Q3：4,563 只
+  2021年 Q4：4,679 只
+来源拆分：
+  CSV (T)
+    2021年 Q1：4,228 只
+    2021年 Q2：4,374 只
+    2021年 Q3：4,563 只
+    2021年 Q4：4,679 只
+
+【1分钟线】季度股票数（合计去重）
+  2021年 Q1：1 只
+来源拆分：
+  CSV (T)
+    2021年 Q1：1 只
+[23:08:46] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：4491
+模式：强制覆盖
+[23:08:46] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[23:08:54] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[23:15:57] T 1d: 文件 100/5921，读取 654,264 行，写入 21,575 行
+[23:23:45] T 1d: 文件 200/5921，读取 1,331,631 行，写入 42,189 行
+[23:31:23] T 1d: 文件 300/5921，读取 1,951,897 行，写入 63,583 行
+[23:38:58] T 1d: 文件 400/5921，读取 2,563,645 行，写入 84,801 行
+[23:46:57] T 1d: 文件 500/5921，读取 3,176,242 行，写入 107,789 行
+[23:48:08] T 1d: 文件 600/5921，读取 3,286,696 行，写入 110,706 行
+[23:54:08] T 1d: 文件 700/5921，读取 3,690,903 行，写入 129,195 行
+[00:01:35] T 1d: 文件 800/5921，读取 4,143,670 行，写入 153,215 行
+[00:08:50] T 1d: 文件 900/5921，读取 4,577,479 行，写入 176,996 行
+[00:15:58] T 1d: 文件 1000/5921，读取 4,969,278 行，写入 201,009 行
+[00:23:05] T 1d: 文件 1100/5921，读取 5,346,226 行，写入 225,084 行
+[00:30:07] T 1d: 文件 1200/5921，读取 5,710,778 行，写入 248,863 行
+[00:37:06] T 1d: 文件 1300/5921，读取 6,053,767 行，写入 272,883 行
+[00:43:50] T 1d: 文件 1400/5921，读取 6,339,476 行，写入 296,666 行
+[00:50:30] T 1d: 文件 1500/5921，读取 6,577,774 行，写入 320,944 行
+[00:56:57] T 1d: 文件 1600/5921，读取 6,766,883 行，写入 345,219 行
+[01:03:47] T 1d: 文件 1700/5921，读取 7,052,343 行，写入 368,895 行
+[01:12:17] T 1d: 文件 1800/5921，读取 7,421,691 行，写入 392,422 行
+[01:21:12] T 1d: 文件 1900/5921，读取 7,777,735 行，写入 416,217 行
+[01:30:04] T 1d: 文件 2000/5921，读取 8,105,511 行，写入 440,491 行
+[01:38:32] T 1d: 文件 2100/5921，读取 8,378,994 行，写入 464,056 行
+[01:47:04] T 1d: 文件 2200/5921，读取 8,630,543 行，写入 488,326 行
+[01:55:31] T 1d: 文件 2300/5921，读取 8,860,699 行，写入 512,500 行
+[02:03:53] T 1d: 文件 2400/5921，读取 9,071,319 行，写入 536,743 行
+[02:11:37] T 1d: 文件 2500/5921，读取 9,229,128 行，写入 559,670 行
+[02:19:05] T 1d: 文件 2600/5921，读取 9,369,876 行，写入 581,497 行
+[02:23:05] T 1d: 文件 2700/5921，读取 9,497,835 行，写入 592,298 行
+[02:23:59] T 1d: 文件 2800/5921，读取 9,608,793 行，写入 593,323 行
+[02:24:29] T 1d: 文件 2900/5921，读取 9,707,695 行，写入 593,359 行
+[02:24:54] T 1d: 文件 3000/5921，读取 9,789,713 行，写入 593,359 行
+[02:25:25] T 1d: 文件 3100/5921，读取 9,850,525 行，写入 594,088 行
+[02:35:10] T 1d: 文件 3200/5921，读取 10,461,403 行，写入 616,187 行
+[02:45:27] T 1d: 文件 3300/5921，读取 11,092,524 行，写入 639,717 行
+[02:55:06] T 1d: 文件 3400/5921，读取 11,667,642 行，写入 662,065 行
+[03:04:53] T 1d: 文件 3500/5921，读取 12,219,777 行，写入 685,306 行
+[03:14:52] T 1d: 文件 3600/5921，读取 12,774,928 行，写入 708,837 行
+[03:24:48] T 1d: 文件 3700/5921，读取 13,490,027 行，写入 729,316 行
+[03:34:57] T 1d: 文件 3800/5921，读取 14,152,892 行，写入 751,338 行
+[03:45:22] T 1d: 文件 3900/5921，读取 14,863,795 行，写入 773,371 行
+[03:53:28] T 1d: 文件 4000/5921，读取 15,214,905 行，写入 793,648 行
+[04:01:38] T 1d: 文件 4100/5921，读取 15,510,314 行，写入 814,734 行
+[04:10:36] T 1d: 文件 4200/5921，读取 15,826,749 行，写入 838,263 行
+[04:17:46] T 1d: 文件 4300/5921，读取 16,045,921 行，写入 857,478 行
+[04:23:37] T 1d: 文件 4400/5921，读取 16,225,911 行，写入 872,991 行
+[04:29:46] T 1d: 文件 4500/5921，读取 16,405,166 行，写入 889,438 行
+[04:37:01] T 1d: 文件 4600/5921，读取 16,598,230 行，写入 909,143 行
+[04:45:56] T 1d: 文件 4700/5921，读取 16,829,951 行，写入 933,361 行
+[04:54:50] T 1d: 文件 4800/5921，读取 17,061,245 行，写入 957,555 行
+[05:02:39] T 1d: 文件 4900/5921，读取 17,227,712 行，写入 979,213 行
+[05:09:10] T 1d: 文件 5000/5921，读取 17,374,170 行，写入 997,401 行
+[05:14:22] T 1d: 文件 5100/5921，读取 17,510,382 行，写入 1,011,527 行
+[05:17:58] T 1d: 文件 5200/5921，读取 17,638,132 行，写入 1,020,739 行
+[05:22:38] T 1d: 文件 5300/5921，读取 17,767,055 行，写入 1,033,267 行
+[05:23:25] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[05:26:37] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[05:27:40] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[05:42:00] T index 1m: 文件 1/499，写入 58,563 行
+[08:33:22] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：4491
+模式：强制覆盖
+[08:33:22] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[08:33:24] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[08:33:28] T 1d: 文件 100/5921，读取 654,264 行，写入 21,575 行
+[08:33:33] T 1d: 文件 200/5921，读取 1,331,631 行，写入 42,189 行
+[08:33:38] T 1d: 文件 300/5921，读取 1,951,897 行，写入 63,583 行
+[08:33:43] T 1d: 文件 400/5921，读取 2,563,645 行，写入 84,801 行
+[08:33:48] T 1d: 文件 500/5921，读取 3,176,242 行，写入 107,789 行
+[08:33:49] T 1d: 文件 600/5921，读取 3,286,696 行，写入 110,706 行
+[08:33:53] T 1d: 文件 700/5921，读取 3,690,903 行，写入 129,195 行
+[08:33:58] T 1d: 文件 800/5921，读取 4,143,670 行，写入 153,215 行
+[08:34:04] T 1d: 文件 900/5921，读取 4,577,479 行，写入 176,996 行
+[08:34:09] T 1d: 文件 1000/5921，读取 4,969,278 行，写入 201,009 行
+[08:34:13] T 1d: 文件 1100/5921，读取 5,346,226 行，写入 225,084 行
+[08:34:18] T 1d: 文件 1200/5921，读取 5,710,778 行，写入 248,863 行
+[08:34:23] T 1d: 文件 1300/5921，读取 6,053,767 行，写入 272,883 行
+[08:34:28] T 1d: 文件 1400/5921，读取 6,339,476 行，写入 296,666 行
+[08:34:32] T 1d: 文件 1500/5921，读取 6,577,774 行，写入 320,944 行
+[08:34:37] T 1d: 文件 1600/5921，读取 6,766,883 行，写入 345,219 行
+[08:34:42] T 1d: 文件 1700/5921，读取 7,052,343 行，写入 368,895 行
+[08:34:48] T 1d: 文件 1800/5921，读取 7,421,691 行，写入 392,422 行
+[08:34:53] T 1d: 文件 1900/5921，读取 7,777,735 行，写入 416,217 行
+[08:34:59] T 1d: 文件 2000/5921，读取 8,105,511 行，写入 440,491 行
+[08:35:04] T 1d: 文件 2100/5921，读取 8,378,994 行，写入 464,056 行
+[08:35:10] T 1d: 文件 2200/5921，读取 8,630,543 行，写入 488,326 行
+[08:35:15] T 1d: 文件 2300/5921，读取 8,860,699 行，写入 512,500 行
+[08:35:20] T 1d: 文件 2400/5921，读取 9,071,319 行，写入 536,743 行
+[08:35:26] T 1d: 文件 2500/5921，读取 9,229,128 行，写入 559,670 行
+[08:35:31] T 1d: 文件 2600/5921，读取 9,369,876 行，写入 581,497 行
+[08:35:35] T 1d: 文件 2700/5921，读取 9,497,835 行，写入 592,298 行
+[08:35:37] T 1d: 文件 2800/5921，读取 9,608,793 行，写入 593,323 行
+[08:35:38] T 1d: 文件 2900/5921，读取 9,707,695 行，写入 593,359 行
+[08:35:39] T 1d: 文件 3000/5921，读取 9,789,713 行，写入 593,359 行
+[08:35:39] T 1d: 文件 3100/5921，读取 9,850,525 行，写入 594,088 行
+[08:35:45] T 1d: 文件 3200/5921，读取 10,461,403 行，写入 616,187 行
+[08:35:52] T 1d: 文件 3300/5921，读取 11,092,524 行，写入 639,717 行
+[08:35:58] T 1d: 文件 3400/5921，读取 11,667,642 行，写入 662,065 行
+[08:36:04] T 1d: 文件 3500/5921，读取 12,219,777 行，写入 685,306 行
+[08:36:10] T 1d: 文件 3600/5921，读取 12,774,928 行，写入 708,837 行
+[08:36:16] T 1d: 文件 3700/5921，读取 13,490,027 行，写入 729,316 行
+[08:36:23] T 1d: 文件 3800/5921，读取 14,152,892 行，写入 751,338 行
+[08:36:29] T 1d: 文件 3900/5921，读取 14,863,795 行，写入 773,371 行
+[08:36:34] T 1d: 文件 4000/5921，读取 15,214,905 行，写入 793,648 行
+[08:36:40] T 1d: 文件 4100/5921，读取 15,510,314 行，写入 814,734 行
+[08:36:45] T 1d: 文件 4200/5921，读取 15,826,749 行，写入 838,263 行
+[08:36:50] T 1d: 文件 4300/5921，读取 16,045,921 行，写入 857,478 行
+[08:36:54] T 1d: 文件 4400/5921，读取 16,225,911 行，写入 872,991 行
+[08:36:58] T 1d: 文件 4500/5921，读取 16,405,166 行，写入 889,438 行
+[08:37:02] T 1d: 文件 4600/5921，读取 16,598,230 行，写入 909,143 行
+[08:37:08] T 1d: 文件 4700/5921，读取 16,829,951 行，写入 933,361 行
+[08:37:14] T 1d: 文件 4800/5921，读取 17,061,245 行，写入 957,555 行
+[08:37:19] T 1d: 文件 4900/5921，读取 17,227,712 行，写入 979,213 行
+[08:37:24] T 1d: 文件 5000/5921，读取 17,374,170 行，写入 997,401 行
+[08:37:27] T 1d: 文件 5100/5921，读取 17,510,382 行，写入 1,011,527 行
+[08:37:31] T 1d: 文件 5200/5921，读取 17,638,132 行，写入 1,020,739 行
+[08:37:34] T 1d: 文件 5300/5921，读取 17,767,055 行，写入 1,033,267 行
+[08:37:35] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[08:41:03] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[08:42:03] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[08:42:20] T index 1m: 文件 1/499，写入 58,563 行
+[08:48:58] T index 1m: 文件 25/499，写入 1,464,075 行
+[08:55:55] T index 1m: 文件 50/499，写入 2,928,150 行
+[09:02:55] T index 1m: 文件 75/499，写入 4,392,225 行
+[09:09:53] T index 1m: 文件 100/499，写入 5,856,300 行
+[09:16:51] T index 1m: 文件 125/499，写入 7,320,375 行
+[09:23:41] T index 1m: 文件 150/499，写入 8,748,300 行
+[09:30:42] T index 1m: 文件 175/499，写入 10,208,217 行
+[09:37:21] T index 1m: 文件 200/499，写入 11,586,496 行
+[09:44:22] T index 1m: 文件 225/499，写入 13,049,125 行
+[09:51:25] T index 1m: 文件 250/499，写入 14,513,200 行
+[09:58:39] T index 1m: 文件 275/499，写入 15,977,275 行
+[10:05:55] T index 1m: 文件 300/499，写入 17,441,350 行
+[10:12:59] T index 1m: 文件 325/499，写入 18,905,425 行
+[10:20:00] T index 1m: 文件 350/499，写入 20,369,500 行
+[10:27:01] T index 1m: 文件 375/499，写入 21,833,575 行
+[10:34:02] T index 1m: 文件 400/499，写入 23,297,650 行
+[10:41:03] T index 1m: 文件 425/499，写入 24,761,725 行
+[10:48:03] T index 1m: 文件 450/499，写入 26,225,800 行
+[10:55:06] T index 1m: 文件 475/499，写入 27,689,875 行
+[11:01:50] T index 1m: 文件 499/499，写入 29,095,387 行
+[11:01:50] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总\2021_1min
+[11:02:07] T market_stat 1m: 文件 1/43，写入 58,320 行
+[11:08:50] T market_stat 1m: 文件 25/43，写入 1,457,904 行
+[11:13:29] T market_stat 1m: 文件 43/43，写入 2,425,056 行
+[11:13:29] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总\2021_1min
+[11:13:46] T sector 1m: 文件 1/478，写入 58,320 行
+[11:20:30] T sector 1m: 文件 25/478，写入 1,458,000 行
+[11:27:33] T sector 1m: 文件 50/478，写入 2,916,000 行
+[11:34:35] T sector 1m: 文件 75/478，写入 4,374,000 行
+[11:41:37] T sector 1m: 文件 100/478，写入 5,832,000 行
+[11:48:37] T sector 1m: 文件 125/478，写入 7,290,000 行
+[11:55:39] T sector 1m: 文件 150/478，写入 8,748,000 行
+[12:01:33] T sector 1m: 文件 175/478，写入 9,963,120 行
+[12:03:57] T sector 1m: 文件 200/478，写入 10,443,600 行
+[12:09:36] T sector 1m: 文件 225/478，写入 11,611,920 行
+[12:16:38] T sector 1m: 文件 250/478，写入 13,069,920 行
+[12:23:40] T sector 1m: 文件 275/478，写入 14,527,920 行
+[12:30:27] T sector 1m: 文件 300/478，写入 15,941,040 行
+[12:37:31] T sector 1m: 文件 325/478，写入 17,399,040 行
+[12:44:33] T sector 1m: 文件 350/478，写入 18,851,280 行
+[12:45:24] T sector 1m: 文件 375/478，写入 19,020,480 行
+[12:46:03] T sector 1m: 文件 400/478，写入 19,146,480 行
+[12:46:41] T sector 1m: 文件 425/478，写入 19,272,480 行
+[12:47:20] T sector 1m: 文件 450/478，写入 19,398,480 行
+[12:47:59] T sector 1m: 文件 475/478，写入 19,524,480 行
+[12:48:03] T sector 1m: 文件 478/478，写入 19,539,600 行
+[12:48:06] Parquet 分片 1/48：T/equity/1d/202101
+[12:48:07] Parquet 分片 2/48：T/equity/1d/202102
+[12:48:09] Parquet 分片 3/48：T/equity/1d/202103
+[12:48:10] Parquet 分片 4/48：T/equity/1d/202104
+[12:48:11] Parquet 分片 5/48：T/equity/1d/202105
+[12:48:13] Parquet 分片 6/48：T/equity/1d/202106
+[12:48:14] Parquet 分片 7/48：T/equity/1d/202107
+[12:48:15] Parquet 分片 8/48：T/equity/1d/202108
+[12:48:17] Parquet 分片 9/48：T/equity/1d/202109
+[12:48:18] Parquet 分片 10/48：T/equity/1d/202110
+[12:48:20] Parquet 分片 11/48：T/equity/1d/202111
+[12:48:21] Parquet 分片 12/48：T/equity/1d/202112
+[12:48:41] Parquet 分片 13/48：T/index/1m/202101
+[12:48:58] Parquet 分片 14/48：T/index/1m/202102
+[12:49:18] Parquet 分片 15/48：T/index/1m/202103
+[12:49:55] Parquet 分片 16/48：T/index/1m/202104
+[12:50:12] Parquet 分片 17/48：T/index/1m/202105
+[12:50:53] Parquet 分片 18/48：T/index/1m/202106
+[12:51:14] Parquet 分片 19/48：T/index/1m/202107
+[12:51:53] Parquet 分片 20/48：T/index/1m/202108
+[12:52:11] Parquet 分片 21/48：T/index/1m/202109
+[12:52:38] Parquet 分片 22/48：T/index/1m/202110
+[12:52:56] Parquet 分片 23/48：T/index/1m/202111
+[12:53:15] Parquet 分片 24/48：T/index/1m/202112
+[12:53:17] Parquet 分片 25/48：T/market_stat/1m/202101
+[12:53:19] Parquet 分片 26/48：T/market_stat/1m/202102
+[12:53:21] Parquet 分片 27/48：T/market_stat/1m/202103
+[12:53:23] Parquet 分片 28/48：T/market_stat/1m/202104
+[12:53:25] Parquet 分片 29/48：T/market_stat/1m/202105
+[12:53:27] Parquet 分片 30/48：T/market_stat/1m/202106
+[12:53:29] Parquet 分片 31/48：T/market_stat/1m/202107
+[12:53:31] Parquet 分片 32/48：T/market_stat/1m/202108
+[12:53:33] Parquet 分片 33/48：T/market_stat/1m/202109
+[12:53:35] Parquet 分片 34/48：T/market_stat/1m/202110
+[12:53:38] Parquet 分片 35/48：T/market_stat/1m/202111
+[12:53:40] Parquet 分片 36/48：T/market_stat/1m/202112
+[12:53:56] Parquet 分片 37/48：T/sector/1m/202101
+[12:54:15] Parquet 分片 38/48：T/sector/1m/202102
+[12:54:32] Parquet 分片 39/48：T/sector/1m/202103
+[12:55:13] Parquet 分片 40/48：T/sector/1m/202104
+[12:55:25] Parquet 分片 41/48：T/sector/1m/202105
+[12:55:41] Parquet 分片 42/48：T/sector/1m/202106
+[12:56:16] Parquet 分片 43/48：T/sector/1m/202107
+[12:56:29] Parquet 分片 44/48：T/sector/1m/202108
+[12:56:58] Parquet 分片 45/48：T/sector/1m/202109
+[12:57:07] Parquet 分片 46/48：T/sector/1m/202110
+[12:57:21] Parquet 分片 47/48：T/sector/1m/202111
+[12:57:39] Parquet 分片 48/48：T/sector/1m/202112
+[12:57:39] LocalData 导入完成：52,108,302 行，处理 6,359 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211201_20211231.parquet
+状态：completed
+[19:56:32] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：4491
+模式：跳过已完整覆盖月份
+[19:56:33] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[19:56:33] 跳过已覆盖标的：1 个
+[19:56:33] 跳过已覆盖标的：100 个
+[19:56:34] 跳过已覆盖标的：200 个
+[19:56:34] 跳过已覆盖标的：300 个
+[19:56:35] 跳过已覆盖标的：400 个
+[19:56:38] T 1d: 文件 600/5921，读取 250,327 行，写入 2,118 行
+[19:56:38] 跳过已覆盖标的：500 个
+[19:56:38] 跳过已覆盖标的：600 个
+[19:56:38] 跳过已覆盖标的：700 个
+[19:56:38] 跳过已覆盖标的：800 个
+[19:56:38] 跳过已覆盖标的：900 个
+[19:56:38] 跳过已覆盖标的：1000 个
+[19:56:38] 跳过已覆盖标的：1100 个
+[19:56:38] 跳过已覆盖标的：1200 个
+[19:56:38] 跳过已覆盖标的：1300 个
+[19:56:38] 跳过已覆盖标的：1400 个
+[19:56:39] 跳过已覆盖标的：1500 个
+[19:56:39] 跳过已覆盖标的：1600 个
+[19:56:39] 跳过已覆盖标的：1700 个
+[19:56:39] 跳过已覆盖标的：1800 个
+[19:56:39] 跳过已覆盖标的：1900 个
+[19:56:39] 跳过已覆盖标的：2000 个
+[19:56:39] 跳过已覆盖标的：2100 个
+[19:56:39] 跳过已覆盖标的：2200 个
+[19:56:39] 跳过已覆盖标的：2300 个
+[19:56:42] T 1d: 文件 2600/5921，读取 373,973 行，写入 11,341 行
+[19:56:47] T 1d: 文件 2700/5921，读取 500,461 行，写入 21,899 行
+[19:56:51] T 1d: 文件 2800/5921，读取 611,419 行，写入 22,924 行
+[19:56:55] T 1d: 文件 2900/5921，读取 710,321 行，写入 22,960 行
+[19:56:57] T 1d: 文件 3000/5921，读取 792,339 行，写入 22,960 行
+[19:57:00] 跳过已覆盖标的：2400 个
+[19:57:00] 跳过已覆盖标的：2500 个
+[19:57:01] 跳过已覆盖标的：2600 个
+[19:57:01] 跳过已覆盖标的：2700 个
+[19:57:01] 跳过已覆盖标的：2800 个
+[19:57:02] 跳过已覆盖标的：2900 个
+[19:57:02] 跳过已覆盖标的：3000 个
+[19:57:03] 跳过已覆盖标的：3100 个
+[19:57:04] 跳过已覆盖标的：3200 个
+[19:57:04] 跳过已覆盖标的：3300 个
+[19:57:04] 跳过已覆盖标的：3400 个
+[19:57:06] 跳过已覆盖标的：3500 个
+[19:57:07] 跳过已覆盖标的：3600 个
+[19:57:08] 跳过已覆盖标的：3700 个
+[19:57:08] 跳过已覆盖标的：3800 个
+[19:57:09] 跳过已覆盖标的：3900 个
+[19:57:10] T 1d: 文件 4900/5921，读取 1,226,368 行，写入 31,201 行
+[19:57:13] 跳过已覆盖标的：4000 个
+[19:57:14] T 1d: 文件 5100/5921，读取 1,337,050 行，写入 37,568 行
+[19:57:19] T 1d: 文件 5300/5921，读取 1,484,032 行，写入 42,579 行
+[19:57:20] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[20:00:38] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[20:01:39] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[20:02:01] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总\2021_1min
+[20:02:15] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总\2021_1min
+[20:03:34] T sector 1m: 文件 175/478，写入 223,680 行
+[20:17:29] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：4491
+模式：跳过已完整覆盖月份
+[20:17:29] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[20:17:29] 跳过已覆盖标的：1 个
+[20:17:29] 跳过已覆盖标的：100 个
+[20:17:30] 跳过已覆盖标的：200 个
+[20:17:30] 跳过已覆盖标的：300 个
+[20:17:30] 跳过已覆盖标的：400 个
+[20:17:31] T 1d: 文件 600/5921，读取 250,327 行，写入 2,118 行
+[20:17:31] 跳过已覆盖标的：500 个
+[20:17:31] 跳过已覆盖标的：600 个
+[20:17:31] 跳过已覆盖标的：700 个
+[20:17:31] 跳过已覆盖标的：800 个
+[20:17:31] 跳过已覆盖标的：900 个
+[20:17:31] 跳过已覆盖标的：1000 个
+[20:17:31] 跳过已覆盖标的：1100 个
+[20:17:31] 跳过已覆盖标的：1200 个
+[20:17:31] 跳过已覆盖标的：1300 个
+[20:17:31] 跳过已覆盖标的：1400 个
+[20:17:32] 跳过已覆盖标的：1500 个
+[20:17:32] 跳过已覆盖标的：1600 个
+[20:17:32] 跳过已覆盖标的：1700 个
+[20:17:32] 跳过已覆盖标的：1800 个
+[20:17:32] 跳过已覆盖标的：1900 个
+[20:17:32] 跳过已覆盖标的：2000 个
+[20:17:32] 跳过已覆盖标的：2100 个
+[20:17:32] 跳过已覆盖标的：2200 个
+[20:17:32] 跳过已覆盖标的：2300 个
+[20:17:33] T 1d: 文件 2600/5921，读取 373,973 行，写入 11,341 行
+[20:17:37] T 1d: 文件 2700/5921，读取 500,461 行，写入 21,899 行
+[20:17:38] T 1d: 文件 2800/5921，读取 611,419 行，写入 22,924 行
+[20:17:39] T 1d: 文件 2900/5921，读取 710,321 行，写入 22,960 行
+[20:17:40] T 1d: 文件 3000/5921，读取 792,339 行，写入 22,960 行
+[20:17:40] 跳过已覆盖标的：2400 个
+[20:17:40] 跳过已覆盖标的：2500 个
+[20:17:40] 跳过已覆盖标的：2600 个
+[20:17:40] 跳过已覆盖标的：2700 个
+[20:17:40] 跳过已覆盖标的：2800 个
+[20:17:41] 跳过已覆盖标的：2900 个
+[20:17:41] 跳过已覆盖标的：3000 个
+[20:17:41] 跳过已覆盖标的：3100 个
+[20:17:41] 跳过已覆盖标的：3200 个
+[20:17:42] 跳过已覆盖标的：3300 个
+[20:17:42] 跳过已覆盖标的：3400 个
+[20:17:42] 跳过已覆盖标的：3500 个
+[20:17:42] 跳过已覆盖标的：3600 个
+[20:17:43] 跳过已覆盖标的：3700 个
+[20:17:43] 跳过已覆盖标的：3800 个
+[20:17:43] 跳过已覆盖标的：3900 个
+[20:17:44] T 1d: 文件 4900/5921，读取 1,226,368 行，写入 31,201 行
+[20:17:46] 跳过已覆盖标的：4000 个
+[20:17:46] T 1d: 文件 5100/5921，读取 1,337,050 行，写入 37,568 行
+[20:17:48] T 1d: 文件 5300/5921，读取 1,484,032 行，写入 42,579 行
+[20:17:49] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[20:21:11] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[20:22:14] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[20:22:38] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总\2021_1min
+[20:22:54] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总\2021_1min
+[20:24:32] T sector 1m: 文件 175/478，写入 223,680 行
+[20:28:01] T sector 1m: 文件 200/478，写入 704,160 行
+[20:30:14] T sector 1m: 文件 375/478，写入 1,005,600 行
+[20:30:45] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：4491
+模式：跳过已完整覆盖月份
+[20:30:46] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[20:30:46] 跳过已覆盖标的：1 个
+[20:30:46] 跳过已覆盖标的：100 个
+[20:30:46] 跳过已覆盖标的：200 个
+[20:30:46] 跳过已覆盖标的：300 个
+[20:30:46] 跳过已覆盖标的：400 个
+[20:30:48] T 1d: 文件 600/5921，读取 250,327 行，写入 2,118 行
+[20:30:48] 跳过已覆盖标的：500 个
+[20:30:48] 跳过已覆盖标的：600 个
+[20:30:48] 跳过已覆盖标的：700 个
+[20:30:48] 跳过已覆盖标的：800 个
+[20:30:48] 跳过已覆盖标的：900 个
+[20:30:48] 跳过已覆盖标的：1000 个
+[20:30:48] 跳过已覆盖标的：1100 个
+[20:30:48] 跳过已覆盖标的：1200 个
+[20:30:48] 跳过已覆盖标的：1300 个
+[20:30:48] 跳过已覆盖标的：1400 个
+[20:30:48] 跳过已覆盖标的：1500 个
+[20:30:48] 跳过已覆盖标的：1600 个
+[20:30:48] 跳过已覆盖标的：1700 个
+[20:30:48] 跳过已覆盖标的：1800 个
+[20:30:48] 跳过已覆盖标的：1900 个
+[20:30:48] 跳过已覆盖标的：2000 个
+[20:30:48] 跳过已覆盖标的：2100 个
+[20:30:48] 跳过已覆盖标的：2200 个
+[20:30:48] 跳过已覆盖标的：2300 个
+[20:30:50] T 1d: 文件 2600/5921，读取 373,973 行，写入 11,341 行
+[20:30:54] T 1d: 文件 2700/5921，读取 500,461 行，写入 21,899 行
+[20:30:55] T 1d: 文件 2800/5921，读取 611,419 行，写入 22,924 行
+[20:30:56] T 1d: 文件 2900/5921，读取 710,321 行，写入 22,960 行
+[20:30:57] T 1d: 文件 3000/5921，读取 792,339 行，写入 22,960 行
+[20:30:57] 跳过已覆盖标的：2400 个
+[20:30:57] 跳过已覆盖标的：2500 个
+[20:30:57] 跳过已覆盖标的：2600 个
+[20:30:57] 跳过已覆盖标的：2700 个
+[20:30:57] 跳过已覆盖标的：2800 个
+[20:30:58] 跳过已覆盖标的：2900 个
+[20:30:58] 跳过已覆盖标的：3000 个
+[20:30:58] 跳过已覆盖标的：3100 个
+[20:30:58] 跳过已覆盖标的：3200 个
+[20:30:59] 跳过已覆盖标的：3300 个
+[20:30:59] 跳过已覆盖标的：3400 个
+[20:30:59] 跳过已覆盖标的：3500 个
+[20:30:59] 跳过已覆盖标的：3600 个
+[20:31:00] 跳过已覆盖标的：3700 个
+[20:31:00] 跳过已覆盖标的：3800 个
+[20:31:00] 跳过已覆盖标的：3900 个
+[20:31:01] T 1d: 文件 4900/5921，读取 1,226,368 行，写入 31,201 行
+[20:31:03] 跳过已覆盖标的：4000 个
+[20:31:03] T 1d: 文件 5100/5921，读取 1,337,050 行，写入 37,568 行
+[20:31:06] T 1d: 文件 5300/5921，读取 1,484,032 行，写入 42,579 行
+[20:31:06] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[20:34:12] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[20:35:25] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[20:35:46] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总\2021_1min
+[20:36:00] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总\2021_1min
+[20:37:28] T sector 1m: 文件 175/478，写入 223,680 行
+[20:40:29] T sector 1m: 文件 200/478，写入 704,160 行
+[20:42:22] T sector 1m: 文件 375/478，写入 1,005,600 行
+[20:43:01] T sector 1m: 文件 400/478，写入 1,131,600 行
+[20:43:38] [SET] 正在统计 LocalData 各季度股票数量，请稍候…
+[20:43:38] [SET] ──────── LocalData 股票季度统计 ────────
+数据库：E:\03_back_test_data\LocalData\market.duckdb
+行情记录：1,061,650 行
+口径：仅统计 asset_type=equity；该季度内至少有一条行情记录的去重股票数。
+
+【全部周期/来源】季度股票数（全局去重）
+  2021年 Q1：4,228 只
+  2021年 Q2：4,374 只
+  2021年 Q3：4,563 只
+  2021年 Q4：4,679 只
+
+【日线】季度股票数（合计去重）
+  2021年 Q1：4,228 只
+  2021年 Q2：4,374 只
+  2021年 Q3：4,563 只
+  2021年 Q4：4,679 只
+来源拆分：
+  CSV (T)
+    2021年 Q1：4,228 只
+    2021年 Q2：4,374 只
+    2021年 Q3：4,563 只
+    2021年 Q4：4,679 只
+[20:43:41] T sector 1m: 文件 425/478，写入 1,257,600 行
+[20:44:20] T sector 1m: 文件 450/478，写入 1,383,600 行
+[20:45:05] T sector 1m: 文件 475/478，写入 1,509,600 行
+[20:45:12] T sector 1m: 文件 478/478，写入 1,524,720 行
+[20:45:13] Parquet 分片 1/33：T/equity/1d/202101
+[20:45:13] Parquet 分片 2/33：T/equity/1d/202102
+[20:45:14] Parquet 分片 3/33：T/equity/1d/202103
+[20:45:14] Parquet 分片 4/33：T/equity/1d/202104
+[20:45:15] Parquet 分片 5/33：T/equity/1d/202105
+[20:45:15] Parquet 分片 6/33：T/equity/1d/202106
+[20:45:16] Parquet 分片 7/33：T/equity/1d/202107
+[20:45:16] Parquet 分片 8/33：T/equity/1d/202108
+[20:45:17] Parquet 分片 9/33：T/equity/1d/202109
+[20:45:17] Parquet 分片 10/33：T/equity/1d/202110
+[20:45:18] Parquet 分片 11/33：T/equity/1d/202111
+[20:45:18] Parquet 分片 12/33：T/equity/1d/202112
+[20:45:21] Parquet 分片 13/33：T/index/1m/202108
+[20:45:24] Parquet 分片 14/33：T/index/1m/202109
+[20:45:26] Parquet 分片 15/33：T/index/1m/202110
+[20:45:30] Parquet 分片 16/33：T/index/1m/202111
+[20:45:34] Parquet 分片 17/33：T/index/1m/202112
+[20:45:34] Parquet 分片 18/33：T/market_stat/1m/202109
+[20:45:35] Parquet 分片 19/33：T/market_stat/1m/202110
+[20:45:35] Parquet 分片 20/33：T/market_stat/1m/202111
+[20:45:36] Parquet 分片 21/33：T/market_stat/1m/202112
+[20:45:38] Parquet 分片 22/33：T/sector/1m/202101
+[20:45:40] Parquet 分片 23/33：T/sector/1m/202102
+[20:45:43] Parquet 分片 24/33：T/sector/1m/202103
+[20:45:45] Parquet 分片 25/33：T/sector/1m/202104
+[20:45:48] Parquet 分片 26/33：T/sector/1m/202105
+[20:45:50] Parquet 分片 27/33：T/sector/1m/202106
+[20:45:53] Parquet 分片 28/33：T/sector/1m/202107
+[20:45:57] Parquet 分片 29/33：T/sector/1m/202108
+[20:46:00] Parquet 分片 30/33：T/sector/1m/202109
+[20:46:04] Parquet 分片 31/33：T/sector/1m/202110
+[20:46:10] Parquet 分片 32/33：T/sector/1m/202111
+[20:46:22] Parquet 分片 33/33：T/sector/1m/202112
+[20:46:22] LocalData 导入完成：1,668,899 行，处理 1,423 个源文件，跳过已覆盖 4,936 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211201_20211231.parquet
+状态：completed
+[08:32:07] —— 导入到 LocalData ——
+数据项：T每日指标、股票列表、交易日历、T指数分钟、市场统计分钟、行业板块分钟
+转换区间：20210101 ~ 20211231
+最大标的数：不限制
+模式：强制覆盖
+[08:32:08] 开始导入 T每日指标：E:\01_StockOrignData\A股数据_每日指标\每日指标
+[08:32:08] T 1d: 文件 1/5921，读取 8,468 行，写入 243 行
+[08:32:14] T 1d: 文件 100/5921，读取 654,264 行，写入 21,575 行
+[08:32:20] T 1d: 文件 200/5921，读取 1,331,631 行，写入 42,189 行
+[08:32:26] T 1d: 文件 300/5921，读取 1,951,897 行，写入 63,583 行
+[08:32:32] T 1d: 文件 400/5921，读取 2,563,645 行，写入 84,801 行
+[08:32:39] T 1d: 文件 500/5921，读取 3,176,242 行，写入 107,789 行
+[08:32:42] T 1d: 文件 600/5921，读取 3,286,696 行，写入 110,706 行
+[08:32:47] T 1d: 文件 700/5921，读取 3,690,903 行，写入 129,195 行
+[08:32:54] T 1d: 文件 800/5921，读取 4,143,670 行，写入 153,215 行
+[08:33:00] T 1d: 文件 900/5921，读取 4,577,479 行，写入 176,996 行
+[08:33:06] T 1d: 文件 1000/5921，读取 4,969,278 行，写入 201,009 行
+[08:33:13] T 1d: 文件 1100/5921，读取 5,346,226 行，写入 225,084 行
+[08:33:19] T 1d: 文件 1200/5921，读取 5,710,778 行，写入 248,863 行
+[08:33:26] T 1d: 文件 1300/5921，读取 6,053,767 行，写入 272,883 行
+[08:33:32] T 1d: 文件 1400/5921，读取 6,339,476 行，写入 296,666 行
+[08:33:39] T 1d: 文件 1500/5921，读取 6,577,774 行，写入 320,944 行
+[08:33:46] T 1d: 文件 1600/5921，读取 6,766,883 行，写入 345,219 行
+[08:33:52] T 1d: 文件 1700/5921，读取 7,052,343 行，写入 368,895 行
+[08:34:00] T 1d: 文件 1800/5921，读取 7,421,691 行，写入 392,422 行
+[08:34:06] T 1d: 文件 1900/5921，读取 7,777,735 行，写入 416,217 行
+[08:34:13] T 1d: 文件 2000/5921，读取 8,105,511 行，写入 440,491 行
+[08:34:19] T 1d: 文件 2100/5921，读取 8,378,994 行，写入 464,056 行
+[08:34:27] T 1d: 文件 2200/5921，读取 8,630,543 行，写入 488,326 行
+[08:34:35] T 1d: 文件 2300/5921，读取 8,860,699 行，写入 512,500 行
+[08:34:42] T 1d: 文件 2400/5921，读取 9,071,319 行，写入 536,743 行
+[08:34:49] T 1d: 文件 2500/5921，读取 9,229,128 行，写入 559,670 行
+[08:34:56] T 1d: 文件 2600/5921，读取 9,369,876 行，写入 581,497 行
+[08:35:03] T 1d: 文件 2700/5921，读取 9,497,835 行，写入 592,298 行
+[08:35:06] T 1d: 文件 2800/5921，读取 9,608,793 行，写入 593,323 行
+[08:35:09] T 1d: 文件 2900/5921，读取 9,707,695 行，写入 593,359 行
+[08:35:11] T 1d: 文件 3000/5921，读取 9,789,713 行，写入 593,359 行
+[08:35:13] T 1d: 文件 3100/5921，读取 9,850,525 行，写入 594,088 行
+[08:35:20] T 1d: 文件 3200/5921，读取 10,461,403 行，写入 616,187 行
+[08:35:28] T 1d: 文件 3300/5921，读取 11,092,524 行，写入 639,717 行
+[08:35:35] T 1d: 文件 3400/5921，读取 11,667,642 行，写入 662,065 行
+[08:35:42] T 1d: 文件 3500/5921，读取 12,219,777 行，写入 685,306 行
+[08:35:49] T 1d: 文件 3600/5921，读取 12,774,928 行，写入 708,837 行
+[08:35:56] T 1d: 文件 3700/5921，读取 13,490,027 行，写入 729,316 行
+[08:36:05] T 1d: 文件 3800/5921，读取 14,152,892 行，写入 751,338 行
+[08:36:13] T 1d: 文件 3900/5921，读取 14,863,795 行，写入 773,371 行
+[08:36:19] T 1d: 文件 4000/5921，读取 15,214,905 行，写入 793,648 行
+[08:36:26] T 1d: 文件 4100/5921，读取 15,510,314 行，写入 814,734 行
+[08:36:33] T 1d: 文件 4200/5921，读取 15,826,749 行，写入 838,263 行
+[08:36:39] T 1d: 文件 4300/5921，读取 16,045,921 行，写入 857,478 行
+[08:36:45] T 1d: 文件 4400/5921，读取 16,225,911 行，写入 872,991 行
+[08:36:52] T 1d: 文件 4500/5921，读取 16,405,166 行，写入 889,438 行
+[08:36:58] T 1d: 文件 4600/5921，读取 16,598,230 行，写入 909,143 行
+[08:37:06] T 1d: 文件 4700/5921，读取 16,829,951 行，写入 933,361 行
+[08:37:13] T 1d: 文件 4800/5921，读取 17,061,245 行，写入 957,555 行
+[08:37:20] T 1d: 文件 4900/5921，读取 17,227,712 行，写入 979,213 行
+[08:37:27] T 1d: 文件 5000/5921，读取 17,374,170 行，写入 997,401 行
+[08:37:33] T 1d: 文件 5100/5921，读取 17,510,382 行，写入 1,011,527 行
+[08:37:38] T 1d: 文件 5200/5921，读取 17,638,132 行，写入 1,020,739 行
+[08:37:43] T 1d: 文件 5300/5921，读取 17,767,055 行，写入 1,033,267 行
+[08:37:49] T 1d: 文件 5400/5921，读取 17,879,463 行，写入 1,043,416 行
+[08:37:54] T 1d: 文件 5500/5921，读取 17,993,138 行，写入 1,055,761 行
+[08:37:57] T 1d: 文件 5600/5921，读取 18,052,366 行，写入 1,058,824 行
+[08:38:00] T 1d: 文件 5700/5921，读取 18,100,188 行，写入 1,059,357 行
+[08:38:03] T 1d: 文件 5800/5921，读取 18,182,742 行，写入 1,060,236 行
+[08:38:07] T 1d: 文件 5900/5921，读取 18,279,872 行，写入 1,061,230 行
+[08:38:08] T 1d: 文件 5921/5921，读取 18,300,780 行，写入 1,061,650 行
+[08:38:08] 开始导入 股票列表：E:\01_StockOrignData\A股数据_每日指标\股票列表.csv
+[08:42:25] 开始导入 交易日历：E:\01_StockOrignData\A股数据_每日指标\交易日历.csv
+[08:43:55] 开始导入 T指数分钟：E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总\2021_1min
+[08:44:14] T index 1m: 文件 1/499，写入 58,563 行
+[08:51:13] T index 1m: 文件 25/499，写入 1,464,075 行
+[08:58:29] T index 1m: 文件 50/499，写入 2,928,150 行
+[09:05:44] T index 1m: 文件 75/499，写入 4,392,225 行
+[09:13:00] T index 1m: 文件 100/499，写入 5,856,300 行
+[09:20:14] T index 1m: 文件 125/499，写入 7,320,375 行
+[09:27:19] T index 1m: 文件 150/499，写入 8,748,300 行
+[09:34:37] T index 1m: 文件 175/499，写入 10,208,217 行
+[09:41:36] T index 1m: 文件 200/499，写入 11,586,496 行
+[09:48:57] T index 1m: 文件 225/499，写入 13,049,125 行
+[09:56:16] T index 1m: 文件 250/499，写入 14,513,200 行
+[10:03:32] T index 1m: 文件 275/499，写入 15,977,275 行
+[10:10:49] T index 1m: 文件 300/499，写入 17,441,350 行
+[10:18:06] T index 1m: 文件 325/499，写入 18,905,425 行
+[10:25:23] T index 1m: 文件 350/499，写入 20,369,500 行
+[10:32:43] T index 1m: 文件 375/499，写入 21,833,575 行
+[10:40:00] T index 1m: 文件 400/499，写入 23,297,650 行
+[10:47:18] T index 1m: 文件 425/499，写入 24,761,725 行
+[10:54:35] T index 1m: 文件 450/499，写入 26,225,800 行
+[11:01:53] T index 1m: 文件 475/499，写入 27,689,875 行
+[11:08:55] T index 1m: 文件 499/499，写入 29,095,387 行
+[11:08:55] 开始导入 市场统计分钟：E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总\2021_1min
+[11:09:13] T market_stat 1m: 文件 1/43，写入 58,320 行
+[11:16:11] T market_stat 1m: 文件 25/43，写入 1,457,904 行
+[11:21:00] T market_stat 1m: 文件 43/43，写入 2,425,056 行
+[11:21:00] 开始导入 行业板块分钟：E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总\2021_1min
+[11:21:18] T sector 1m: 文件 1/478，写入 58,320 行
+[11:28:16] T sector 1m: 文件 25/478，写入 1,458,000 行
+[11:35:35] T sector 1m: 文件 50/478，写入 2,916,000 行
+[11:42:52] T sector 1m: 文件 75/478，写入 4,374,000 行
+[11:50:08] T sector 1m: 文件 100/478，写入 5,832,000 行
+[11:57:26] T sector 1m: 文件 125/478，写入 7,290,000 行
+[12:04:43] T sector 1m: 文件 150/478，写入 8,748,000 行
+[12:10:49] T sector 1m: 文件 175/478，写入 9,963,120 行
+[12:13:16] T sector 1m: 文件 200/478，写入 10,443,600 行
+[12:19:07] T sector 1m: 文件 225/478，写入 11,611,920 行
+[12:26:27] T sector 1m: 文件 250/478，写入 13,069,920 行
+[12:33:44] T sector 1m: 文件 275/478，写入 14,527,920 行
+[12:40:48] T sector 1m: 文件 300/478，写入 15,941,040 行
+[12:48:04] T sector 1m: 文件 325/478，写入 17,399,040 行
+[12:55:20] T sector 1m: 文件 350/478，写入 18,851,280 行
+[12:56:14] T sector 1m: 文件 375/478，写入 19,020,480 行
+[12:56:55] T sector 1m: 文件 400/478，写入 19,146,480 行
+[12:57:36] T sector 1m: 文件 425/478，写入 19,272,480 行
+[12:58:17] T sector 1m: 文件 450/478，写入 19,398,480 行
+[12:58:58] T sector 1m: 文件 475/478，写入 19,524,480 行
+[12:59:03] T sector 1m: 文件 478/478，写入 19,539,600 行
+[12:59:06] Parquet 分片 1/48：T/equity/1d/202101
+[12:59:07] Parquet 分片 2/48：T/equity/1d/202102
+[12:59:09] Parquet 分片 3/48：T/equity/1d/202103
+[12:59:10] Parquet 分片 4/48：T/equity/1d/202104
+[12:59:12] Parquet 分片 5/48：T/equity/1d/202105
+[12:59:13] Parquet 分片 6/48：T/equity/1d/202106
+[12:59:15] Parquet 分片 7/48：T/equity/1d/202107
+[12:59:17] Parquet 分片 8/48：T/equity/1d/202108
+[12:59:19] Parquet 分片 9/48：T/equity/1d/202109
+[12:59:20] Parquet 分片 10/48：T/equity/1d/202110
+[12:59:22] Parquet 分片 11/48：T/equity/1d/202111
+[12:59:24] Parquet 分片 12/48：T/equity/1d/202112
+[12:59:50] Parquet 分片 13/48：T/index/1m/202101
+[13:00:15] Parquet 分片 14/48：T/index/1m/202102
+[13:00:41] Parquet 分片 15/48：T/index/1m/202103
+[13:01:36] Parquet 分片 16/48：T/index/1m/202104
+[13:02:00] Parquet 分片 17/48：T/index/1m/202105
+[13:03:01] Parquet 分片 18/48：T/index/1m/202106
+[13:03:28] Parquet 分片 19/48：T/index/1m/202107
+[13:04:29] Parquet 分片 20/48：T/index/1m/202108
+[13:04:54] Parquet 分片 21/48：T/index/1m/202109
+[13:05:41] Parquet 分片 22/48：T/index/1m/202110
+[13:06:06] Parquet 分片 23/48：T/index/1m/202111
+[13:06:41] Parquet 分片 24/48：T/index/1m/202112
+[13:06:44] Parquet 分片 25/48：T/market_stat/1m/202101
+[13:06:46] Parquet 分片 26/48：T/market_stat/1m/202102
+[13:06:49] Parquet 分片 27/48：T/market_stat/1m/202103
+[13:06:52] Parquet 分片 28/48：T/market_stat/1m/202104
+[13:06:54] Parquet 分片 29/48：T/market_stat/1m/202105
+[13:06:58] Parquet 分片 30/48：T/market_stat/1m/202106
+[13:07:01] Parquet 分片 31/48：T/market_stat/1m/202107
+[13:07:04] Parquet 分片 32/48：T/market_stat/1m/202108
+[13:07:06] Parquet 分片 33/48：T/market_stat/1m/202109
+[13:07:09] Parquet 分片 34/48：T/market_stat/1m/202110
+[13:07:13] Parquet 分片 35/48：T/market_stat/1m/202111
+[13:07:15] Parquet 分片 36/48：T/market_stat/1m/202112
+[13:07:40] Parquet 分片 37/48：T/sector/1m/202101
+[13:08:13] Parquet 分片 38/48：T/sector/1m/202102
+[13:08:41] Parquet 分片 39/48：T/sector/1m/202103
+[13:09:51] Parquet 分片 40/48：T/sector/1m/202104
+[13:10:12] Parquet 分片 41/48：T/sector/1m/202105
+[13:10:43] Parquet 分片 42/48：T/sector/1m/202106
+[13:11:42] Parquet 分片 43/48：T/sector/1m/202107
+[13:12:03] Parquet 分片 44/48：T/sector/1m/202108
+[13:12:49] Parquet 分片 45/48：T/sector/1m/202109
+[13:13:01] Parquet 分片 46/48：T/sector/1m/202110
+[13:13:29] Parquet 分片 47/48：T/sector/1m/202111
+[13:14:05] Parquet 分片 48/48：T/sector/1m/202112
+[13:14:05] LocalData 导入完成：52,134,855 行，处理 6,941 个源文件，跳过已覆盖 0 个标的文件。
+数据库：E:/03_back_test_data/LocalData/market.duckdb
+日期分片文件：E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\equity\1d\2021\T_equity_1d_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\index\1m\2021\T_index_1m_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\market_stat\1m\2021\T_market_stat_1m_20211201_20211231.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210104_20210129.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210201_20210226.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210301_20210331.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210401_20210430.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210506_20210531.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210601_20210630.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210701_20210730.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210802_20210831.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20210901_20210930.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211008_20211029.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211101_20211130.parquet, E:\03_back_test_data\LocalData\bars\T\sector\1m\2021\T_sector_1m_20211201_20211231.parquet
+状态：completed
