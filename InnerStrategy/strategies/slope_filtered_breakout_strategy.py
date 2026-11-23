@@ -1,0 +1,1 @@
+from quant.strategy.slope_filtered_breakout import SlopeFilteredBreakoutStrategy

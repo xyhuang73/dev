@@ -3,7 +3,7 @@
   "start_date": "20210101",
   "end_date": "20211230",
   "factor_key": "F000001",
-  "strategy_key": "S000004",
+  "strategy_key": "S000006",
   "backtest_mode": "vector",
   "strategy_params": {},
   "market_data_source": "localdata_t"

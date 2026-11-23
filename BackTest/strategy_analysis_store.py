@@ -50,7 +50,7 @@ def delete_parameter_set(parameter_id, store=None):
     只处理指定目录中的PS参数JSON，不使用记录里的报告路径进行文件删除。
     """
     directory = Path(store if store is not None else STORE).resolve()
-    if not re.fullmatch(r'PS-S00000[34]-[0-9a-f]{16}', parameter_id):
+    if not re.fullmatch(r'PS-S00000[3456]-[0-9a-f]{16}', parameter_id):
         raise ValueError('无效参数编号')
     files = []
     for path in directory.glob('PS-*.json'):

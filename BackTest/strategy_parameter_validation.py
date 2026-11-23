@@ -9,6 +9,14 @@ def flatten(config,prefix=""):
         else: yield path,value
 
 def validate(c):
+    if 'trend_lookback_days' in c:
+        from quant.strategy.slope_filtered_breakout import SlopeFilteredBreakoutStrategy
+        SlopeFilteredBreakoutStrategy(c)
+        return
+    if 'state_start' in c:
+        from quant.strategy.armed_breakout import ArmedBreakoutStrategy
+        ArmedBreakoutStrategy(c)
+        return
     if 'ma_window' in c:
         from quant.strategy.ma_breakout import MaBreakoutStrategy
         MaBreakoutStrategy(c)

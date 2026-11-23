@@ -23,6 +23,9 @@ def save_analysis_snapshot(bundle):
     path.write_text(json.dumps(snapshot,ensure_ascii=False,indent=2),encoding='utf-8')
     for key in ('trades','equity','positions'):
         bundle[key].to_csv(directory/(key+'.csv'),index=False,encoding='utf-8-sig')
+    if bundle.get('strategy_key') in ('S000005', 'S000006'):
+        bundle['features'].to_csv(directory/'features.csv',index=False,encoding='utf-8-sig')
+        (directory/'state_metadata.json').write_text(json.dumps(bundle.get('run_metadata',{}),ensure_ascii=False,indent=2),encoding='utf-8')
     import pandas as pd
     pd.DataFrame(bundle['diagnostics']).to_csv(directory/'diagnostics.csv',index=False,encoding='utf-8-sig')
     bundle['analysis_snapshot']=snapshot
@@ -32,13 +35,13 @@ def save_analysis_snapshot(bundle):
 
 def prepare_job(job, config):
     config=deepcopy(config)
-    if job.strategy_key=='S000004':
-        from quant.strategy.ma_breakout import MaBreakoutStrategy
-        params=MaBreakoutStrategy(config).params
+    if job.strategy_key in ('S000004','S000005','S000006'):
+        from quant.strategy.registry import get_strategy_spec
+        params=get_strategy_spec(job.strategy_key).parameter_schema.validate(config)
     elif job.strategy_key=='S000003' and 'decision' in config:
         params={**job.effective_strategy_params(),'strategy_config':config}
     else:
-        raise ValueError('单股分析目前支持 S3 v3 和 S4')
+        raise ValueError('单股分析目前支持 S3 v3、S4、S5')
     return replace(job,backtest_mode='vector',strategy_params=params),config
 
 
@@ -86,9 +89,9 @@ def load_parameter_source(path, strategy_key, current):
             model_path=Path(config['trained_model'])
             if not model_path.is_absolute():config['trained_model']=str((path.parent/model_path).resolve())
     # Same validation as the parameter editor, with strict strategy separation.
-    if strategy_key=='S000004':
-        from quant.strategy.ma_breakout import MaBreakoutStrategy
-        config=MaBreakoutStrategy(config).params
+    if strategy_key in ('S000004','S000005','S000006'):
+        from quant.strategy.registry import get_strategy_spec
+        config=get_strategy_spec(strategy_key).parameter_schema.validate(config)
     else:
         if 'decision' not in config:raise ValueError('需要 S3 v3 的完整策略配置')
         from .strategy_parameter_validation import validate
@@ -97,6 +100,12 @@ def load_parameter_source(path, strategy_key, current):
 
 
 def run_analysis(job, progress=None):
+    if job.strategy_key=='S000006':
+        from .slope_filtered_breakout_backtest_runner import run_slope_filtered_breakout_backtest
+        return run_slope_filtered_breakout_backtest(job,progress=progress)
+    if job.strategy_key=='S000005':
+        from .armed_breakout_backtest_runner import run_armed_breakout_backtest
+        return run_armed_breakout_backtest(job,progress=progress)
     if job.strategy_key=='S000004':
         from .ma_breakout_backtest_runner import run_ma_breakout_backtest
         return run_ma_breakout_backtest(job,progress=progress)

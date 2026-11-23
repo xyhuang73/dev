@@ -113,6 +113,24 @@ def _registry() -> dict[str, StrategySpec]:
         parameter_schema=SCHEMA, supported_modes=("vector",),
         asset_types=("stock",), warmup_bars=251,
     ),)
+    from .armed_breakout import SCHEMA as ARMED_SCHEMA
+    specs += (StrategySpec(
+        strategy_id="S000005", strategy_version="1.0.0",
+        display_name="资格保持与量价突破（S5）", module="armed_breakout_strategy",
+        class_name="ArmedBreakoutStrategy",
+        vector_runner="BackTest.armed_breakout_backtest_runner.run_armed_breakout_backtest",
+        parameter_schema=ARMED_SCHEMA, supported_modes=("vector",),
+        asset_types=("stock",), warmup_bars=311,
+    ),)
+    from .slope_filtered_breakout import SCHEMA as SLOPE_SCHEMA
+    specs += (StrategySpec(
+        strategy_id="S000006", strategy_version="1.0.0",
+        display_name="历史斜率过滤与量价突破（S6）", module="slope_filtered_breakout_strategy",
+        class_name="SlopeFilteredBreakoutStrategy",
+        vector_runner="BackTest.slope_filtered_breakout_backtest_runner.run_slope_filtered_breakout_backtest",
+        parameter_schema=SLOPE_SCHEMA, supported_modes=("vector",),
+        asset_types=("stock",), warmup_bars=561,
+    ),)
     return {spec.strategy_id: spec for spec in specs}
 
 

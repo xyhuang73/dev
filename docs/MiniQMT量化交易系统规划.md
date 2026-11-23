@@ -693,3 +693,7 @@ class Engine:
 8. 是否能在回测、模拟、实盘之间复用？
 9. 是否有对应测试或回放验证方案？
 10. 是否更新了本文档或相关 skill？
+
+### 16.8 S5 资格保持与量价突破（2026-11-17）
+
+S000005作为独立研究策略注册，策略层 `quant/strategy/armed_breakout.py` 以OHLCV和固定历史起点计算资格状态与量价入场条件，不依赖账户。`BackTest/armed_breakout_backtest_runner.py` 编排行情、市场日期、共享收盘信号撮合和报告；`quant/report/armed_breakout_diagnostics.py` 解释同一份已计算状态。S4保留原路径。使用、验证和当前撮合边界见 [S000005_使用与验证.md](S000005_使用与验证.md)。

@@ -58,7 +58,7 @@ class SingleStockWidget(QWidget):
         sourcebar.addWidget(self.source_label,1)
         for label,callback in [('载入参数/模型文件',self.import_parameters),('载入本次最佳参数',self.use_best)]:
             button=QPushButton(label);button.clicked.connect(callback);sourcebar.addWidget(button)
-        self.info.setText('只分析选中股票，资金独立；保留当前仓位与费用参数，结果不等同原组合。S3 支持滚动训练和已绑定模型；S4 使用均线参数。')
+        self.info.setText('只分析选中股票，资金独立；保留当前仓位与费用参数，结果不等同原组合。S3 支持滚动训练和已绑定模型；S4 使用均线参数；S5 使用资格保持与量价突破。')
         self.result_stale=False
         self.profit_label=QLabel('个股总收益：等待单股验证');self.profit_label.setWordWrap(True);layout.addWidget(self.profit_label)
         self.exit_label=QLabel();self.exit_label.setWordWrap(True);layout.addWidget(self.exit_label)
@@ -186,7 +186,7 @@ class SingleStockWidget(QWidget):
         self.render()
     def render(self,*args):
         if self.bundle is None or self.symbol.currentText() not in self.bundle['codes']:return
-        if self.bundle.get('strategy_key')=='S000004':
+        if self.bundle.get('strategy_key') in ('S000004','S000005','S000006'):
             self.render_ma();return
         self.detail,f=diagnose_symbol(self.bundle,self.symbol.currentText(),self.config)
         f=f.sort_values('datetime').copy()
@@ -255,7 +255,10 @@ class SingleStockWidget(QWidget):
         self.change_date()
         self.focus_date()
     def render_ma(self):
-        from quant.report.ma_breakout_diagnostics import diagnose_symbol as diagnose_ma
+        if self.bundle.get('strategy_key') in ('S000005', 'S000006'):
+            from quant.report.armed_breakout_diagnostics import diagnose_symbol as diagnose_ma
+        else:
+            from quant.report.ma_breakout_diagnostics import diagnose_symbol as diagnose_ma
         from matplotlib.font_manager import FontProperties
         from matplotlib.patches import Rectangle
         self.detail,f=diagnose_ma(self.bundle,self.symbol.currentText(),self.config)
@@ -266,11 +269,13 @@ class SingleStockWidget(QWidget):
         self.date_selector.setCurrentIndex(dates.index(previous) if previous in dates else len(dates)-1)
         self.date_selector.blockSignals(False)
         self.figure.clear();self.date_lines=[]
-        self.axes=self.figure.subplots(3,1,sharex=True,gridspec_kw={'height_ratios':self.chart_heights.ratios})
+        if len(self.chart_heights.ratios)!=2:
+            self.chart_heights.ratios=[3,1]
+        self.axes=self.figure.subplots(2,1,sharex=True,gridspec_kw={'height_ratios':self.chart_heights.ratios})
         self.figure.subplots_adjust(left=.075,right=.985,top=.94,bottom=.09,hspace=.42)
         self.chart_heights.attach(self.axes)
         font=FontProperties(family='Microsoft YaHei')
-        for ax,title in zip(self.axes,['日K线与均线 · 实际买卖标记','成交量 · 红涨绿跌','单股账户净值（含闲置现金）']):
+        for ax,title in zip(self.axes,['日K线与均线 · 实际买卖标记','成交量 · 红涨绿跌']):
             ax.set_title(title,loc='left',fontproperties=font,fontsize=10)
             ax.grid(True,color='#e2e8f0',linewidth=.6)
         for r in f.itertuples():
@@ -286,6 +291,8 @@ class SingleStockWidget(QWidget):
             t=trades[trades.side==side]
             if t.empty:continue
             self.axes[0].scatter(t.datetime,t.price,marker=marker,s=90,color=color,zorder=6,label=label)
+        if self.bundle.get('strategy_key') in ('S000005', 'S000006'):
+            self.axes[0].plot(f.datetime, f.prior_high*(1+self.config['breakout_buffer']), color='#64748b', linestyle=':', label='前高突破门槛')
         self.axes[0].legend(prop=font,loc='upper left')
         volume=pd.to_numeric(f.get('volume',pd.Series(index=f.index,dtype=float)),errors='coerce')
         valid=np.isfinite(volume)&(volume>=0)
@@ -298,12 +305,13 @@ class SingleStockWidget(QWidget):
         self.axes[1].ticklabel_format(axis='y',style='sci',scilimits=(0,4))
         if not valid.any():
             self.axes[1].text(.5,.5,'暂无有效成交量',transform=self.axes[1].transAxes,ha='center',fontproperties=font)
-        eq=self.bundle['equity'];self.axes[2].plot(eq.datetime,eq.nav,color='#0284c7')
-        self.axes[2].axhline(1,color='gray',linewidth=.6)
         self.axes[0].xaxis.set_major_locator(AutoDateLocator(minticks=5,maxticks=12))
         self.axes[0].xaxis.set_major_formatter(DateFormatter('%Y-%m-%d'))
         self.canvas.setToolTip('均线和交叉信号按收盘计算；买卖标记来自实际成交。信号不保证下一日成交。')
         self.info.setText(f'{self.symbol.currentText()}：行情 {len(f)} 日，上穿 {int(f.buy.sum())} 次，下穿 {int(f.sell.sum())} 次，成交 {len(trades)} 笔。保留最多持股数 {self.config["max_positions"]}，单股预算不自动改为满仓。')
+        if self.bundle.get('strategy_key') in ('S000005', 'S000006'):
+            self.info.setText(f'{self.symbol.currentText()}：行情 {len(f)} 日，上穿 {int(f.cross_up.sum())} 次，资格有效 {int(f.armed.sum())} 日，量价买入信号 {int(f.buy.sum())} 次，成交 {len(trades)} 笔。信号不等于成交；持仓不加仓。')
+            self.canvas.setToolTip('S5：A资格有效 AND 放量突破 AND 均线上行 AND 强势收盘；收盘确认后下一市场交易日尝试买入。点线为前高突破门槛，三角为实际成交。')
         self.toolbar.update();self.change_date();self.focus_date()
 
     def render_table(self,*args):
@@ -370,7 +378,7 @@ class SingleStockWidget(QWidget):
         visible=f[(date2num(pd.to_datetime(f.datetime))>=lo)&(date2num(pd.to_datetime(f.datetime))<=hi)]
         if not visible.empty:
             low,high=visible.low.min(),visible.high.max()
-            reference=visible.get('ma' if self.bundle.get('strategy_key')=='S000004' else 'prediction_reference_price',pd.Series(dtype=float)).dropna()
+            reference=visible.get('ma' if self.bundle.get('strategy_key') in ('S000004','S000005','S000006') else 'prediction_reference_price',pd.Series(dtype=float)).dropna()
             if not reference.empty:
                 low=min(low,reference.min());high=max(high,reference.max())
             if pd.notna(low) and pd.notna(high):

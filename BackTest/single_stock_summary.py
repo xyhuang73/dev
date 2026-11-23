@@ -33,7 +33,7 @@ def summarize_stock(bundle, symbol, date=None):
         p=positions[(positions.vt_symbol==symbol)&(positions.datetime==day)] if not positions.empty else positions
         pending=p.iloc[-1].get('pending_reason','') if not p.empty else ''
         explanation=f'当日收盘持仓 {held:g} 股。'
-        explanation+=f'已触发退出：{pending}；等待下一可成交开盘执行。' if pending else ('当日没有待执行卖单；等待收盘下穿均线。' if bundle.get('strategy_key')=='S000004' else '当日没有待执行卖单；查看卖出评分、止损、回撤及持有天数条件。')
+        explanation+=f'已触发退出：{pending}；等待下一可成交开盘执行。' if pending else ('当日没有待执行卖单；等待收盘下穿均线。' if bundle.get('strategy_key') in ('S000004','S000005','S000006') else '当日没有待执行卖单；查看卖出评分、止损、回撤及持有天数条件。')
     if reasons:explanation+=' 执行记录：'+reasons
     if buys.empty:
         counts=pd.Series([a['reason'] for a in bundle.get('diagnostics',[]) if a['vt_symbol']==symbol],dtype=object).value_counts()

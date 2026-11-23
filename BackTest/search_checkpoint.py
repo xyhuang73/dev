@@ -13,6 +13,10 @@ class SearchCheckpoint:
         spec=dict(version=1,context=context,params=params,base=base,space=list(space.items()),algorithm=algorithm,seed=seed)
         root=Path(__file__).resolve().parents[1]
         code_files=('BackTest/parameter_search.py','BackTest/ma_breakout_backtest_runner.py','quant/strategy/ma_breakout.py','quant/engine/close_signal_backtest.py') if job.strategy_key=='S000004' else ('BackTest/parameter_search.py','BackTest/daily_accumulation_backtest_runner.py','InnerStrategy/strategies/daily_accumulation_follow_strategy.py')
+        if job.strategy_key=='S000005':
+            code_files=('BackTest/parameter_search.py','BackTest/armed_breakout_backtest_runner.py','BackTest/ma_breakout_backtest_runner.py','quant/strategy/armed_breakout.py','quant/engine/close_signal_backtest.py')
+        if job.strategy_key=='S000006':
+            code_files=('BackTest/parameter_search.py','BackTest/slope_filtered_breakout_backtest_runner.py','BackTest/ma_breakout_backtest_runner.py','quant/strategy/slope_filtered_breakout.py','quant/strategy/armed_breakout.py','quant/engine/close_signal_backtest.py')
         spec['code']={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in code_files}
         key=hashlib.sha256(json.dumps(spec,sort_keys=True,ensure_ascii=False).encode()).hexdigest()
         self.path=Path(directory)/'search_checkpoints'/(key+'.json')

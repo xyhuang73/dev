@@ -14,8 +14,8 @@ ROOT = Path(__file__).resolve().parents[1]
 WARNING = '探索回测：历史复权/ST/退市状态未核验；限沪深主板；5%开盘跳幅保守拒单并非历史涨跌停。未验证实盘可交易性。'
 
 
-def load_panel(job, progress=None, max_window=250):
-    warm = (pd.Timestamp(job.start_date)-pd.Timedelta(days=max_window*2+60)).strftime('%Y-%m-%d')
+def load_panel(job, progress=None, max_window=250, history_start=None):
+    warm = history_start or (pd.Timestamp(job.start_date)-pd.Timedelta(days=max_window*2+60)).strftime('%Y-%m-%d')
     selected=getattr(job,'single_stock_symbol',None)
     codes = [selected] if selected else _discover_available_codes(progress,job.market_data_source,warm,job.end_date)
     codes = sorted(c for c in codes if c.startswith(('000','001','002','003','600','601','603','605')) and c.endswith(('.SH','.SZ')) and c != '000300.SH')
@@ -32,12 +32,13 @@ def load_panel(job, progress=None, max_window=250):
 def save_run(job, strategy, features, result, directory):
     directory.mkdir(parents=True,exist_ok=False)
     signals = strategy.generate_signals(features[features.datetime.between(pd.Timestamp(job.start_date),pd.Timestamp(job.end_date))])
-    config = dict(strategy_id='S000004',strategy_key='S000004',backtest_mode='vector',strategy_version=strategy.strategy_version,run_id=directory.name,
+    config = dict(strategy_id=strategy.strategy_id,strategy_key=strategy.strategy_id,backtest_mode='vector',strategy_version=strategy.strategy_version,run_id=directory.name,
                   parameters=strategy.params,start_date=job.start_date,end_date=job.end_date,
                   initial_capital=job.initial_capital,market_data_source=job.market_data_source,
                   universe=sorted(features.vt_symbol.unique()),warning=WARNING,
                   dataset_sha256=hashlib.sha256(features.to_csv(index=False).encode()).hexdigest(),
                   execution='next_open; entry expires after one session; persistent exits; end holdings marked to close')
+    config.update(result.get('run_metadata', {}))
     (directory/'config.json').write_text(json.dumps(config,ensure_ascii=False,indent=2),encoding='utf-8')
     (directory/'metrics.json').write_text(json.dumps(result['metrics'],ensure_ascii=False,indent=2),encoding='utf-8')
     features.to_csv(directory/'features.csv',index=False)
@@ -56,6 +57,11 @@ def save_run(job, strategy, features, result, directory):
         pd.DataFrame({'vt_symbol':sorted(result['trades'].vt_symbol.unique())}).to_excel(writer,sheet_name='按ETF汇总统计',index=False)
         pd.DataFrame(list(result['metrics'].items()),columns=['key','value']).to_excel(writer,sheet_name='组合收益统计',index=False)
         pd.DataFrame([(k,json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v) for k,v in config.items()],columns=['key','value']).to_excel(writer,sheet_name='回测任务',index=False)
+        if strategy.strategy_id in ('S000005', 'S000006'):
+            features.loc[features.datetime.between(pd.Timestamp(job.start_date),pd.Timestamp(job.end_date)),
+                         ['datetime','vt_symbol','armed','armed_since','armed_age','below_ma_count','state_event','invalid_reason','prior_high','volume_ratio','close_location','price_ok','volume_ok','trend_ok','strength_ok','exit_guard_ok','buy','sell']].to_excel(writer,sheet_name='资格与量价诊断',index=False)
+        if strategy.strategy_id == 'S000006':
+            features.loc[features.datetime.between(pd.Timestamp(job.start_date),pd.Timestamp(job.end_date)), ['datetime','vt_symbol','ma_slope','negative_slope_ratio','trend_history_ready','price_above_ma','negative_slope_ratio_ok','latest_slope_ok','trend_ok']].to_excel(writer,sheet_name='历史斜率诊断',index=False)
     return str(path),signals
 
 

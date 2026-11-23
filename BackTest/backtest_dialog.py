@@ -1052,7 +1052,7 @@ def present_strategy_result(sub, job, result):
         setattr(sub, "_performance_report_path", None)
         _render_finance_plot(sub, result_widget)
         _render_k_plot(sub, result_widget)
-    elif result.ok and job.strategy_key in {"S000001", "S000003", "S000004"} and job.market_data_source in {
+    elif result.ok and job.strategy_key in {"S000001", "S000003", "S000004", "S000005", "S000006"} and job.market_data_source in {
         "localdata_q", "localdata_t",
     } and excel_path:
         # 本次 LocalData 回测可能因无可交易 ETF 而零交易；绑定本次结果，

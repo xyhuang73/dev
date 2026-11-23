@@ -112,7 +112,7 @@ class SearchWorker(QThread):
         diagnostics = {}
         checkpoint = None
         try:
-            checkpoint = SearchCheckpoint(STORE/'S000004' if self.job.strategy_key=='S000004' else STORE,self.job,self.base,self.space,self.algorithm,self.seed)
+            checkpoint = SearchCheckpoint(STORE/self.job.strategy_key if self.job.strategy_key in ('S000004','S000005','S000006') else STORE,self.job,self.base,self.space,self.algorithm,self.seed)
             self.study_id = checkpoint.state['study_id']
             completed = checkpoint.state['completed']
             best,score = checkpoint.state['best'],checkpoint.state['score']
@@ -125,7 +125,7 @@ class SearchWorker(QThread):
                 if self.isInterruptionRequested(): break
                 if index < completed: continue
                 self.progress.emit(f'寻参 {index+1}/{self.budget}：运行当前组合')
-                params = config if self.job.strategy_key=='S000004' else {**self.job.effective_strategy_params(), 'strategy_config':config}
+                params = config if self.job.strategy_key in ('S000004','S000005','S000006') else {**self.job.effective_strategy_params(), 'strategy_config':config}
                 job = replace(self.job, backtest_mode='vector', strategy_params=params)
                 job.cancel_check = self.isInterruptionRequested
                 result = VectorBacktestEngine().run(job, progress=self.progress.emit)
@@ -162,7 +162,7 @@ class StrategyAnalysisDialog(QDialog):
     run_completed = Signal(object, object)
     def __init__(self,job,parent=None):
         super().__init__(parent); self.job=deepcopy(job); self.worker=None; self.rows=[]; self.runs=[]
-        self.store = STORE/'S000004' if job.strategy_key=='S000004' else STORE
+        self.store = STORE/job.strategy_key if job.strategy_key in ('S000004','S000005','S000006') else STORE
         self.setWindowFlag(Qt.WindowMaximizeButtonHint, True)
         self.setWindowFlag(Qt.WindowMinimizeButtonHint, True)
         self.setFont(QFont('Microsoft YaHei', 10))
@@ -186,10 +186,10 @@ class StrategyAnalysisDialog(QDialog):
         actions=QGridLayout(); layout.addLayout(actions)
         action_index=0
         for label,callback in [('保存为新标签',self.save_tag),('删除选中参数',self.delete_tag),('恢复默认',self.defaults),('解除模型绑定',self.detach_model),('校验参数',self.check),('运行回测',self.run_backtest),('停止回测',self.stop_backtest),('导出寻参配置',self.export),('打开选中报告',self.open_report)]:
-            if label=='解除模型绑定' and job.strategy_key=='S000004': continue
+            if label=='解除模型绑定' and job.strategy_key in ('S000004','S000005','S000006'): continue
             b=QPushButton(label); b.clicked.connect(callback)
             actions.addWidget(b,action_index//5,action_index%5); action_index+=1
-            if label=='解除模型绑定' and job.strategy_key=='S000004': b.hide()
+            if label=='解除模型绑定' and job.strategy_key in ('S000004','S000005','S000006'): b.hide()
             if label=='运行回测': self.run_button=b
             if label=='停止回测': self.stop_button=b; b.setEnabled(False)
         self.parameter_status=QLabel('当前为默认参数；运行使用表格当前值，修改后可保存为新标签。');layout.addWidget(self.parameter_status)
@@ -263,7 +263,7 @@ class StrategyAnalysisDialog(QDialog):
         self.single_stock=SingleStockWidget(self)
         self.tabs.addTab(self.single_stock,'单股分析')
         self.table.itemChanged.connect(lambda *_: self.single_stock.mark_stale())
-        if job.strategy_key!='S000004':
+        if job.strategy_key not in ('S000004','S000005','S000006'):
             from .model_training_widget import ModelTrainingWidget
             self.training=ModelTrainingWidget(job.strategy_key,self,config_provider=self.values,profit_callback=self.training_profit_search)
             from .model_inspector import ModelInspector
@@ -277,8 +277,8 @@ class StrategyAnalysisDialog(QDialog):
             # 页签右侧常驻，查看训练结果时也能看到当前训练方法。
             self.tabs.setCornerWidget(self.training.method_panel,Qt.Corner.TopRightCorner)
             self.tabs.currentChanged.connect(lambda *_:self.coefficients.refresh() if self.tabs.currentWidget() is self.coefficients else None)
-        self.defaults(self.job.effective_strategy_params() if job.strategy_key=='S000004' else None)
-        if job.strategy_key not in ('S000003','S000004'):
+        self.defaults(self.job.effective_strategy_params() if job.strategy_key in ('S000004','S000005','S000006') else None)
+        if job.strategy_key not in ('S000003','S000004','S000005','S000006'):
             self.search_button.setEnabled(False)
             self.table.setEnabled(False); self.log.setText('当前策略使用主窗口参数执行回测；参数编辑与寻参仅支持S000003。')
         self.results.itemSelectionChanged.connect(self.show_run)
@@ -325,8 +325,9 @@ class StrategyAnalysisDialog(QDialog):
         self.inspect_model(path)
 
     def defaults(self, config=None):
-        if self.job.strategy_key=='S000004':
-            from quant.strategy.ma_breakout import SCHEMA
+        if self.job.strategy_key in ('S000004','S000005','S000006'):
+            from quant.strategy.registry import get_strategy_spec
+            SCHEMA = get_strategy_spec(self.job.strategy_key).parameter_schema
             self.base=SCHEMA.validate(config if isinstance(config,dict) else None)
             definitions={field.name:field for field in SCHEMA.definitions}
         else:
@@ -349,7 +350,7 @@ class StrategyAnalysisDialog(QDialog):
             if 'decision' in self.base and path.startswith(('filter.','entry.','exit.','features.')): active=False
             if self.base.get('trained_model') and path.startswith('model.'): active=False
             searchable=active and path not in ('model.seed','model.min_samples','model.min_train_dates')
-            if self.job.strategy_key=='S000004':
+            if self.job.strategy_key in ('S000004','S000005','S000006'):
                 field=definitions[path]
                 text,lo,hi=field.description or path,field.minimum,field.maximum
                 active=True; searchable=field.searchable
@@ -357,7 +358,7 @@ class StrategyAnalysisDialog(QDialog):
             if numeric and lo is None: lo,hi=(0,max(1,value*2))
             if numeric: lo,hi=min(lo,value),max(hi,value) # 旧标签建议范围必须包含其当前值
             step = 1 if isinstance(value,int) else (.001 if path in ('model.margin','decision.buy_threshold','decision.sell_threshold','model.regularization') else .05)
-            if self.job.strategy_key=='S000004': step=definitions[path].step or (1 if isinstance(value,int) else .0001 if path=='commission_rate' else .1)
+            if self.job.strategy_key in ('S000004','S000005','S000006'): step=definitions[path].step or (1 if isinstance(value,int) else .0001 if path=='commission_rate' else .1)
             vals=[path,json.dumps(display_value(path,value),ensure_ascii=False),text,'' if lo is None else str(display_value(path,lo)),'' if hi is None else str(display_value(path,hi)),str(display_value(path,step)),'']
             for col,val in enumerate(vals):
                 item=QTableWidgetItem(val)
@@ -440,6 +441,15 @@ class StrategyAnalysisDialog(QDialog):
             self.tags.setToolTip('选择即载入参数；搜索框输入文字筛选，按回车展开匹配结果。')
         self.tags.blockSignals(False)
 
+    @staticmethod
+    def run_editor_state(record):
+        if 'search_editor' in record:
+            return record['search_editor']
+        # Older search runs recorded only selected dimensions, in engine units.
+        return {path: dict(selected=True, **{key: display_value(path, spec[key])
+                    for key in ('low', 'high', 'step')})
+                for path, spec in record.get('search_space', {}).items()}
+
     def refresh_tags(self):
         selected_key=self.tags.currentData(Qt.ItemDataRole.UserRole+2)
         if selected_key is None and self.tags.currentData():
@@ -452,11 +462,13 @@ class StrategyAnalysisDialog(QDialog):
         for i,r in enumerate(ranked,1):
             known.add(r['id'])
             self.tags.addItem(f"{'最优 ' if i==1 else ''}参数{ids.index(r['id'])+1} · {r['id']} | 收益 {r['total_return']:.2%}", r['config'])
+            self.tags.setItemData(self.tags.count()-1,self.run_editor_state(r),Qt.ItemDataRole.UserRole+1)
             self.tags.setItemData(self.tags.count()-1,'run:'+r['id'],Qt.ItemDataRole.UserRole+2)
         for r in self.runs:
             if r['id'] in known or not r.get('config'): continue
             known.add(r['id'])
             self.tags.addItem(f"参数{ids.index(r['id'])+1} · {r['id']} | {r['status']}（暂无有效收益）",r['config'])
+            self.tags.setItemData(self.tags.count()-1,self.run_editor_state(r),Qt.ItemDataRole.UserRole+1)
             self.tags.setItemData(self.tags.count()-1,'run:'+r['id'],Qt.ItemDataRole.UserRole+2)
         for path in sorted(self.store.glob('PS-*.json')):
             data=json.loads(path.read_text(encoding='utf-8'))
@@ -472,13 +484,14 @@ class StrategyAnalysisDialog(QDialog):
         if self._parameters_dirty:self.parameters_changed()
         self._tag_entries=[(self.tags.itemText(i),self.tags.itemData(i),self.tags.itemData(i,Qt.ItemDataRole.UserRole+1),self.tags.itemData(i,Qt.ItemDataRole.UserRole+2)) for i in range(self.tags.count())]
         self.filter_tags()
-    def restore_sensitivity(self):
+    def restore_sensitivity(self, restore_editor=True):
         if self.worker and self.worker.isRunning(): return
         from .parameter_sensitivity import saved_sweeps, make_sweep, reuse_successes
         base=deepcopy(self.tags.currentData())
         if not base: return
-        if self.job.strategy_key=='S000004':
-            from quant.strategy.ma_breakout import SCHEMA
+        if self.job.strategy_key in ('S000004','S000005','S000006'):
+            from quant.strategy.registry import get_strategy_spec
+            SCHEMA = get_strategy_spec(self.job.strategy_key).parameter_schema
             base=SCHEMA.validate(base)
         job=self.job_provider() if hasattr(self,'job_provider') else self.job
         snapshots=saved_sweeps(self.store/'sensitivity',base,job.__dict__)
@@ -495,9 +508,10 @@ class StrategyAnalysisDialog(QDialog):
         state={path:dict(selected=path in latest['space']) for path,_ in self.rows}
         for path,spec in latest['space'].items():
             state[path].update({k:str(display_value(path,v)) for k,v in spec.items()})
-        self._loading_tag=True
-        try: self.restore_search_editor(state)
-        finally: self._loading_tag=False
+        if restore_editor:
+            self._loading_tag=True
+            try: self.restore_search_editor(state)
+            finally: self._loading_tag=False
         self._selected_sensitivity_id=None
         self.draw_sensitivity(points)
         self.sensitivity_progress.setText('已恢复｜'+self.sensitivity_progress.text())
@@ -524,10 +538,11 @@ class StrategyAnalysisDialog(QDialog):
             from .parameter_sensitivity import make_sweep, SensitivityWorker, saved_sweeps, reuse_successes
             base=deepcopy(self.tags.currentData())
             if not base: raise ValueError('请先在上方选择最优参数或已保存的参考参数。')
-            if self.job.strategy_key not in ('S000003','S000004'):
+            if self.job.strategy_key not in ('S000003','S000004','S000005','S000006'):
                 raise ValueError('当前策略尚不支持参数敏感性分析。')
-            if self.job.strategy_key=='S000004':
-                from quant.strategy.ma_breakout import SCHEMA
+            if self.job.strategy_key in ('S000004','S000005','S000006'):
+                from quant.strategy.registry import get_strategy_spec
+                SCHEMA = get_strategy_spec(self.job.strategy_key).parameter_schema
                 base=SCHEMA.validate(base)
             job=deepcopy(self.job_provider() if hasattr(self,'job_provider') else self.job)
             if job.strategy_key!=self.job.strategy_key: raise ValueError('主窗口策略已改变，请重新打开策略分析。')
@@ -774,7 +789,7 @@ class StrategyAnalysisDialog(QDialog):
         self.parameter_status.setText('已应用：'+self.tags.currentText()+'；运行使用表格当前值。')
         if hasattr(self,'single_stock'): self.single_stock.mark_stale()
         if not state:self.log.append('此历史标签未保存搜索范围，已显示默认建议范围；修改后保存为新标签即可保留。')
-        self.restore_sensitivity()
+        self.restore_sensitivity(restore_editor=not state)
 
     def identity(self,c): return 'PS-'+self.job.strategy_key+'-'+hashlib.sha256(json.dumps(c,sort_keys=True).encode()).hexdigest()[:16]
 
@@ -801,8 +816,8 @@ class StrategyAnalysisDialog(QDialog):
             c=self.values(); self.running_config=deepcopy(c)
             params={**self.job.effective_strategy_params()}
             if self.job.strategy_key=='S000003': params['strategy_config']=c
-            elif self.job.strategy_key=='S000004': params=c
-            job=replace(self.job,strategy_params=params,backtest_mode='vector' if self.job.strategy_key=='S000004' else self.job.backtest_mode)
+            elif self.job.strategy_key in ('S000004','S000005','S000006'): params=c
+            job=replace(self.job,strategy_params=params,backtest_mode='vector' if self.job.strategy_key in ('S000004','S000005','S000006') else self.job.backtest_mode)
             self.active_job=job
             self.run_started.emit(job)
             self.run_button.setEnabled(False); self.search_button.setEnabled(False); self.stop_button.setEnabled(True); self.worker=Worker(job,self)
@@ -810,13 +825,15 @@ class StrategyAnalysisDialog(QDialog):
             self.worker.finished.connect(self.worker_finished); self.worker.start(); self.tabs.setCurrentWidget(self.log)
         except Exception as exc: QMessageBox.warning(self,'运行失败',str(exc))
 
-    def finished_run(self,result):
+    def finished_run(self,result,metadata=None):
         if not isinstance(self.worker, SearchWorker):
             self.run_completed.emit(getattr(self,'active_job',self.job),result)
-        if self.job.strategy_key not in ('S000003','S000004'):
+        if self.job.strategy_key not in ('S000003','S000004','S000005','S000006'):
             self.log.append(result.message)
             return
         record=dict(time=datetime.now().isoformat(timespec='seconds'),id=self.identity(self.running_config),status='成功' if result.ok else ('已停止' if result.message=='回测已停止' else '失败'),message=result.message,path=result.excel_path or '',config=self.running_config,context=self.job.__dict__)
+        if metadata:
+            record.update(metadata)
         record['total_return']=run_return(record)
         self.add_result(record); (self.store/'runs.json').write_text(json.dumps(self.runs,ensure_ascii=False,indent=2),encoding='utf-8'); self.tabs.setCurrentWidget(self.results); self.refresh_tags()
 
@@ -835,7 +852,7 @@ class StrategyAnalysisDialog(QDialog):
         self.sensitivity_button.setEnabled(True)
         self.sensitivity_stop.setEnabled(False)
         self.run_button.setEnabled(True); self.stop_button.setEnabled(False)
-        self.search_button.setEnabled(self.job.strategy_key in ('S000003','S000004')); self.search_stop.setEnabled(False)
+        self.search_button.setEnabled(self.job.strategy_key in ('S000003','S000004','S000005','S000006')); self.search_stop.setEnabled(False)
 
     def training_profit_search(self):
         if self.worker and self.worker.isRunning():
@@ -870,6 +887,7 @@ class StrategyAnalysisDialog(QDialog):
             if not space: raise ValueError('请在参数表勾选参与搜索，并设置上下界和步长。')
             algorithm=self.search_algorithm.currentData()
             # 不再用100次随机预检断言无解；工作线程跳过非法组合并记录原因。
+            self._search_editor_at_start=self.search_editor_state()
             self.worker=SearchWorker(self.job,base,space,algorithm,self.search_budget.value(),self.search_seed.value(),self)
             self.worker.progress.connect(self.log.append); self.worker.trial.connect(self.search_trial)
             self.worker.summary.connect(self.search_summary); self.worker.finished.connect(self.worker_finished)
@@ -886,9 +904,7 @@ class StrategyAnalysisDialog(QDialog):
 
     def search_trial(self,config,result,metadata):
         self.running_config=deepcopy(config)
-        self.finished_run(result)
-        self.runs[-1].update(metadata)
-        (self.store/'runs.json').write_text(json.dumps(self.runs,ensure_ascii=False,indent=2),encoding='utf-8')
+        self.finished_run(result,dict(metadata,search_editor=self._search_editor_at_start))
 
     def search_summary(self,summary):
         self.best_config=summary['config']; self.best_button.setEnabled(self.best_config is not None)
@@ -902,6 +918,7 @@ class StrategyAnalysisDialog(QDialog):
 
     def load_best(self):
         self.defaults(self.best_config)
+        self.restore_search_editor(self._search_editor_at_start)
         self.tabs.setCurrentWidget(self.table)
 
     def add_result(self,r):
@@ -919,7 +936,13 @@ class StrategyAnalysisDialog(QDialog):
         if row>=0 and self.runs[row]['path']: QDesktopServices.openUrl(QUrl.fromLocalFile(self.runs[row]['path']))
 
     def show_help(self):
-        if self.job.strategy_key=='S000004':
+        if self.job.strategy_key=='S000006':
+            self.help.setPlainText('S6：继承S5搜索最优参数。收盘高于买入均线，信号日前N日负斜率占比≤阈值，信号日最新斜率≥负容忍度；缺失历史拒绝买入。A资格、量价突破和次日成交规则沿用S5。斜率单位为每日比例，0.0005=0.05%/日。默认值未经S6样本外验证。')
+            return
+        if self.job.strategy_key=='S000005':
+            self.help.setPlainText('S5：收盘上穿建立A资格；连续跌破或深跌取消资格。A有效且放量突破前高、均线向上、强势收盘，才发出买入信号；次日开盘尝试成交，拒单过期。持仓不加仓，卖出不重置A。state_start为统一状态起点，不晚于回测开始；初始化历史不足会明确报告。下穿卖出均线退出，A失效不等于止损。参数未经样本外验证，当前寻参为样本内扣费收益比较。')
+            return
+        if self.job.strategy_key in ('S000004','S000005','S000006'):
             self.help.setPlainText('S4 均线突破：收盘价上穿买入均线产生买入信号，下穿卖出均线产生退出信号，下一可成交开盘执行。买入周期 ma_window 和卖出周期 sell_ma_window 可分别编辑、参与寻参；无需模型训练。旧标签缺少卖出周期时沿用其买入周期。通用寻参以当前区间扣费总收益最大为目标，属于样本内比较，不是独立样本外验证。')
             return
         if 'decision' in self.base:
