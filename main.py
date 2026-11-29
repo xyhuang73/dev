@@ -44,8 +44,12 @@ def main() -> int:
 
     window.setWindowTitle("TigerTrade")
     attach_tiger_trade_handlers(window)
+    from Trading.workbench import attach_model_trading
+    attach_model_trading(window)
     # 「回测」按钮 → 打开 GUI/BackTest.ui（逻辑在 BackTest 包内）
     attach_backtest_handlers(window)
+    from GUI.joinquant_workbench import attach_joinquant
+    attach_joinquant(window)
     # 「更新」按钮 → 打开 GUI/UpdateStock.ui（逻辑在 Prepare 包内）
     attach_prepare_handlers(window)
     window.show()

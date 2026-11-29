@@ -1,5 +1,5 @@
 {
-  "version": 6,
+  "version": 7,
   "factors": [
     {
       "id": "F000001",
@@ -1019,44 +1019,58 @@
   "strategies": [
     {
       "id": "S000001",
-      "label": "S000001 | qixingaozhao_etf_rotation_strategy | QixingaozhaoEtfRotationStrategy",
+      "label": "S000001 | 七星高照 ETF 轮动 | QixingaozhaoEtfRotationStrategy",
       "module": "qixingaozhao_etf_rotation_strategy",
       "class": "QixingaozhaoEtfRotationStrategy",
       "version": "1.0.0"
     },
     {
       "id": "S000002",
-      "label": "S000002 | stratified_ls_sharpe_equal_weight_strategy | StratifiedLongShortSharpeEqualWeightStrategy",
+      "label": "S000002 | 分层多空夏普等权策略 | StratifiedLongShortSharpeEqualWeightStrategy",
       "module": "stratified_ls_sharpe_equal_weight_strategy",
       "class": "StratifiedLongShortSharpeEqualWeightStrategy",
       "version": "1.0.0"
     },
     {
       "id": "S000003",
-      "label": "S000003 | objective_strategy | ObjectiveStrategy",
+      "label": "S000003 | 双目标函数利润策略 | ObjectiveStrategy",
       "module": "objective_strategy",
       "class": "ObjectiveStrategy",
       "version": "3.0.0"
     },
     {
       "id": "S000004",
-      "label": "S000004 | ma_breakout_strategy | MaBreakoutStrategy",
+      "label": "S000004 | 单均线突破（S4） | MaBreakoutStrategy",
       "module": "ma_breakout_strategy",
       "class": "MaBreakoutStrategy",
       "version": "1.1.0"
     },
     {
       "id": "S000005",
-      "label": "S000005 | armed_breakout_strategy | ArmedBreakoutStrategy",
+      "label": "S000005 | 资格保持与量价突破（S5） | ArmedBreakoutStrategy",
       "module": "armed_breakout_strategy",
       "class": "ArmedBreakoutStrategy",
       "version": "1.0.0"
     },
     {
       "id": "S000006",
-      "label": "S000006 | slope_filtered_breakout_strategy | SlopeFilteredBreakoutStrategy",
+      "label": "S000006 | 历史斜率过滤与量价突破（S6） | SlopeFilteredBreakoutStrategy",
       "module": "slope_filtered_breakout_strategy",
       "class": "SlopeFilteredBreakoutStrategy",
+      "version": "1.0.0"
+    },
+    {
+      "id": "S000007",
+      "label": "S000007 | 向量·不限资金撮合 | SignalSeven",
+      "module": "quant.strategy.breakout_seven",
+      "class": "SignalSeven",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000007",
+      "label": "ES000007 | 事件·最低总市值 | EventSeven",
+      "module": "quant.strategy.breakout_seven",
+      "class": "EventSeven",
       "version": "1.0.0"
     }
   ]

@@ -327,9 +327,6 @@ def _restore_report_for_current_selection(
             strategy_key=strategy_key,
             backtest_mode=backtest_mode,
         )
-    # 事件引擎尚未完成时，允许继续展示该策略最近一次有效向量结果。
-    if candidate is None and backtest_mode == "event":
-        candidate = _latest_strategy_report_path(strategy_key=strategy_key, backtest_mode="vector")
     if candidate is None:
         return False
     loaded = _load_stock_list_to_combo_from_latest_report(sub, result_widget, candidate)
@@ -702,6 +699,16 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
     canvas, ax = _ensure_finance_plot_canvas(host, result_widget)
     if canvas is None or ax is None:
         return
+    bound_path = Path(getattr(sub, '_latest_strategy_excel_path', '') or '')
+    if bound_path.parent.name.startswith('S000007-') and (bound_path.parent/'equity.csv').is_file():
+        curve = pd.read_csv(bound_path.parent/'equity.csv', parse_dates=['datetime'])
+        ax.clear()
+        ax.set_axis_on()
+        ax.plot(curve.datetime, curve.matched_return * 100)
+        ax.set_ylabel('收益率 (%)')
+        ax.set_title('S7 已平仓撮合收益率（非账户净值）')
+        canvas.draw_idle()
+        return
     summary = _performance_for_bound_report(sub)
     ax.clear()
     if summary is None or summary.equity.empty:
@@ -1052,7 +1059,7 @@ def present_strategy_result(sub, job, result):
         setattr(sub, "_performance_report_path", None)
         _render_finance_plot(sub, result_widget)
         _render_k_plot(sub, result_widget)
-    elif result.ok and job.strategy_key in {"S000001", "S000003", "S000004", "S000005", "S000006"} and job.market_data_source in {
+    elif result.ok and job.strategy_key in {"S000001", "S000003", "S000004", "S000005", "S000006", "S000007", "ES000007"} and job.market_data_source in {
         "localdata_q", "localdata_t",
     } and excel_path:
         # 本次 LocalData 回测可能因无可交易 ETF 而零交易；绑定本次结果，
@@ -1110,6 +1117,15 @@ def _populate_combos(sub: QWidget) -> None:
         cm.clear()
         cm.addItem("向量回测", "vector")
         cm.addItem("事件回测", "event")
+        if cs is not None:
+            def sync_mode(*_):
+                cash_input = root.findChild(QLineEdit, 'lineEdit_crash')
+                if cash_input is not None:
+                    cash_input.setEnabled(cs.currentData() != 'S000007')
+                cm.setCurrentIndex(cm.findData('event' if str(cs.currentData()).startswith('ES') else 'vector'))
+            cs.currentIndexChanged.connect(sync_mode)
+            sync_mode()
+            cm.setEnabled(False)  # strategy namespace determines execution mode
 
 
 def apply_backtest_config_to_ui(sub: QWidget) -> None:
@@ -1142,7 +1158,7 @@ def apply_backtest_config_to_ui(sub: QWidget) -> None:
     if cs is not None and cs.count():
         _set_combo_current_by_data(cs, job.strategy_key)
     if cm is not None and cm.count():
-        _set_combo_current_by_data(cm, job.backtest_mode)
+        _set_combo_current_by_data(cm, 'event' if job.strategy_key.startswith('ES') else 'vector')
     source_combo = root.findChild(QComboBox, "comboBox_market_data_source")
     if source_combo is not None:
         _set_combo_current_by_data(source_combo, job.market_data_source)
@@ -1332,6 +1348,10 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
         from .strategy_analysis_dialog import StrategyAnalysisDialog
         analysis_job = read_ui_to_job(sub)
         dialog = StrategyAnalysisDialog(analysis_job, sub)
+        bound = getattr(sub, '_report_paths_by_selection', {}).get((analysis_job.strategy_key, analysis_job.backtest_mode))
+        if bound:
+            selected = combo_stock.currentText() if combo_stock is not None else ''
+            dialog.single_stock.bind_report(bound, selected)
         dialog.job_provider = lambda: read_ui_to_job(sub)
         dialog.run_started.connect(lambda job: _set_result_text(_find_result_widget(sub), '—— 策略回测 ——\n'+job.describe()))
         dialog.run_progress.connect(lambda text: _append_result_text(_find_result_widget(sub), text))

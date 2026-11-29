@@ -28,6 +28,10 @@ class VectorBacktestEngine(BacktestEngine):
             runner = spec.load_vector_runner()
             return runner(job, progress=progress)
 
+        if spec and "vector" not in spec.supported_modes:
+            from ..models import BacktestResult
+            return BacktestResult(False, "ES 策略仅支持事件回测")
+
         steps = (
             "  1) 当前策略未在 StrategyRegistry 注册向量 runner；\n"
             "  2) 请为 StrategySpec 声明 vector_runner；\n"

@@ -5,11 +5,13 @@ independent of QMT's XTQuant TCP service for local-file imports.
 """
 from __future__ import annotations
 
+import csv
 import json
 import os
 import re
 import uuid
 import threading
+from time import monotonic
 
 _cancel_context = threading.local()
 
@@ -34,6 +36,7 @@ DB_PATH = LOCALDATA_ROOT / "market.duckdb"
 T_DAILY_ROOT = Path(r"E:\01_StockOrignData\A股数据_每日指标\每日指标")
 T_DAILY_BASE = Path(r"E:\01_StockOrignData\A股数据_每日指标")
 T_MINUTE_ROOT = Path(r"E:\01_StockOrignData\A股分钟数据\A股_分时数据_沪深\1分钟_按年汇总")
+T_DELISTED_MINUTE_ROOT = T_MINUTE_ROOT.parent / "1分钟数据_已退市"
 T_INDEX_MINUTE_ROOT = Path(r"E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\1分钟_按年汇总")
 T_MARKET_STAT_MINUTE_ROOT = Path(r"E:\01_StockOrignData\A股分钟数据\市场统计指数_分时数据\1分钟_按年汇总")
 T_SECTOR_MINUTE_ROOT = Path(r"E:\01_StockOrignData\A股分钟数据\行业概念板块_分时数据\1分钟_按年汇总")
@@ -185,11 +188,67 @@ def _register_instrument(con: duckdb.DuckDBPyConnection, symbol: str, asset_type
          json.dumps(metadata or {}, ensure_ascii=False, default=str)])
 
 
+def import_index_member_snapshots(root: Path, progress=None) -> dict:
+    """Import complete CNIndex snapshots offline, independent of bar date/symbol filters."""
+    paths = sorted(p for p in root.iterdir() if p.is_file() and
+                   re.fullmatch(r"[0-9]{6}\.(SH|SZ|BJ)\.csv", p.name, re.I))
+    if not paths:
+        raise FileNotFoundError(f"未找到指数样本 CSV（如 399101.SZ.csv）：{root}")
+    rows = []
+    for n, path in enumerate(paths, 1):
+        check_import_cancelled()
+        index = path.stem.upper()
+        seen = set()
+        sample_date = None
+        with path.open(encoding="utf-8-sig", newline="") as f:
+            reader = csv.DictReader(f)
+            if not {"股票代码", "股票名称", "样本日期"} <= set(reader.fieldnames or []):
+                raise ValueError(f"{path.name} 缺少股票代码、股票名称或样本日期")
+            for row in reader:
+                code, name, day = ((row.get(k) or "").strip() for k in ("股票代码", "股票名称", "样本日期"))
+                if not code or not name or code in seen or (sample_date and sample_date != day):
+                    raise ValueError(f"{path.name} 第 {reader.line_num} 行：成分缺失、重复或样本日期不一致")
+                if sample_date is None:
+                    try:
+                        date.fromisoformat(day)
+                    except ValueError as exc:
+                        raise ValueError(f"{path.name} 无效样本日期：{day!r}") from exc
+                    sample_date = day
+                seen.add(code)
+                rows.append((index, day, code, name, str(path)))
+        if not seen:
+            raise ValueError(f"{path.name} 样本为空，未覆盖已有名单")
+        if progress and (n % 25 == 0 or n == len(paths)):
+            progress(f"指数股票列表：已读取 {n}/{len(paths)} 个快照（按文件样本日，不按转换区间筛选）")
+
+    frame = pd.DataFrame(rows, columns=["index_symbol", "sample_date", "member_code", "member_name", "source_file"])
+    con = _connect()
+    try:
+        con.register("incoming_index_members", frame)
+        con.execute("BEGIN TRANSACTION")
+        con.execute("""CREATE TABLE IF NOT EXISTS index_member_snapshots (
+            index_symbol VARCHAR NOT NULL, sample_date DATE NOT NULL, member_code VARCHAR NOT NULL,
+            member_name VARCHAR NOT NULL, source_file VARCHAR NOT NULL, source VARCHAR NOT NULL,
+            PRIMARY KEY(index_symbol, sample_date, member_code))""")
+        con.execute("""DELETE FROM index_member_snapshots USING
+            (SELECT DISTINCT index_symbol, sample_date::DATE AS sample_date FROM incoming_index_members) s
+            WHERE index_member_snapshots.index_symbol=s.index_symbol AND index_member_snapshots.sample_date=s.sample_date""")
+        con.execute("""INSERT INTO index_member_snapshots
+            SELECT index_symbol, sample_date::DATE, member_code, member_name, source_file, 'CNINDEX'
+            FROM incoming_index_members""")
+        check_import_cancelled()
+        con.commit()
+    finally:
+        con.close()  # Rolls back any uncommitted replacement on error/cancellation.
+    return {"rows_written": len(rows), "files": len(paths), "database": str(DB_PATH)}
+
+
 def import_t_stock_master(path: Path = T_DAILY_BASE / "股票列表.csv") -> dict[str, int | str]:
     """Import the T security master while preserving all requested fields."""
     if not path.is_file():
         raise FileNotFoundError(f"未找到股票列表：{path}")
-    frame = _read_source_table(path, dtype={"TS代码": str, "股票代码": str})
+    # Numeric YYYYMMDD must not be interpreted as nanoseconds since 1970.
+    frame = _read_source_table(path, dtype={"TS代码": str, "股票代码": str, "上市日期": str, "退市日期": str})
     missing = sorted(set(STOCK_MASTER_FIELDS) - set(frame.columns))
     if missing:
         raise ValueError(f"股票列表缺少字段：{', '.join(missing)}")
@@ -369,14 +428,46 @@ def import_t_daily(start: str | None = None, end: str | None = None,
 def import_t_minute(year: int, start: str | None = None, end: str | None = None,
                     root: Path = T_MINUTE_ROOT, progress=None, max_symbols: int | None = None,
                     selected_symbols: set[str] | None = None, stock_progress=None,
-                    skip_existing: bool = False) -> dict[str, Any]:
+                    skip_existing: bool = False, *, engine: str | None = None,
+                    workers: int | None = None) -> dict[str, Any]:
     folder = root if re.fullmatch(r"\d{4}_1min", root.name) else root / f"{year}_1min"
     year_start = f"{year}0101"
     year_end = f"{year}1231"
     bounded_start = max(start, year_start) if start else year_start
     bounded_end = min(end, year_end) if end else year_end
+    engine = engine or os.environ.get('LOCALDATA_MINUTE_ENGINE', 'legacy')
+    if engine not in {'cpu', 'legacy'}:
+        raise ValueError('正式导入仅支持 cpu/legacy；GPU 请使用隔离对照脚本')
+    if engine == 'cpu' and max_symbols is None:
+        from .minute_fast import run
+        result = run(folder, bounded_start, bounded_end, progress, selected_symbols, stock_progress,
+                     skip_existing, workers or int(os.environ.get('LOCALDATA_MINUTE_WORKERS', '2')), 'cpu')
+        if result is not None:
+            return result
+    elif engine == "cpu" and progress:
+        progress("设置了前 N 个标的，使用兼容引擎保持原选股顺序")
     return _import_t_tree(folder, "1m", bounded_start, bounded_end, progress, max_symbols, selected_symbols,
                           stock_progress, skip_existing=skip_existing)
+
+
+def import_t_delisted_minutes(start: str, end: str, root: Path = T_DELISTED_MINUTE_ROOT,
+                              progress=None, max_symbols=None, stock_progress=None, workers=2):
+    """Discover cross-year equity archives; fill missing minutes, never replace quotes."""
+    if not start or not end or pd.Timestamp(start) > pd.Timestamp(end):
+        raise ValueError('请指定有效的转换起止日期')
+    root = Path(root)
+    files = sorted(p for p in root.rglob('*.csv')
+                   if re.fullmatch(r'(sh|sz|bj)\d{6}', p.stem, re.I))
+    if not files:
+        raise FileNotFoundError(f'未找到退市分钟 CSV（如 sz000005.csv）：{root}')
+    if max_symbols:
+        allowed = set(sorted({p.stem.lower() for p in files})[:max_symbols])
+        files = [p for p in files if p.stem.lower() in allowed]
+    if progress:
+        progress(f'退市分钟补缺：发现 {len(files)} 个文件，区间 {start} 至 {end}；保留已有行情')
+    from .minute_fast import run
+    return run(root, start, end, progress, None, stock_progress, False, workers, 'cpu',
+               files=files, fill_only=True)
 
 
 def discover_t_minute_years(root: Path = T_MINUTE_ROOT) -> list[int]:
@@ -692,7 +783,8 @@ def query_bars(symbols: Iterable[str], period: str, start: str, end: str,
 
 
 def _write_bar_partition(con: duckdb.DuckDBPyConnection, source: str, asset_type: str,
-                         period: str, month_key: str, *, prune_legacy: bool) -> dict[str, Any] | None:
+                         period: str, month_key: str, *, prune_legacy: bool,
+                         outer_transaction: bool = False, phase=None, incoming=None, publish_batch=None) -> dict[str, Any] | None:
     """Merge one monthly source/type/period shard and publish it atomically."""
     year, month = int(month_key[:4]), int(month_key[4:])
     month_start = pd.Timestamp(year=year, month=month, day=1).date()
@@ -709,6 +801,8 @@ def _write_bar_partition(con: duckdb.DuckDBPyConnection, source: str, asset_type
         WHERE b.source=? AND b.period=? AND coalesce(i.asset_type,'equity')=?
           AND b.trading_day BETWEEN ? AND ?"""
     db_params: list[Any] = [source, period, asset_type, month_start, month_end]
+    if incoming is not None:
+        db_select, db_params = incoming
     if old_path:
         merged = f"""SELECT * FROM read_parquet(?)
             UNION ALL {db_select}"""
@@ -716,47 +810,76 @@ def _write_bar_partition(con: duckdb.DuckDBPyConnection, source: str, asset_type
     else:
         merged = db_select
         merge_params = db_params
+    # bars already enforces the four-column primary key; instruments.symbol is unique.
     unique_rows = f"""SELECT * FROM ({merged}) AS combined
         QUALIFY row_number() OVER (
             PARTITION BY symbol,period,timestamp,source
             ORDER BY imported_at DESC,import_batch DESC
         )=1
-        ORDER BY symbol,timestamp"""
+        ORDER BY symbol,timestamp""" if old_path else db_select + " ORDER BY symbol,timestamp"
 
     root = LOCALDATA_ROOT / "bars" / source / asset_type / period / str(year)
     root.mkdir(parents=True, exist_ok=True)
     temp_path = root / f".{source}_{asset_type}_{period}_{month_key}.tmp.parquet"
     temp_path.unlink(missing_ok=True)
+    if phase:
+        phase("写入 Parquet")
     con.execute(f"COPY ({unique_rows}) TO ? (FORMAT PARQUET, COMPRESSION ZSTD)",
                 [*merge_params, str(temp_path)])
+    if phase:
+        phase("校验文件")
     stats = con.execute("""SELECT min(trading_day),max(trading_day),count(*),count(DISTINCT symbol)
         FROM read_parquet(?)""", [str(temp_path)]).fetchone()
+    if incoming is not None:
+        actual = con.execute('DESCRIBE SELECT * FROM read_parquet(?)', [str(temp_path)]).fetchall()
+        expected = con.execute("DESCRIBE SELECT b.*, ''::VARCHAR AS asset_type FROM bars b").fetchall()
+        if [r[:2] for r in actual] != [r[:2] for r in expected]:
+            temp_path.unlink(missing_ok=True)
+            raise ValueError('拒绝发布：Parquet 列顺序、名字或类型不兼容')
     if not stats or not stats[2]:
         temp_path.unlink(missing_ok=True)
         return None
     min_day, max_day, row_count, symbol_count = stats
     file_name = f"{source}_{asset_type}_{period}_{min_day:%Y%m%d}_{max_day:%Y%m%d}.parquet"
     final_path = root / file_name
+    if publish_batch:
+        from .minute_fast import journal, recover
+        checkpoint = LOCALDATA_ROOT / '.minute-fast'
+        journal(checkpoint, final_path, old_path, publish_batch)
     os.replace(temp_path, final_path)
     try:
-        con.execute("BEGIN TRANSACTION")
+        if not outer_transaction:
+            con.execute("BEGIN TRANSACTION")
         con.execute("""INSERT OR REPLACE INTO bar_partitions
             (source,asset_type,period,partition_month,file_path,min_day,max_day,row_count,symbol_count,updated_at)
             VALUES (?,?,?,?,?,?,?,?,?,current_timestamp)""",
             [source, asset_type, period, month_key, str(final_path), min_day, max_day,
              row_count, symbol_count])
         if prune_legacy:
+            if phase:
+                phase("清理本月暂存行")
             # Parquet is fully written and verified before dropping this month from the staging table.
             con.execute("""DELETE FROM bars WHERE source=? AND period=? AND trading_day BETWEEN ? AND ?
                 AND symbol IN (SELECT symbol FROM instruments WHERE asset_type=?)""",
                 [source, period, month_start, month_end, asset_type])
-        con.execute("COMMIT")
-    except Exception:
-        con.execute("ROLLBACK")
-        if old_path != final_path:
+        if publish_batch:
+            con.execute("""UPDATE import_manifest SET artifact_path=concat_ws(';',nullif(artifact_path,''),?)
+                        WHERE import_batch=?""",[str(final_path),publish_batch])
+        if not outer_transaction:
+            if phase:
+                phase("提交本月事务")
+            con.execute("COMMIT")
+    except BaseException:
+        if not outer_transaction:
+            con.execute("ROLLBACK")
+        if publish_batch:
+            recover(con, checkpoint)
+        elif old_path != final_path:
             final_path.unlink(missing_ok=True)
         raise
-    if old_path and old_path != final_path:
+    if publish_batch:
+        recover(con, checkpoint)
+    elif old_path and old_path != final_path:
         old_path.unlink(missing_ok=True)
     return {"source": source, "asset_type": asset_type, "period": period,
             "month": month_key, "path": str(final_path), "rows": row_count,
@@ -770,23 +893,63 @@ def publish_import_batches(batch_ids: Iterable[str], *, progress=None) -> dict[s
         raise ValueError("没有可发布的导入批次")
     con = _connect()
     try:
-        groups = con.execute("""SELECT DISTINCT b.source,coalesce(i.asset_type,'equity'),b.period,
-                strftime(b.trading_day,'%Y%m') AS partition_month
+        # One snapshot covers eligibility, COPY, catalog writes and cleanup. Only use
+        # the bulk path for brand-new shards: rollback can never replace a registered file.
+        con.execute("BEGIN TRANSACTION")
+        counts = con.execute("""SELECT b.source,coalesce(i.asset_type,'equity'),b.period,
+                strftime(b.trading_day,'%Y%m') AS partition_month,count(*)
             FROM bars b LEFT JOIN instruments i ON i.symbol=b.symbol
             WHERE b.import_batch IN (SELECT * FROM UNNEST(?))
-            ORDER BY 1,2,3,4""", [ids]).fetchall()
+            GROUP BY 1,2,3,4 ORDER BY 1,2,3,4""", [ids]).fetchall()
+        expected = {row[:4]: row[4] for row in counts}
+        groups = list(expected)
+        registered = set(con.execute("SELECT source,asset_type,period,partition_month FROM bar_partitions").fetchall())
+        bulk = (len(groups) > 1 and registered.isdisjoint(groups) and
+                not con.execute("SELECT 1 FROM bars WHERE import_batch NOT IN (SELECT * FROM UNNEST(?)) LIMIT 1",
+                                [ids]).fetchone())
+        if not bulk:
+            con.execute("COMMIT")
         results = []
-        for index, (source, asset_type, period, month_key) in enumerate(groups, 1):
-            item = _write_bar_partition(con, source, asset_type, period, month_key,
-                                        prune_legacy=True)
-            if item:
-                results.append(item)
-            if progress:
-                progress(f"Parquet 分片 {index}/{len(groups)}：{source}/{asset_type}/{period}/{month_key}")
-        paths = [item["path"] for item in results]
-        if paths:
-            con.execute("UPDATE import_manifest SET artifact_path=? WHERE import_batch IN (SELECT * FROM UNNEST(?))",
-                        [";".join(paths), ids])
+        started = monotonic()
+        paths = []
+        try:
+            for index, (source, asset_type, period, month_key) in enumerate(groups, 1):
+                check_import_cancelled()
+                prefix = f"Parquet 分片 {index}/{len(groups)}：{source}/{asset_type}/{period}/{month_key}"
+                shard_start = monotonic()
+                def phase(name):
+                    if progress:
+                        progress(f"{prefix} · {name}（本片已用 {monotonic()-shard_start:.1f} 秒）")
+                item = _write_bar_partition(con, source, asset_type, period, month_key,
+                                            prune_legacy=not bulk, outer_transaction=bulk, phase=phase)
+                if item:
+                    results.append(item)
+                    paths.append(item["path"])
+                    if bulk and item["rows"] != expected[(source, asset_type, period, month_key)]:
+                        raise ValueError(f"分片行数与暂存表不符，保留暂存数据：{prefix}")
+                elif bulk:
+                    raise ValueError(f"分片未写出，保留暂存数据：{prefix}")
+                phase("校验通过，等待统一提交" if bulk else "完成")
+            if bulk:
+                check_import_cancelled()
+                if progress:
+                    progress(f"Parquet 发布：{len(paths)} 个分片已校验，开始一次性清理暂存表")
+                con.execute("DELETE FROM bars")
+            if paths:
+                con.execute("UPDATE import_manifest SET artifact_path=? WHERE import_batch IN (SELECT * FROM UNNEST(?))",
+                            [";".join(paths), ids])
+            if bulk:
+                if progress:
+                    progress(f"Parquet 发布：清理结束，正在提交（发布累计 {monotonic()-started:.1f} 秒）")
+                con.execute("COMMIT")
+        except BaseException:
+            if bulk:
+                con.execute("ROLLBACK")
+                for path in paths:
+                    Path(path).unlink(missing_ok=True)
+            raise
+        if progress:
+            progress(f"Parquet 发布：完成，{len(paths)} 个分片，共 {monotonic()-started:.1f} 秒")
         return {"partitions": results, "files": len(results),
                 "rows": sum(item["rows"] for item in results), "paths": paths}
     finally:

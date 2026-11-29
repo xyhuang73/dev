@@ -21,6 +21,8 @@ class StrategySpec:
     asset_types: tuple[str, ...] = ("stock",)
     warmup_bars: int = 0
 
+    event_runner: str | None = None
+
     def load_vector_runner(self) -> Callable:
         module_name, function_name = self.vector_runner.rsplit(".", 1)
         return getattr(import_module(module_name), function_name)
@@ -28,7 +30,7 @@ class StrategySpec:
     def legacy_entry(self) -> dict[str, str]:
         return {
             "id": self.strategy_id,
-            "label": f"{self.strategy_id} | {self.module} | {self.class_name}",
+            "label": f"{self.strategy_id} | {self.display_name} | {self.class_name}",
             "module": self.module,
             "class": self.class_name,
             "version": self.strategy_version,

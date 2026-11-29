@@ -46,7 +46,7 @@
      <string>点击左侧「股票信息」查看本机日 K 季度统计…</string>
     </property>
    </widget>
-   <widget class="QPushButton" name="pushButton_2">
+   <widget class="QPushButton" name="modelTradingButton">
     <property name="geometry">
      <rect>
       <x>20</x>
@@ -56,7 +56,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>实盘</string>
+     <string>模型交易</string>
     </property>
    </widget>
    <widget class="QPushButton" name="pushButton_3">
@@ -72,18 +72,9 @@
      <string>回测</string>
     </property>
    </widget>
-   <widget class="QPushButton" name="pushButton_4">
-    <property name="geometry">
-     <rect>
-      <x>20</x>
-      <y>230</y>
-      <width>131</width>
-      <height>41</height>
-     </rect>
-    </property>
-    <property name="text">
-     <string>模拟</string>
-    </property>
+   <widget class="QPushButton" name="joinQuantButton">
+    <property name="geometry"><rect><x>20</x><y>230</y><width>131</width><height>41</height></rect></property>
+    <property name="text"><string>聚宽回测</string></property>
    </widget>
    <widget class="QPushButton" name="pushButton_5">
     <property name="geometry">

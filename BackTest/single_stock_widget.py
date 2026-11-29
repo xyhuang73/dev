@@ -45,7 +45,14 @@ class StockWorker(QThread):
 class SingleStockWidget(QWidget):
     def __init__(self,owner):
         super().__init__(owner);self.owner=owner;self.worker=None;self.bundle=None;self.config=None;self.edits={};self.drawing=False
-        layout=QVBoxLayout(self);bar=QHBoxLayout();layout.addLayout(bar)
+        from PySide6.QtWidgets import QTabWidget
+        from .run_stock_ledger import RunStockLedger
+        self.views=QTabWidget(); QVBoxLayout(self).addWidget(self.views)
+        self.ledger=RunStockLedger(getattr(getattr(owner,'job',None),'strategy_key',''))
+        self.views.addTab(self.ledger,'原回测成交（无需重跑）')
+        independent=QWidget(); self.views.addTab(independent,'独立单股验证')
+        self.views.setCurrentWidget(independent)
+        layout=QVBoxLayout(independent);bar=QHBoxLayout();layout.addLayout(bar)
         self.symbol=QComboBox();self.symbol.setEditable(True);bar.addWidget(self.symbol)
         for name,callback in [('刷新当前股票池',self.refresh),('运行单股分析',self.verify),('停止',self.stop),('导出诊断',self.export),('保存为新标签',self.save_edits)]:
             b=QPushButton(name);b.clicked.connect(callback);bar.addWidget(b)
@@ -98,6 +105,14 @@ class SingleStockWidget(QWidget):
         self.splitter.setStretchFactor(0,1);self.splitter.setStretchFactor(1,3)
         self.splitter.setSizes([200,600])
         self.splitter.handle(1).setToolTip('上下拖动，调整表格和图表高度')
+    def bind_report(self, path, preferred=''):
+        self.ledger.bind(path, preferred)
+        self.views.setCurrentWidget(self.ledger)
+
+    def show_independent(self):
+        self.owner.tabs.setCurrentWidget(self)
+        self.views.setCurrentIndex(1)
+
     def edit_parameter(self,item):
         if self.drawing or item.column()!=7:return
         path=self.visible.iloc[item.row()].path
@@ -129,7 +144,7 @@ class SingleStockWidget(QWidget):
             self.info.setText('参数已修改：验证结果已过期，请重新验证。')
             self.update_stock_summary()
     def context(self):
-        o=self.owner;c=o.values();job=deepcopy(o.job_provider() if hasattr(o,'job_provider') else o.job)
+        o=self.owner;c=o.values();job=o.current_job() if hasattr(o,'current_job') else deepcopy(o.job_provider() if hasattr(o,'job_provider') else o.job)
         if hasattr(o,'job') and job.strategy_key!=o.job.strategy_key:
             raise ValueError('主窗口策略已改变，请重新打开对应策略分析窗口')
         from .single_stock_analysis import prepare_job
@@ -186,7 +201,7 @@ class SingleStockWidget(QWidget):
         self.render()
     def render(self,*args):
         if self.bundle is None or self.symbol.currentText() not in self.bundle['codes']:return
-        if self.bundle.get('strategy_key') in ('S000004','S000005','S000006'):
+        if self.bundle.get('strategy_key') in ('S000004','S000005','S000006','S000007','ES000007'):
             self.render_ma();return
         self.detail,f=diagnose_symbol(self.bundle,self.symbol.currentText(),self.config)
         f=f.sort_values('datetime').copy()
@@ -255,7 +270,7 @@ class SingleStockWidget(QWidget):
         self.change_date()
         self.focus_date()
     def render_ma(self):
-        if self.bundle.get('strategy_key') in ('S000005', 'S000006'):
+        if self.bundle.get('strategy_key') in ('S000005', 'S000006','S000007','ES000007'):
             from quant.report.armed_breakout_diagnostics import diagnose_symbol as diagnose_ma
         else:
             from quant.report.ma_breakout_diagnostics import diagnose_symbol as diagnose_ma
@@ -291,7 +306,7 @@ class SingleStockWidget(QWidget):
             t=trades[trades.side==side]
             if t.empty:continue
             self.axes[0].scatter(t.datetime,t.price,marker=marker,s=90,color=color,zorder=6,label=label)
-        if self.bundle.get('strategy_key') in ('S000005', 'S000006'):
+        if self.bundle.get('strategy_key') in ('S000005', 'S000006','S000007','ES000007'):
             self.axes[0].plot(f.datetime, f.prior_high*(1+self.config['breakout_buffer']), color='#64748b', linestyle=':', label='前高突破门槛')
         self.axes[0].legend(prop=font,loc='upper left')
         volume=pd.to_numeric(f.get('volume',pd.Series(index=f.index,dtype=float)),errors='coerce')
@@ -308,8 +323,8 @@ class SingleStockWidget(QWidget):
         self.axes[0].xaxis.set_major_locator(AutoDateLocator(minticks=5,maxticks=12))
         self.axes[0].xaxis.set_major_formatter(DateFormatter('%Y-%m-%d'))
         self.canvas.setToolTip('均线和交叉信号按收盘计算；买卖标记来自实际成交。信号不保证下一日成交。')
-        self.info.setText(f'{self.symbol.currentText()}：行情 {len(f)} 日，上穿 {int(f.buy.sum())} 次，下穿 {int(f.sell.sum())} 次，成交 {len(trades)} 笔。保留最多持股数 {self.config["max_positions"]}，单股预算不自动改为满仓。')
-        if self.bundle.get('strategy_key') in ('S000005', 'S000006'):
+        self.info.setText(f'{self.symbol.currentText()}：行情 {len(f)} 日，上穿 {int(f.buy.sum())} 次，下穿 {int(f.sell.sum())} 次，成交 {len(trades)} 笔。保留最多持股数 {self.config.get("max_positions", "不限")}，单股预算不自动改为满仓。')
+        if self.bundle.get('strategy_key') in ('S000005', 'S000006','S000007','ES000007'):
             self.info.setText(f'{self.symbol.currentText()}：行情 {len(f)} 日，上穿 {int(f.cross_up.sum())} 次，资格有效 {int(f.armed.sum())} 日，量价买入信号 {int(f.buy.sum())} 次，成交 {len(trades)} 笔。信号不等于成交；持仓不加仓。')
             self.canvas.setToolTip('S5：A资格有效 AND 放量突破 AND 均线上行 AND 强势收盘；收盘确认后下一市场交易日尝试买入。点线为前高突破门槛，三角为实际成交。')
         self.toolbar.update();self.change_date();self.focus_date()
@@ -378,7 +393,7 @@ class SingleStockWidget(QWidget):
         visible=f[(date2num(pd.to_datetime(f.datetime))>=lo)&(date2num(pd.to_datetime(f.datetime))<=hi)]
         if not visible.empty:
             low,high=visible.low.min(),visible.high.max()
-            reference=visible.get('ma' if self.bundle.get('strategy_key') in ('S000004','S000005','S000006') else 'prediction_reference_price',pd.Series(dtype=float)).dropna()
+            reference=visible.get('ma' if self.bundle.get('strategy_key') in ('S000004','S000005','S000006','S000007','ES000007') else 'prediction_reference_price',pd.Series(dtype=float)).dropna()
             if not reference.empty:
                 low=min(low,reference.min());high=max(high,reference.max())
             if pd.notna(low) and pd.notna(high):

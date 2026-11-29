@@ -73,7 +73,7 @@ def _registry() -> dict[str, StrategySpec]:
             class_name="QixingaozhaoEtfRotationStrategy",
             vector_runner="BackTest.qixingaozhao_backtest_runner.run_qixingaozhao_backtest",
             parameter_schema=_s000001_schema(),
-            supported_modes=("vector", "event"),
+            supported_modes=("vector",),
             asset_types=("etf", "stock"),
             warmup_bars=250,
         ),
@@ -85,7 +85,7 @@ def _registry() -> dict[str, StrategySpec]:
             class_name="StratifiedLongShortSharpeEqualWeightStrategy",
             vector_runner="BackTest.vector_slss_runner.run_vector_slss_backtest",
             parameter_schema=_s000002_schema(),
-            supported_modes=("vector", "event"),
+            supported_modes=("vector",),
             asset_types=("stock",),
             warmup_bars=60,
         ),
@@ -110,7 +110,7 @@ def _registry() -> dict[str, StrategySpec]:
         display_name="单均线突破（S4）", module="ma_breakout_strategy",
         class_name="MaBreakoutStrategy",
         vector_runner="BackTest.ma_breakout_backtest_runner.run_ma_breakout_backtest",
-        parameter_schema=SCHEMA, supported_modes=("vector",),
+        parameter_schema=SCHEMA, supported_modes=("vector", "paper"),
         asset_types=("stock",), warmup_bars=251,
     ),)
     from .armed_breakout import SCHEMA as ARMED_SCHEMA
@@ -119,7 +119,7 @@ def _registry() -> dict[str, StrategySpec]:
         display_name="资格保持与量价突破（S5）", module="armed_breakout_strategy",
         class_name="ArmedBreakoutStrategy",
         vector_runner="BackTest.armed_breakout_backtest_runner.run_armed_breakout_backtest",
-        parameter_schema=ARMED_SCHEMA, supported_modes=("vector",),
+        parameter_schema=ARMED_SCHEMA, supported_modes=("vector", "paper"),
         asset_types=("stock",), warmup_bars=311,
     ),)
     from .slope_filtered_breakout import SCHEMA as SLOPE_SCHEMA
@@ -128,9 +128,16 @@ def _registry() -> dict[str, StrategySpec]:
         display_name="历史斜率过滤与量价突破（S6）", module="slope_filtered_breakout_strategy",
         class_name="SlopeFilteredBreakoutStrategy",
         vector_runner="BackTest.slope_filtered_breakout_backtest_runner.run_slope_filtered_breakout_backtest",
-        parameter_schema=SLOPE_SCHEMA, supported_modes=("vector",),
+        parameter_schema=SLOPE_SCHEMA, supported_modes=("vector", "paper"),
         asset_types=("stock",), warmup_bars=561,
     ),)
+    from .breakout_seven import SignalSeven, EventSeven
+    runner = 'BackTest.slope_filtered_breakout_backtest_runner.run_slope_filtered_breakout_backtest'
+    for cls, mode, label in ((SignalSeven, 'vector', '向量·不限资金撮合'), (EventSeven, 'event', '事件·最低总市值')):
+        specs += (StrategySpec(strategy_id=cls.strategy_id, strategy_version=cls.strategy_version,
+            display_name=label, module='quant.strategy.breakout_seven', class_name=cls.__name__,
+            vector_runner=runner if mode == 'vector' else '', event_runner=runner if mode == 'event' else None,
+            parameter_schema=cls.parameter_schema, supported_modes=(mode,), warmup_bars=561),)
     return {spec.strategy_id: spec for spec in specs}
 
 

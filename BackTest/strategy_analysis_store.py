@@ -12,7 +12,8 @@ def run_return(record):
         try:
             import pandas as pd
             rows=pd.read_excel(record['path'],sheet_name='组合收益统计')
-            value=dict(zip(rows.key,rows.value)).get('simple_return_vs_initial_capital')
+            metrics=dict(zip(rows.key,rows.value))
+            value=metrics.get('matched_return', metrics.get('simple_return_vs_initial_capital'))
         except Exception: pass
     if value is None:
         match=re.search(r'总收益\s*([-+]?\d+(?:\.\d+)?)%',record.get('message',''))
@@ -50,7 +51,7 @@ def delete_parameter_set(parameter_id, store=None):
     只处理指定目录中的PS参数JSON，不使用记录里的报告路径进行文件删除。
     """
     directory = Path(store if store is not None else STORE).resolve()
-    if not re.fullmatch(r'PS-S00000[3456]-[0-9a-f]{16}', parameter_id):
+    if not re.fullmatch(r'PS-(?:S00000[34567]|ES000007)-[0-9a-f]{16}', parameter_id):
         raise ValueError('无效参数编号')
     files = []
     for path in directory.glob('PS-*.json'):

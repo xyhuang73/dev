@@ -143,3 +143,68 @@ def build_account_quota_report(*, check_process: bool = True) -> str:
 
     lines.append("\n查询完成。")
     return "\n".join(lines)
+
+
+def query_model_account_snapshot(account_id: str) -> dict:
+    """Explicitly selected account, one read-only snapshot. No order API is exported."""
+    if not account_id or not account_id.isdigit():
+        raise ValueError("请输入需要核对的资金账号")
+    cfg = ensure_xtquant_path()
+    from xtquant.xttrader import XtQuantTrader
+    from xtquant.xttype import StockAccount
+
+    ud = get_userdata_mini_dir(cfg)
+    if not ud.is_dir():
+        raise ValueError("userdata_mini 路径不存在")
+    trader = XtQuantTrader(str(ud), random.randint(100000, 999999999))
+    trader.start()
+    try:
+        if trader.connect() != 0:
+            raise RuntimeError("交易端未连接")
+        acc = StockAccount(account_id, "STOCK")
+        if trader.subscribe(acc) != 0:
+            raise RuntimeError("所选账户订阅失败")
+        result = {}
+        for name, fn, keys in (
+            (
+                "资金",
+                trader.query_stock_asset,
+                ("cash", "frozen_cash", "market_value", "total_asset"),
+            ),
+            (
+                "持仓",
+                trader.query_stock_positions,
+                ("stock_code", "volume", "can_use_volume", "market_value"),
+            ),
+            (
+                "委托",
+                trader.query_stock_orders,
+                (
+                    "stock_code",
+                    "order_id",
+                    "order_status",
+                    "order_volume",
+                    "traded_volume",
+                    "price",
+                ),
+            ),
+            (
+                "成交",
+                trader.query_stock_trades,
+                (
+                    "stock_code",
+                    "traded_id",
+                    "order_id",
+                    "traded_volume",
+                    "traded_price",
+                ),
+            ),
+        ):
+            raw = fn(acc)
+            if raw is None:
+                raise RuntimeError(f"{name}查询失败，未生成快照")
+            rows = [raw] if name == "资金" else raw
+            result[name] = [[getattr(r, k, None) for k in keys] for r in rows]
+        return result
+    finally:
+        trader.stop()

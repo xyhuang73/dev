@@ -1,6 +1,6 @@
 # -*- coding: utf-8 -*-
 """
-UpdateStock 子窗口：日期与 Config 同步、触发 QMT 数据下载（支持多周期）。
+UpdateStock 子窗口：本地数据转换、导入进度与库存统计。
 """
 from __future__ import annotations
 
@@ -9,16 +9,20 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
-from PySide6.QtCore import QObject, QThread, Qt, Signal, Slot, QTimer
+from PySide6.QtCore import QDate, QObject, QThread, Qt, Signal, Slot, QTimer
 from PySide6.QtGui import QIntValidator
-from PySide6.QtWidgets import (QCheckBox, QDateEdit, QFileDialog,
+from PySide6.QtWidgets import (QCheckBox, QComboBox, QDateEdit, QFileDialog,
                                QLineEdit, QPushButton, QWidget)
 
-from qmt_service import get_local_datadir, get_update_stock_date_range, save_update_stock_date_range
+from qmt_service import get_local_datadir
 
+from quant.data.sw_index_pack import ROOT as PACK_ROOT
 from .main_window_log import append_main_log, set_main_log_text
-from .qmt_history_download import QmtHistoryDownloadWorker
 from quant.data.localdata_config import load_localdata_ui_config, save_localdata_ui_config
+
+
+# Existing local snapshots can still be imported without the retired downloader.
+INDEX_MEMBERS_ROOT = Path(r"E:\01_StockOrignData\A股分钟数据\A股_分时数据_指数\指数股票列表")
 
 
 class _StockCountController(QObject):
@@ -65,10 +69,11 @@ class _LocalDataImportWorker(QObject):
     finished = Signal(bool, str)
 
     def __init__(self, jobs: list[dict[str, str]], start: str, end: str,
-                 max_symbols: int | None, force_overwrite: bool = False) -> None:
+                 max_symbols: int | None, force_overwrite: bool = False, fast_minutes: bool = False) -> None:
         super().__init__()
         self.jobs, self.start, self.end = jobs, start, end
         self.max_symbols = max_symbols
+        self.fast_minutes = fast_minutes
         self.force_overwrite = force_overwrite
         self.cancel_event = threading.Event()
 
@@ -82,8 +87,10 @@ class _LocalDataImportWorker(QObject):
                 import_t_trading_calendar, discover_t_minute_years, publish_import_batches)
             skip_existing = not self.force_overwrite
             totals = {"rows_written": 0, "files": 0, "skipped_existing": 0}
+            partition_paths: list[str] = []
             batch_ids: list[str] = []
             errors: list[str] = []
+            notes = []
             successful_jobs = 0
             for job in self.jobs:
                 if self.cancel_event.is_set():
@@ -102,10 +109,24 @@ class _LocalDataImportWorker(QObject):
                                                 stock_progress=self.stock_progress.emit,
                                                 skip_existing=skip_existing,
                                                 import_master=False, import_calendar=False)
+                    elif kind == "sw_pack":
+                        from quant.data.sw_index_pack import import_package
+                        result = import_package(path, full=job.get("scope") == "all", progress=self.progress.emit)
+                    elif kind == "index_members":
+                        from quant.data.localdata_import import import_index_member_snapshots
+                        result = import_index_member_snapshots(path, progress=self.progress.emit)
                     elif kind == "stock_master":
                         result = import_t_stock_master(path)
                     elif kind == "calendar":
                         result = import_t_trading_calendar(path)
+                    elif kind == "t_delisted_minute":
+                        from quant.data.localdata_import import import_t_delisted_minutes
+                        if batch_ids:
+                            partition_paths.extend(publish_import_batches(batch_ids, progress=self.progress.emit)["paths"])
+                            batch_ids.clear()
+                        result = import_t_delisted_minutes(self.start, self.end, path, self.progress.emit,
+                                                          self.max_symbols, self.stock_progress.emit)
+                        partition_paths.extend(result["published"]["paths"])
                     elif kind == "t_equity_minute":
                         if re.fullmatch(r"\d{4}_1min", path.name):
                             years = [int(path.name[:4])]
@@ -118,6 +139,7 @@ class _LocalDataImportWorker(QObject):
                             raise FileNotFoundError(f"没有找到覆盖所选日期的年度分钟目录：{path}")
                         selected: set[str] = set()
                         parts = [import_t_minute(year, self.start, self.end, root=annual_root,
+                                                 engine="cpu" if self.fast_minutes else "legacy",
                                                  progress=self.progress.emit, max_symbols=self.max_symbols,
                                                  selected_symbols=selected, stock_progress=self.stock_progress.emit,
                                                  skip_existing=skip_existing)
@@ -125,7 +147,8 @@ class _LocalDataImportWorker(QObject):
                         result = {"rows_written": sum(p.get("rows_written", 0) for p in parts),
                                   "files": sum(p.get("files", 0) for p in parts),
                                   "skipped_existing": sum(p.get("skipped_existing", 0) for p in parts),
-                                  "batches": [p["batch"] for p in parts if p.get("batch")],
+                                  "batches": [p["batch"] for p in parts if p.get("batch") and "published" not in p],
+                                  "paths": [f for p in parts for f in p.get("published", {}).get("paths", [])],
                                   "database": parts[-1].get("database", ""),
                                   "status": "completed" if all(p.get("status") == "completed" for p in parts)
                                   else "completed_with_rejects"}
@@ -140,27 +163,34 @@ class _LocalDataImportWorker(QObject):
                     totals["rows_written"] += int(result.get("rows_written", 0))
                     totals["files"] += int(result.get("files", 0))
                     totals["skipped_existing"] += int(result.get("skipped_existing", 0))
-                    batch_ids.extend(result.get("batches") or ([result["batch"]] if result.get("batch") else []))
-                    if result.get("status", "completed") != "completed":
+                    partition_paths.extend(result.get("paths", []))
+                    if "published" not in result:
+                        batch_ids.extend(result.get("batches") or ([result["batch"]] if result.get("batch") else []))
+                    if result.get("status") == "partial_success":
+                        notes.append(f"{job['label']}：{result['message']}")
+                        successful_jobs += 1
+                    elif result.get("status", "completed") != "completed":
                         errors.append(f"{job['label']} 状态：{result.get('status')}")
                     else:
                         successful_jobs += 1
                 except Exception as exc:
                     errors.append(f"{job['label']}：{type(exc).__name__}: {exc}")
 
-            partition_paths: list[str] = []
             if batch_ids:
                 published = publish_import_batches(batch_ids, progress=self.progress.emit)
-                partition_paths = published["paths"]
+                partition_paths.extend(published["paths"])
             status = "completed" if not errors else "completed_with_errors"
-            ok = not errors and successful_jobs > 0
+            partial = bool(notes or errors) and successful_jobs > 0
+            if partial: status = 'partial_success'
+            ok = not errors and not partial and successful_jobs > 0
             summary = (
-                f"LocalData 导入{'完成' if ok else '结束，但存在错误或没有可导入内容'}："
+                f"LocalData 导入{'部分成功' if partial else '完成' if ok else '结束，但存在错误或没有可导入内容'}："
                 f"{totals['rows_written']:,} 行，处理 {totals['files']:,} 个源文件，"
                 f"跳过已覆盖 {totals['skipped_existing']:,} 个标的文件。\n"
                 f"数据库：E:/03_back_test_data/LocalData/market.duckdb\n"
                 f"日期分片文件：{', '.join(partition_paths) or '没有生成'}\n"
                 f"状态：{status}"
+                + ("\n" + "\n".join(notes) if notes else "")
                 + ("\n错误：\n" + "\n".join(errors) if errors else "")
             )
             self.finished.emit(ok, summary)
@@ -172,15 +202,14 @@ class _LocalDataImportWorker(QObject):
             _cancel_context.event = None
 
 
-class _DownloadLogRelay(QObject):
-    """在工作线程与主线程之间传递日志行；任务结束后恢复「更新」按钮。"""
-
-    progress = Signal(str)  # 转发 worker 的 progress
-
-    def __init__(self, main_window: QWidget, update_btn: QPushButton, parent: QObject | None = None) -> None:
+class _LocalImportLogRelay(QObject):
+    def __init__(self, main_window: QWidget, update_btn: QPushButton, progress_label: QWidget,
+                 parent: QObject | None = None) -> None:
         super().__init__(parent)
         self._main_window = main_window
         self._update_btn = update_btn
+        self._progress_label = progress_label
+        self._stock_progress_text = ""
         self._pending_lines: list[str] = []
         self._update_timer = QTimer()
         self._update_timer.setInterval(500)  # 每 500ms 批量更新一次 UI
@@ -199,35 +228,13 @@ class _DownloadLogRelay(QObject):
 
     @Slot(str)
     def on_progress(self, line: str) -> None:
-        # 追加到队列，由定时器批量写入（避免 Qt 事件循环被高频信号阻塞）
         self._pending_lines.append(line)
-
-    @Slot(bool, str)
-    def on_finished(self, ok: bool, summary: str) -> None:
-        self._update_timer.stop()
-        # 先刷新剩余的 pending 日志
-        self._flush_log()
-        text = summary if ok else f"下载失败:\n{summary}"
-        append_main_log(self._main_window, text)
-        self._update_btn.setEnabled(True)
-
-
-class _LocalImportLogRelay(_DownloadLogRelay):
-    def __init__(self, main_window: QWidget, update_btn: QPushButton, progress_label: QWidget,
-                 parent: QObject | None = None) -> None:
-        super().__init__(main_window, update_btn, parent)
-        self._progress_label = progress_label
-        self._stock_progress_text = ""
-
-    @Slot(str)
-    def on_progress(self, line: str) -> None:
-        super().on_progress(line)
         if self._progress_label is None:
             return
         phase = ""
         if line.startswith("开始导入 "):
             phase = line
-        elif line.startswith("Parquet 分片 "):
+        elif line.startswith(("Parquet 分片 ", "Parquet 发布：")):
             phase = f"正在写入 LocalData：{line}"
         elif "文件 " in line and ("写入" in line or "读取" in line):
             phase = f"正在转换：{line}"
@@ -253,8 +260,9 @@ class _LocalImportLogRelay(_DownloadLogRelay):
     def on_finished(self, ok: bool, summary: str) -> None:
         self._update_timer.stop()
         self._flush_log()
-        append_main_log(self._main_window, summary if ok else f"LocalData 导入失败:\n{summary}")
-        self._progress_label.setText("转换进度：已完成，剩余 0 个" if ok else ("转换进度：已停止" if "已停止解析" in summary else "转换进度：导入失败"))
+        partial = summary.startswith("LocalData 导入部分成功")
+        append_main_log(self._main_window, summary if ok or partial else f"LocalData 导入失败:\n{summary}")
+        self._progress_label.setText("转换进度：部分成功，详情见主窗口日志" if partial else "转换进度：已完成，剩余 0 个" if ok else ("转换进度：已停止" if "已停止解析" in summary else "转换进度：导入失败"))
         self._update_btn.setEnabled(True)
 
 
@@ -271,186 +279,10 @@ class _LocalDataReportWorker(QObject):
         self.finished.emit(report)
 
 
-def _read_dates_from_ui(sub: QWidget) -> tuple[str, str] | None:
-    """从子窗体读取起止日 YYYYMMDD；控件缺失时返回 None。"""
-    d0 = sub.findChild(QDateEdit, "dateEdit_start_day")
-    d1 = sub.findChild(QDateEdit, "dateEdit_end_day")
-    if d0 is None or d1 is None:
-        return None
-    return d0.date().toString("yyyyMMdd"), d1.date().toString("yyyyMMdd")
-
-
-def _read_periods_from_ui(sub: QWidget) -> list[str]:
-    """
-    从子窗体读取用户选择的下载周期。
-
-    Returns:
-        周期列表，如 ["1d", "5m"]。空列表表示未选择任何周期。
-    """
-    periods: list[str] = []
-
-    # 日线
-    cb_daily = sub.findChild(QCheckBox, "checkBox")
-    if cb_daily is not None and cb_daily.isChecked():
-        periods.append("1d")
-
-    # 分钟线
-    cb_min = sub.findChild(QCheckBox, "checkBox_2")
-    le_min = sub.findChild(QLineEdit, "lineEdit_min")
-    if cb_min is not None and cb_min.isChecked() and le_min is not None:
-        min_text = le_min.text().strip()
-        if min_text.isdigit() and int(min_text) > 0:
-            minutes = int(min_text)
-            periods.append(f"{minutes}m")
-
-    return periods
-
-
-def refresh_update_stock_dates(sub: QWidget) -> None:
-    """Restore QMT dates and the remembered LocalData paths/options."""
-    from PySide6.QtCore import QDate
-    from quant.data.localdata_import import (T_DAILY_ROOT, T_DAILY_BASE, T_MINUTE_ROOT,
-        T_INDEX_MINUTE_ROOT, T_MARKET_STAT_MINUTE_ROOT, T_SECTOR_MINUTE_ROOT)
-
-    start_s, end_s = get_update_stock_date_range()
-    d0 = sub.findChild(QDateEdit, "dateEdit_start_day")
-    d1 = sub.findChild(QDateEdit, "dateEdit_end_day")
-    if d0 is None or d1 is None:
-        return
-    qs, qe = QDate.fromString(start_s, "yyyyMMdd"), QDate.fromString(end_s, "yyyyMMdd")
-    if not qs.isValid(): qs = QDate(2023, 1, 1)
-    if not qe.isValid(): qe = QDate(2023, 12, 31)
-    d0.blockSignals(True); d1.blockSignals(True)
-    d0.setDate(qs); d1.setDate(qe)
-    d0.blockSignals(False); d1.blockSignals(False)
-
-    cfg = load_localdata_ui_config()
-    convert_start = sub.findChild(QDateEdit, "dateEdit_convert_start")
-    convert_end = sub.findChild(QDateEdit, "dateEdit_convert_end")
-    if convert_start is not None and convert_end is not None:
-        c0 = QDate.fromString(str(cfg.get("convert_start", "")), "yyyyMMdd")
-        c1 = QDate.fromString(str(cfg.get("convert_end", "")), "yyyyMMdd")
-        convert_start.setDate(c0 if c0.isValid() else qs)
-        convert_end.setDate(c1 if c1.isValid() else qe)
-
-    defaults = {
-        "q_daily": str(get_local_datadir()),
-        "t_daily": str(T_DAILY_ROOT),
-        "stock_master": str(T_DAILY_BASE / "股票列表.csv"),
-        "calendar": str(T_DAILY_BASE / "交易日历.csv"),
-        "t_equity_minute": str(T_MINUTE_ROOT),
-        "t_index_minute": str(T_INDEX_MINUTE_ROOT),
-        "market_stat": str(T_MARKET_STAT_MINUTE_ROOT),
-        "sector": str(T_SECTOR_MINUTE_ROOT),
-    }
-    paths = cfg.get("paths", {}) if isinstance(cfg.get("paths", {}), dict) else {}
-    selected = cfg.get("selected", {}) if isinstance(cfg.get("selected", {}), dict) else {}
-    for key, default in defaults.items():
-        field = sub.findChild(QLineEdit, f"lineEdit_path_{key}")
-        check = sub.findChild(QCheckBox, f"checkBox_import_{key}")
-        if field is not None:
-            field.setText(str(paths.get(key) or default))
-        if check is not None:
-            check.setChecked(bool(selected.get(key, False)))
-    max_edit = sub.findChild(QLineEdit, "lineEdit_max_symbols")
-    if max_edit is not None:
-        saved_max = cfg.get("max_symbols", 0)
-        max_edit.setText(str(saved_max if isinstance(saved_max, int) and saved_max >= 0 else 0))
-    overwrite = sub.findChild(QCheckBox, "checkBox_force_overwrite")
-    if overwrite is not None:
-        overwrite.setChecked(bool(cfg.get("force_overwrite", False)))
-
-def _persist_dates_from_ui(sub: QWidget) -> None:
-    """将当前界面日期写回 Config。"""
-    pair = _read_dates_from_ui(sub)
-    if pair is None:
-        return
-    save_update_stock_date_range(pair[0], pair[1])
-
-
 def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
-    """
-    绑定 UpdateStock 子窗体控件（仅执行一次）；主窗口用于追加日志。
-
-    约定控件名：
-    - dateEdit_start_day, dateEdit_end_day：日期选择
-    - checkBox：日线复选框
-    - checkBox_2：分钟线复选框
-    - lineEdit_min：分钟数输入框
-    - pushButton：更新按钮
-    """
+    """Initialize the LocalData controls and connect their actions once."""
     if getattr(sub, "_prepare_dialog_wired", False):
         return
-
-    btn = sub.findChild(QPushButton, "pushButton")
-    d0 = sub.findChild(QDateEdit, "dateEdit_start_day")
-    d1 = sub.findChild(QDateEdit, "dateEdit_end_day")
-    cb_daily = sub.findChild(QCheckBox, "checkBox")
-    cb_min = sub.findChild(QCheckBox, "checkBox_2")
-    le_min = sub.findChild(QLineEdit, "lineEdit_min")
-
-    if btn is None or d0 is None or d1 is None:
-        sub._prepare_dialog_wired = True
-        return
-
-    def on_date_changed() -> None:
-        _persist_dates_from_ui(sub)
-
-    d0.dateChanged.connect(on_date_changed)
-    d1.dateChanged.connect(on_date_changed)
-
-    def _periods_summary(periods: list[str]) -> str:
-        labels = []
-        for p in periods:
-            if p == "1d":
-                labels.append("日线")
-            elif p.endswith("m"):
-                labels.append(f"{p[:-1]}分钟")
-        return " + ".join(labels) if labels else "无"
-
-    def on_download_clicked() -> None:
-        pair = _read_dates_from_ui(sub)
-        if pair is None:
-            return
-        start_s, end_s = pair
-        if start_s > end_s:
-            append_main_log(main_window, "起始日期不能晚于结束日期，请修改。")
-            return
-
-        periods = _read_periods_from_ui(sub)
-        if not periods:
-            append_main_log(main_window, "未选择下载周期，请勾选「日线」或填写「分钟数」并勾选「分钟线」。")
-            return
-
-        save_update_stock_date_range(start_s, end_s)
-        btn.setEnabled(False)
-
-        periods_str = _periods_summary(periods)
-        append_main_log(
-            main_window,
-            f"—— 准备从 QMT 拉取数据 —— {periods_str}\n"
-            f"  日期区间: {start_s} ~ {end_s}",
-        )
-
-        worker = QmtHistoryDownloadWorker(start_s, end_s, periods)
-        thread = QThread(sub)
-        worker.moveToThread(thread)
-        relay = _DownloadLogRelay(main_window, btn, main_window)
-
-        thread.started.connect(worker.run)
-        worker.progress.connect(relay.on_progress, Qt.ConnectionType.QueuedConnection)
-        worker.finished.connect(relay.on_finished, Qt.ConnectionType.QueuedConnection)
-        worker.finished.connect(thread.quit)
-        thread.finished.connect(worker.deleteLater)
-        thread.finished.connect(thread.deleteLater)
-
-        setattr(sub, "_prepare_download_thread", thread)
-        setattr(sub, "_prepare_download_worker", worker)
-        setattr(sub, "_prepare_download_relay", relay)
-
-        thread.start()
-
-    btn.clicked.connect(on_download_clicked)
 
     local_info_btn = sub.findChild(QPushButton, "pushButton_local_stock_info")
     if local_info_btn is not None:
@@ -480,6 +312,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
     convert_start = sub.findChild(QDateEdit, "dateEdit_convert_start")
     convert_end = sub.findChild(QDateEdit, "dateEdit_convert_end")
     max_symbols_edit = sub.findChild(QLineEdit, "lineEdit_max_symbols")
+    fast_minutes = sub.findChild(QCheckBox, "checkBox_fast_equity_minutes")
     overwrite_checkbox = sub.findChild(QCheckBox, "checkBox_force_overwrite")
     path_rows = [
         ("q_daily", "QMT日线", "folder"),
@@ -487,13 +320,16 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
         ("stock_master", "股票列表", "file"),
         ("calendar", "交易日历", "file"),
         ("t_equity_minute", "T股票分钟", "folder"),
+        ("t_delisted_minute", "T退市股票分钟补缺", "folder"),
         ("t_index_minute", "T指数分钟", "folder"),
         ("market_stat", "市场统计分钟", "folder"),
         ("sector", "行业板块分钟", "folder"),
+        ("index_members", "指数股票列表", "folder"),
+        ("sw_pack", "申万行业 / 大盘指数资料包", "folder"),
     ]
     if (import_btn is not None and convert_start is not None and convert_end is not None
             and max_symbols_edit is not None and overwrite_checkbox is not None):
-        from quant.data.localdata_import import (T_DAILY_ROOT, T_DAILY_BASE, T_MINUTE_ROOT,
+        from quant.data.localdata_import import (T_DAILY_ROOT, T_DAILY_BASE, T_MINUTE_ROOT, T_DELISTED_MINUTE_ROOT,
             T_INDEX_MINUTE_ROOT, T_MARKET_STAT_MINUTE_ROOT, T_SECTOR_MINUTE_ROOT)
         defaults = {
             "q_daily": str(get_local_datadir()),
@@ -501,11 +337,35 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             "stock_master": str(T_DAILY_BASE / "股票列表.csv"),
             "calendar": str(T_DAILY_BASE / "交易日历.csv"),
             "t_equity_minute": str(T_MINUTE_ROOT),
+            "t_delisted_minute": str(T_DELISTED_MINUTE_ROOT),
             "t_index_minute": str(T_INDEX_MINUTE_ROOT),
             "market_stat": str(T_MARKET_STAT_MINUTE_ROOT),
             "sector": str(T_SECTOR_MINUTE_ROOT),
+            "index_members": str(INDEX_MEMBERS_ROOT),
+            "sw_pack": str(PACK_ROOT),
         }
         max_symbols_edit.setValidator(QIntValidator(0, 100_000, max_symbols_edit))
+
+        pack_scope = sub.findChild(QComboBox, "combo_pack_scope")
+        pack_scope.setCurrentIndex(int(bool(load_localdata_ui_config().get('pack_full', False))))
+        preview_button = sub.findChild(QPushButton, 'button_pack_preview')
+        def start_pack_preview():
+            from quant.data.sw_index_pack import preview
+            field = sub.findChild(QLineEdit, 'lineEdit_path_sw_pack')
+            executor = ThreadPoolExecutor(max_workers=1)
+            future = executor.submit(preview, field.text().strip(), pack_scope.currentIndex()==1)
+            preview_button.setEnabled(False)
+            timer = QTimer(sub)
+            def poll():
+                if not future.done(): return
+                timer.stop(); timer.deleteLater(); executor.shutdown(wait=False)
+                preview_button.setEnabled(True)
+                try: text = future.result()
+                except Exception as exc: text = f'扫描失败：{exc}'
+                from PySide6.QtWidgets import QMessageBox
+                QMessageBox.information(sub,'申万行业 / 大盘指数资料包',text)
+            timer.timeout.connect(poll); timer.start(200)
+        preview_button.clicked.connect(start_pack_preview)
 
         def persist_localdata_preferences(*_args) -> None:
             cfg = load_localdata_ui_config()
@@ -521,11 +381,23 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                 "max_symbols": (int(max_symbols_edit.text()) if max_symbols_edit.text().isdigit()
                                 else cfg.get("max_symbols", 0)),
                 "force_overwrite": overwrite_checkbox.isChecked(),
+                "pack_full": pack_scope.currentIndex()==1,
+                "fast_equity_minutes": bool(fast_minutes and fast_minutes.isChecked()),
             })
             save_localdata_ui_config(cfg)
 
-        # Populate defaults in case the dialog is wired before the refresh helper.
         cfg = load_localdata_ui_config()
+        for field, key, fallback in ((convert_start, "convert_start", QDate(2023, 1, 1)),
+                                     (convert_end, "convert_end", QDate(2023, 12, 31))):
+            saved = QDate.fromString(str(cfg.get(key, "")), "yyyyMMdd")
+            field.setDate(saved if saved.isValid() else fallback)
+        saved_max = cfg.get("max_symbols", 0)
+        max_symbols_edit.setText(str(saved_max if isinstance(saved_max, int) and saved_max >= 0 else 0))
+        overwrite_checkbox.setChecked(bool(cfg.get("force_overwrite", False)))
+        pack_scope.currentIndexChanged.connect(persist_localdata_preferences)
+        if fast_minutes is not None:
+            fast_minutes.setChecked(bool(cfg.get("fast_equity_minutes", False)))
+            fast_minutes.toggled.connect(persist_localdata_preferences)
         saved_paths = cfg.get("paths", {}) if isinstance(cfg.get("paths", {}), dict) else {}
         saved_selected = cfg.get("selected", {}) if isinstance(cfg.get("selected", {}), dict) else {}
         for key, label, picker in path_rows:
@@ -567,9 +439,6 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
         def on_local_import_clicked() -> None:
             start_s = convert_start.date().toString("yyyyMMdd")
             end_s = convert_end.date().toString("yyyyMMdd")
-            if start_s > end_s:
-                append_main_log(main_window, "转换起始日期不能晚于转换终止日期，请修改。")
-                return
             jobs = []
             for key, label, mode in path_rows:
                 checkbox = sub.findChild(QCheckBox, f"checkBox_import_{key}")
@@ -581,9 +450,13 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                         or (mode == "folder" and not value.is_dir()):
                     append_main_log(main_window, f"{label}路径无效，请重新选择：{value or '(空)'}")
                     return
-                jobs.append({"kind": key, "label": label, "path": str(value)})
+                jobs.append({"kind": key, "label": label, "path": str(value),
+                             "scope": "all" if key == "sw_pack" and pack_scope.currentIndex()==1 else "essential"})
             if not jobs:
                 append_main_log(main_window, "请先勾选至少一项要导入的数据，并检查对应路径。")
+                return
+            if start_s > end_s and any(job["kind"] not in ("index_members", "sw_pack") for job in jobs):
+                append_main_log(main_window, "转换起始日期不能晚于转换终止日期，请修改。")
                 return
             count_text = max_symbols_edit.text().strip()
             if not count_text.isdigit():
@@ -602,7 +475,8 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                 f"转换区间：{start_s} ~ {end_s}\n最大标的数：{max_symbols or '不限制'}\n"
                 f"模式：{'强制覆盖' if force_overwrite else '跳过已完整覆盖月份'}")
 
-            worker = _LocalDataImportWorker(jobs, start_s, end_s, max_symbols, force_overwrite)
+            worker = _LocalDataImportWorker(jobs, start_s, end_s, max_symbols, force_overwrite,
+                                            bool(fast_minutes and fast_minutes.isChecked()))
             thread = QThread(sub)
             worker.moveToThread(thread)
             relay = _LocalImportLogRelay(main_window, import_btn, progress_label, main_window)

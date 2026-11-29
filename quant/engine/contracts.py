@@ -56,7 +56,8 @@ class RunConfig:
     def __post_init__(self) -> None:
         if not self.run_id.strip():
             raise ValueError("run_id 不能为空")
-        if not (self.strategy_id.startswith("S") and self.strategy_id[1:].isdigit()):
+        prefix = "ES" if self.mode == RunMode.EVENT else "S"
+        if not (self.strategy_id.startswith(prefix) and self.strategy_id[len(prefix):].isdigit()):
             raise ValueError(f"非法 strategy_id: {self.strategy_id!r}")
         start = _parse_date(self.start_date)
         end = _parse_date(self.end_date)
@@ -64,7 +65,7 @@ class RunConfig:
             raise ValueError("start_date 不能晚于 end_date")
         if self.warmup_start and _parse_date(self.warmup_start) > start:
             raise ValueError("warmup_start 不能晚于 start_date")
-        if float(self.initial_capital) <= 0:
+        if self.strategy_id != "S000007" and float(self.initial_capital) <= 0:
             raise ValueError("initial_capital 必须大于 0")
         object.__setattr__(self, "strategy_params", MappingProxyType(dict(self.strategy_params)))
 

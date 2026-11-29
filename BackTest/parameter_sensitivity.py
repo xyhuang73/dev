@@ -105,9 +105,9 @@ def evaluate_sweep(job, points, run, cancelled=lambda: False, progress=lambda te
         key = json.dumps(point['config'], sort_keys=True)
         if key not in cache:
             progress(f"敏感性分析：{point['parameter']} = {point['value']}（偏移 {point['offset']:+d} 步）")
-            params = deepcopy(point['config']) if job.strategy_key in ('S000004','S000005','S000006') else {
+            params = deepcopy(point['config']) if job.strategy_key in ('S000004','S000005','S000006','S000007','ES000007') else {
                 **job.effective_strategy_params(), 'strategy_config': deepcopy(point['config'])}
-            current = replace(job, strategy_params=params, backtest_mode='vector', run_id=None)
+            current = replace(job, strategy_params=params, backtest_mode='event' if job.strategy_key.startswith('ES') else 'vector', run_id=None)
             current.cancel_check = cancelled
             try:
                 result = run(current, progress=progress)
@@ -144,8 +144,8 @@ class SensitivityWorker(QThread):
         self.stopped = False
 
     def run(self):
-        from .engines.vector_engine import VectorBacktestEngine
-        evaluate_sweep(self.job, self.points, VectorBacktestEngine().run,
+        from .runner import run_backtest
+        evaluate_sweep(self.job, self.points, run_backtest,
                        self.isInterruptionRequested, self.progress.emit, self.updated.emit)
         # QThread clears its interruption flag after exiting; retain the outcome
         # for queued GUI slots and the persisted partial-result snapshot.

@@ -33,11 +33,21 @@ class BacktestJobConfig:
     universe_size: int = 39
     random_seed: int = 0
 
+    execution_period: str | None = None  # 成交撮合周期；不改变策略信号频率
+
+    def __post_init__(self):
+        if self.execution_period is None:
+            self.execution_period = '1m' if self.strategy_key == 'ES000007' else '1d'
+        if self.execution_period not in ('1d', '1m'):
+            raise ValueError('撮合周期必须为 1d 或 1m')
+        if self.execution_period == '1m' and self.strategy_key not in ('S000007', 'ES000007'):
+            raise ValueError('此策略尚未适配分钟撮合')
+
     def describe(self) -> str:
         """生成简短说明，供占位引擎与日志使用。"""
         return (
             f"资金={self.initial_capital}, 区间={self.start_date}~{self.end_date}, "
-            f"因子 id={self.factor_key}, 策略 id={self.strategy_key}, 模式={self.backtest_mode}, "
+            f"因子 id={self.factor_key}, 策略 id={self.strategy_key}, 模式={self.backtest_mode}, 撮合周期={self.execution_period}, "
             f"显式参数={len(self.strategy_params)}项"
         )
 

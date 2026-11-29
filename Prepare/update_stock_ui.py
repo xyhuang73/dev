@@ -10,7 +10,7 @@ from PySide6.QtCore import QFile, QIODevice, Qt
 from PySide6.QtUiTools import QUiLoader
 from PySide6.QtWidgets import QWidget
 
-from .update_stock_dialog import refresh_update_stock_dates, wire_update_stock_dialog
+from .update_stock_dialog import wire_update_stock_dialog
 
 
 # 项目根目录（Prepare 的上一级），用于解析 GUI 相对路径
@@ -66,7 +66,6 @@ def show_update_stock_window(owner: QWidget | None = None):
         existing = getattr(owner, "_prepare_update_stock_win", None)
         if existing is not None:
             wire_update_stock_dialog(existing, owner)
-            refresh_update_stock_dates(existing)
             existing.show()
             existing.raise_()
             existing.activateWindow()
@@ -76,7 +75,6 @@ def show_update_stock_window(owner: QWidget | None = None):
     if owner is not None:
         setattr(owner, "_prepare_update_stock_win", w)
         wire_update_stock_dialog(w, owner)
-        refresh_update_stock_dates(w)
     w.show()
     w.raise_()
     w.activateWindow()

@@ -29,7 +29,7 @@ class CoefficientWidget(QWidget):
                 self.adjustments.setItem(i,col,item)
         self.adjustments.setMaximumHeight(210);self.adjustments.resizeColumnsToContents();layout.addWidget(self.adjustments)
         bar=QHBoxLayout();layout.addLayout(bar)
-        for label,callback in [('选择股票/日期',lambda:owner.tabs.setCurrentWidget(owner.single_stock)),('应用系数调整',self.apply),('恢复训练系数',self.reset),('保存为新标签',owner.save_tag),('重新单股验证',lambda:owner.single_stock.verify())]:
+        for label,callback in [('选择股票/日期',lambda:owner.single_stock.show_independent()),('应用系数调整',self.apply),('恢复训练系数',self.reset),('保存为新标签',owner.save_tag),('重新单股验证',lambda:owner.single_stock.verify())]:
             button=QPushButton(label);button.clicked.connect(lambda checked=False,callback=callback:callback());bar.addWidget(button)
         selector=QHBoxLayout();layout.addLayout(selector);selector.addWidget(QLabel('子模型'))
         self.model_selector=QComboBox();self.model_selector.setMinimumWidth(180);selector.addWidget(self.model_selector)

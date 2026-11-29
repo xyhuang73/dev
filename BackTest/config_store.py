@@ -86,6 +86,7 @@ def dict_to_job(data: dict[str, Any]) -> BacktestJobConfig:
         end_date=str(data.get("end_date") or "20231231"),
         factor_key=fk,
         strategy_key=sk,
+        execution_period=data.get("execution_period"),
         backtest_mode=mode,
         market_data_source=market_data_source,
         dataset_id=f"market-{market_data_source}-1d",
@@ -102,6 +103,7 @@ def job_to_dict(job: BacktestJobConfig) -> dict[str, Any]:
         "factor_key": job.factor_key,
         "strategy_key": job.strategy_key,
         "backtest_mode": job.backtest_mode,
+        "execution_period": job.execution_period,
         "market_data_source": job.market_data_source,
         "strategy_params": dict(job.strategy_params),
     }

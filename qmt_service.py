@@ -31,12 +31,8 @@ def _defaults() -> dict[str, Any]:
         "local_datadir_subpath": "datadir",
         "kline_period_dir_name": "86400",
         "local_scan_batch_size": 80,
-        # Prepare「更新股票」子界面：默认日期区间与板块（YYYYMMDD）
-        "update_stock_start_day": "20230101",
-        "update_stock_end_day": "20231231",
+        # 回测股票池使用的 QMT 板块
         "update_stock_sector": "沪深A股",
-        # 0 表示不限制只数；调试可改为 30、50 等
-        "update_stock_max_symbols": 0,
         # XtQuantTrader 资金账号；留空则连接后尝试 query_account_infos 自动发现
         "account_id": "",
     }
@@ -155,27 +151,6 @@ def ensure_xtquant_path() -> dict[str, Any]:
     cfg = load_config()
     _inject_xtquant_path(cfg)
     return cfg
-
-
-def get_update_stock_date_range() -> tuple[str, str]:
-    """返回 (start_yyyymmdd, end_yyyymmdd)，供界面初始化。"""
-    cfg = load_config()
-    start = str(cfg.get("update_stock_start_day") or "20230101").strip()
-    end = str(cfg.get("update_stock_end_day") or "20231231").strip()
-    if len(start) == 8 and start.isdigit() and len(end) == 8 and end.isdigit():
-        return start, end
-    return "20230101", "20231231"
-
-
-def save_update_stock_date_range(start_yyyymmdd: str, end_yyyymmdd: str) -> None:
-    """将起止日期写入 Config/qmt.json。"""
-    cfg = load_config()
-    cfg["update_stock_start_day"] = start_yyyymmdd
-    cfg["update_stock_end_day"] = end_yyyymmdd
-    CONFIG_PATH.write_text(
-        json.dumps(cfg, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
 
 
 def _quarter_sort_key(label: str) -> tuple[int, int]:

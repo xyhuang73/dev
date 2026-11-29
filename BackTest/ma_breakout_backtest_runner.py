@@ -32,7 +32,7 @@ def load_panel(job, progress=None, max_window=250, history_start=None):
 def save_run(job, strategy, features, result, directory):
     directory.mkdir(parents=True,exist_ok=False)
     signals = strategy.generate_signals(features[features.datetime.between(pd.Timestamp(job.start_date),pd.Timestamp(job.end_date))])
-    config = dict(strategy_id=strategy.strategy_id,strategy_key=strategy.strategy_id,backtest_mode='vector',strategy_version=strategy.strategy_version,run_id=directory.name,
+    config = dict(strategy_id=strategy.strategy_id,strategy_key=strategy.strategy_id,backtest_mode=job.backtest_mode,strategy_version=strategy.strategy_version,run_id=directory.name,
                   parameters=strategy.params,start_date=job.start_date,end_date=job.end_date,
                   initial_capital=job.initial_capital,market_data_source=job.market_data_source,
                   universe=sorted(features.vt_symbol.unique()),warning=WARNING,
@@ -47,13 +47,14 @@ def save_run(job, strategy, features, result, directory):
     pd.DataFrame([asdict(r) for r in signals.records]).to_csv(directory/'signals.csv',index=False)
     pd.DataFrame([asdict(r) for r in result['targets'].records]).to_csv(directory/'targets.csv',index=False)
     eq = result['equity'].copy()
-    eq['daily_return'] = eq.nav.pct_change()
-    eq.loc[eq.index[0],'daily_return'] = eq.nav.iloc[0]-1
+    if 'nav' in eq:
+        eq['daily_return'] = eq.nav.pct_change()
+        eq.loc[eq.index[0],'daily_return'] = eq.nav.iloc[0]-1
     path = directory/'report.xlsx'
     with pd.ExcelWriter(path,engine='openpyxl') as writer:
         for key,sheet in [('trades','逐笔买卖明细'),('positions','持仓快照'),('diagnostics','入场执行诊断')]:
             result[key].to_excel(writer,sheet_name=sheet,index=False)
-        eq.to_excel(writer,sheet_name='净值曲线',index=False)
+        eq.to_excel(writer,sheet_name='净值曲线' if 'nav' in eq else '独立撮合收益',index=False)
         pd.DataFrame({'vt_symbol':sorted(result['trades'].vt_symbol.unique())}).to_excel(writer,sheet_name='按ETF汇总统计',index=False)
         pd.DataFrame(list(result['metrics'].items()),columns=['key','value']).to_excel(writer,sheet_name='组合收益统计',index=False)
         pd.DataFrame([(k,json.dumps(v,ensure_ascii=False) if isinstance(v,(list,dict)) else v) for k,v in config.items()],columns=['key','value']).to_excel(writer,sheet_name='回测任务',index=False)

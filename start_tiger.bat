@@ -8,6 +8,7 @@ echo.
 REM 优先使用当前项目虚拟环境；缺失时回退到原 Python 3.11 环境。
 set "TIGER_PROJECT_DIR=%~dp0"
 set "TIGER_PYTHON_EXE=%TIGER_PROJECT_DIR%.venv311\Scripts\python.exe"
+if not exist "%TIGER_PYTHON_EXE%" set "TIGER_PYTHON_EXE=%TIGER_PROJECT_DIR%.venv\Scripts\python.exe"
 if not exist "%TIGER_PYTHON_EXE%" set "TIGER_PYTHON_EXE=C:\Users\86176\.conda\envs\py311\python.exe"
 
 REM 检查 Python 是否存在

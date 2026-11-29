@@ -4,9 +4,6 @@
   "local_datadir_subpath": "datadir",
   "kline_period_dir_name": "86400",
   "local_scan_batch_size": 80,
-  "update_stock_start_day": "20210101",
-  "update_stock_end_day": "20210301",
   "update_stock_sector": "沪深A股",
-  "update_stock_max_symbols": 0,
   "account_id": ""
 }

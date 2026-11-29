@@ -20,3 +20,6 @@ build/
 
 # 报告与本地生成物（按需取消忽略；因子/策略 Excel 在 reports/factor、reports/strategy）
 # reports/
+
+# Local trading ledger (private account state)
+/Config/model_trading/
