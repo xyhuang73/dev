@@ -1,4 +1,4 @@
-﻿# -*- coding: utf-8 -*-
+# -*- coding: utf-8 -*-
 """
 七星高照 ETF 轮动超级增强 — 本地日线回测实现（2026-08-30 本地化重构版）。
 
@@ -21,7 +21,7 @@ from typing import Any
 
 import pandas as pd
 
-from InnerStrategy.strategies.qixingaozhao_etf_rotation_strategy import (
+from InnerStrategy.strategies.S000001_qixingaozhao_etf_rotation_strategy import (
     DEFENSIVE_ETF,
     FULL_ETF_POOL,
     OVERSEAS_ETF_POOL,

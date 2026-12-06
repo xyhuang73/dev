@@ -10,6 +10,8 @@ from typing import Any
 
 from .models import BacktestJobConfig, BacktestMode
 
+BACKTEST_MARKET_SOURCE = "localdata_t"
+
 _ROOT = Path(__file__).resolve().parent.parent
 BACKTEST_CONFIG_PATH = _ROOT / "Config" / "backtest.json"
 
@@ -23,7 +25,7 @@ def _defaults() -> dict[str, Any]:
         "factor_key": "F000001",
         "strategy_key": "S000001",
         "backtest_mode": "vector",
-        "market_data_source": "localdata_q",
+        "market_data_source": BACKTEST_MARKET_SOURCE,
     }
 
 
@@ -42,6 +44,9 @@ def load_backtest_json() -> dict[str, Any]:
         # 迁移：因子评估参数在 Config/factor_evaluation.json；旧版曾误将 factor_eval_front_n 写入 backtest.json
         migrated = data.pop("factor_eval_front_n", None) is not None
         missing = {k: defaults[k] for k in defaults if k not in data}
+        if data.get("market_data_source") != BACKTEST_MARKET_SOURCE:
+            data["market_data_source"] = BACKTEST_MARKET_SOURCE
+            migrated = True
         if missing or migrated:
             data.update(missing)
             BACKTEST_CONFIG_PATH.write_text(
@@ -77,9 +82,6 @@ def dict_to_job(data: dict[str, Any]) -> BacktestJobConfig:
         fk = default_factor_id()
     if not sk:
         sk = default_strategy_id()
-    market_data_source = str(data.get("market_data_source") or "localdata_q").strip().lower()
-    if market_data_source not in {"localdata_q", "localdata_t", "qmt_dat"}:
-        market_data_source = "localdata_q"
     return BacktestJobConfig(
         initial_capital=float(data.get("initial_capital") or 0.0),
         start_date=str(data.get("start_date") or "20230101"),
@@ -88,8 +90,8 @@ def dict_to_job(data: dict[str, Any]) -> BacktestJobConfig:
         strategy_key=sk,
         execution_period=data.get("execution_period"),
         backtest_mode=mode,
-        market_data_source=market_data_source,
-        dataset_id=f"market-{market_data_source}-1d",
+        market_data_source=BACKTEST_MARKET_SOURCE,
+        dataset_id=f"market-{BACKTEST_MARKET_SOURCE}-1d",
         strategy_params=dict(data.get("strategy_params") or {}),
     )
 

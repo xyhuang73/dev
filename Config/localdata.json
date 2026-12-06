@@ -1,8 +1,8 @@
 {
   "source": "T",
   "period": "1d",
-  "convert_start": "20200101",
-  "convert_end": "20201231",
+  "convert_start": "20190101",
+  "convert_end": "20211231",
   "max_symbols": 0,
   "max_symbols_manual": true,
   "force_overwrite": false,
@@ -13,10 +13,11 @@
     "calendar": "E:\\01_StockOrignData\\A股数据_每日指标\\交易日历.csv",
     "t_equity_minute": "E:/01_StockOrignData/A股分钟数据/A股_分时数据_沪深/1分钟_按年汇总/2020_1min",
     "t_delisted_minute": "E:\\01_StockOrignData\\A股分钟数据\\A股_分时数据_沪深\\1分钟数据_已退市",
-    "t_index_minute": "E:/01_StockOrignData/A股分钟数据/A股_分时数据_指数/1分钟_按年汇总/2021_1min",
-    "market_stat": "E:/01_StockOrignData/A股分钟数据/市场统计指数_分时数据/1分钟_按年汇总/2021_1min",
-    "sector": "E:/01_StockOrignData/A股分钟数据/行业概念板块_分时数据/1分钟_按年汇总/2021_1min",
+    "t_index_minute": "E:/01_StockOrignData/A股分钟数据/A股_分时数据_指数/1分钟_按年汇总/2020_1min",
+    "market_stat": "E:/01_StockOrignData/A股分钟数据/市场统计指数_分时数据/1分钟_按年汇总/2020_1min",
+    "sector": "E:/01_StockOrignData/A股分钟数据/行业概念板块_分时数据/1分钟_按年汇总/2020_1min",
     "index_members": "E:\\01_StockOrignData\\A股分钟数据\\A股_分时数据_指数\\指数股票列表",
+    "trade_basics": "E:/01_StockOrignData/A股交易基础数据",
     "sw_pack": "E:\\01_StockOrignData\\A股_申万行业_大盘指数"
   },
   "selected": {
@@ -24,14 +25,16 @@
     "t_daily": false,
     "stock_master": false,
     "calendar": false,
-    "t_equity_minute": true,
+    "t_equity_minute": false,
     "t_delisted_minute": false,
     "t_index_minute": false,
     "market_stat": false,
     "sector": false,
     "index_members": false,
+    "trade_basics": false,
     "sw_pack": false
   },
-  "fast_equity_minutes": true,
-  "pack_full": true
+  "fast_equity_minutes": false,
+  "pack_full": true,
+  "daily_adj_factor": true
 }

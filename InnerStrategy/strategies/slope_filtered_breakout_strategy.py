@@ -1,1 +1,1 @@
-from quant.strategy.slope_filtered_breakout import SlopeFilteredBreakoutStrategy
+from InnerStrategy.strategies.S000006_slope_filtered_breakout import SlopeFilteredBreakoutStrategy

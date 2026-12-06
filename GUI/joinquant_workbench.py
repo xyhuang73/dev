@@ -5,10 +5,9 @@ import json
 import re
 import sys
 import tokenize
-from datetime import datetime
+from BackTest.jq_run_service import new_run, worker_command, record_status
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP, localcontext
 from pathlib import Path
-from uuid import uuid4
 
 from PySide6.QtCore import QDate, QProcess, QSettings, QUrl
 from PySide6.QtGui import QDesktopServices, QPainter, QFont, QColor
@@ -260,14 +259,35 @@ class JoinQuantDialog(QDialog):
         self.refresh()
 
     def _bind_preferences(self):
-        settings = QSettings("TigerTrade", "JoinQuantWorkbench")
+        config_path = ROOT / "Config" / "joinquant_workbench.ini"
+        config_path.parent.mkdir(parents=True, exist_ok=True)
+        settings = QSettings(str(config_path), QSettings.IniFormat)
         settings.beginGroup("backtest")
+        # Keep preferences saved by older releases when first creating the file.
+        legacy = QSettings("TigerTrade", "JoinQuantWorkbench")
+        legacy.beginGroup("backtest")
+        for key in ("start", "end", "cash", "frequency", "snapshot", "reconstruct"):
+            if not settings.contains(key) and legacy.contains(key):
+                settings.setValue(key, legacy.value(key))
+        settings.sync()
+        self._preferences = settings
+        saved_path = settings.value("strategy_path", "", type=str)
+        if saved_path:
+            self.path = Path(saved_path)
+
+        def save(key, value):
+            settings.setValue(key, value)
+            settings.sync()
+
+        self.start.setToolTip(f"参数修改后自动保存，下次打开恢复。配置文件：{config_path}")
+        self.end.setToolTip(self.start.toolTip())
+        self.cash.setToolTip(self.start.toolTip())
         for key, editor in (("start", self.start), ("end", self.end)):
             date = QDate.fromString(settings.value(key, "", type=str), Qt.ISODate)
             if editor.minimumDate() <= date <= editor.maximumDate():
                 editor.setDate(date)
             editor.dateChanged.connect(
-                lambda value, k=key: settings.setValue(k, value.toString(Qt.ISODate))
+                lambda value, k=key: save(k, value.toString(Qt.ISODate))
             )
         try:
             cash = float(settings.value("cash", self.cash.value()))
@@ -275,12 +295,12 @@ class JoinQuantDialog(QDialog):
             cash = self.cash.value()
         if self.cash.minimum() <= cash <= self.cash.maximum():
             self.cash.setValue(cash)
-        self.cash.valueChanged.connect(lambda value: settings.setValue("cash", value))
+        self.cash.valueChanged.connect(lambda value: save("cash", value))
         self.freq.setCurrentText(settings.value("frequency", self.freq.currentText(), type=str))
-        self.freq.currentTextChanged.connect(lambda value: settings.setValue("frequency", value))
+        self.freq.currentTextChanged.connect(lambda value: save("frequency", value))
         for key, check in (("snapshot", self.snapshot_check), ("reconstruct", self.reconstruct_check)):
             check.setChecked(settings.value(key, True, type=bool))
-            check.toggled.connect(lambda value, k=key: settings.setValue(k, value))
+            check.toggled.connect(lambda value, k=key: save(k, value))
 
     def choose(self):
         if self.proc:
@@ -289,7 +309,9 @@ class JoinQuantDialog(QDialog):
             self, "选择聚宽策略", str(self.path.parent), "策略 (*.py);;所有文件 (*)"
         )
         if name:
-            self.path = Path(name)
+            self.path = Path(name).resolve()
+            self._preferences.setValue("strategy_path", str(self.path))
+            self._preferences.sync()
             self.refresh()
             self.nav.setCurrentRow(5)
 
@@ -387,12 +409,6 @@ class JoinQuantDialog(QDialog):
         if self.start.date() > self.end.date():
             self.status.setText("结束日期不得早于开始日期")
             return
-        self.folder = (
-            ROOT
-            / "reports/jq_local"
-            / (datetime.now().strftime("%Y%m%d_%H%M%S_") + uuid4().hex[:8])
-        )
-        self.folder.mkdir(parents=True)
         cfg = dict(
             start=self.start.date().toString("yyyy-MM-dd"),
             end=self.end.date().toString("yyyy-MM-dd"),
@@ -400,15 +416,17 @@ class JoinQuantDialog(QDialog):
             frequency=["day", "minute"][self.freq.currentIndex()],
             source="T",
             strategy=str(self.path),
-            engine="BulletTrade 0.10.0",
             corporate_actions=False,
+            allow_stock_history_gaps=True,
+            local_startpoint_adjustment=True,
             snapshot_validation=self.snapshot_check.isChecked(),
             industry_reconstruction=self.snapshot_check.isChecked() and self.reconstruct_check.isChecked(),
         )
-        (self.folder / "strategy.py").write_bytes(self.path.read_bytes())
-        (self.folder / "config.json").write_text(
-            json.dumps(cfg, ensure_ascii=False, indent=2), encoding="utf8"
-        )
+        try:
+            self.folder = new_run(cfg, self.path.read_bytes())
+        except OSError as exc:
+            self.status.setText(f"无法创建运行：{exc}")
+            return
         self.metrics.setText("运行中…")
         self.plot.chart().removeAllSeries()
         self.log.clear()
@@ -427,10 +445,8 @@ class JoinQuantDialog(QDialog):
         self.proc.errorOccurred.connect(self.process_error)
         self.cancelled = False
         self.nav.setCurrentRow(4)
-        self.proc.start(
-            sys.executable,
-            ["-X", "utf8", "-u", "-m", "scripts.jq_offline_run", str(self.folder)],
-        )
+        executable, *args = worker_command(self.folder)
+        self.proc.start(executable, args)
 
     def cancel(self):
         if self.proc:
@@ -447,6 +463,7 @@ class JoinQuantDialog(QDialog):
 
     def process_error(self, error):
         if error == QProcess.FailedToStart:
+            record_status(self.folder,'failed',reason=self.proc.errorString())
             self.log.appendPlainText(self.proc.errorString())
             self.worker_done(-1)
 
@@ -457,6 +474,8 @@ class JoinQuantDialog(QDialog):
         self.stop.setEnabled(False)
         self.run_btn.setEnabled(True)
         diagnostic = bool(code) and not self.cancelled and (self.folder / 'diagnostic/summary.json').is_file()
+        if self.cancelled:
+            record_status(self.folder,'cancelled')
         if self.cancelled or (code and not diagnostic):
             msg = '已停止，未生成报告' if self.cancelled else '运行失败，未生成报告；请查看日志末尾'
             self.status.setText(msg)

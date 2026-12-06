@@ -1,20 +1,13 @@
 # -*- coding: utf-8 -*-
 """
-根据 BacktestJobConfig.backtest_mode 分发到向量引擎或事件引擎。
+正式账户回测的唯一入口。历史模式仅用于校验策略参数合同，不再决定成交引擎。
 """
 from __future__ import annotations
 
 from collections.abc import Callable
 
-from .engines.event_engine import EventDrivenBacktestEngine
-from .engines.vector_engine import VectorBacktestEngine
 from .models import BacktestJobConfig, BacktestResult
 from .adapters.job_config_adapter import job_to_run_config
-
-# 无状态占位引擎可单例复用
-_VECTOR = VectorBacktestEngine()
-_EVENT = EventDrivenBacktestEngine()
-
 
 def run_backtest(
     job: BacktestJobConfig,
@@ -34,8 +27,5 @@ def run_backtest(
     job.resolved_strategy_params = dict(run_config.strategy_params)
     job.run_id = run_config.run_id
 
-    if job.backtest_mode == "vector":
-        return _VECTOR.run(job, progress=progress)
-    if job.backtest_mode == "event":
-        return _EVENT.run(job, progress=progress)
-    return BacktestResult(False, f"不支持的回测模式: {job.backtest_mode!r}")
+    from .jq_registered import run_registered
+    return run_registered(job, progress=progress)

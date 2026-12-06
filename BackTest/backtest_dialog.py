@@ -4,6 +4,7 @@ BackTest 子窗口：配置与 UI 同步、因子/策略下拉、向量/事件�
 """
 from __future__ import annotations
 
+import json
 import sys
 import traceback
 from pathlib import Path
@@ -85,7 +86,7 @@ from InnerStrategy.inner_registry import (
     list_strategy_entries,
     resolve_strategy_key,
 )
-from .config_store import dict_to_job, job_to_dict, load_backtest_json, save_backtest_json
+from .config_store import BACKTEST_MARKET_SOURCE, dict_to_job, job_to_dict, load_backtest_json, save_backtest_json
 from .factor_evaluation_settings import (
     is_local_datadir_market_source,
     load_factor_evaluation_json,
@@ -186,14 +187,30 @@ def _report_sheet_names(path: Path) -> set[str]:
         return set()
 
 
+def _jq_report_config(path: Path) -> dict:
+    if path.name not in {"report.xlsx", "metrics.json"}:
+        return {}
+    try:
+        config = json.loads(path.with_name("config.json").read_text(encoding="utf-8"))
+    except (ValueError, OSError):
+        return {}
+    return config if isinstance(config, dict) and config.get("strategy_key") else {}
+
+
 def _report_has_stock_detail(path: Path) -> bool:
     """报告是否能作为股票列表、K 线标记的有效数据源。"""
+    if path.name == "metrics.json":
+        return bool(_jq_report_config(path)) and all(path.with_name(name).is_file() for name in ("equity.csv", "trades.csv"))
     sheets = _report_sheet_names(path)
     return bool(sheets & {"按股票汇总统计", "按ETF汇总统计", "逐笔买卖明细"})
 
 
 def _report_identity(path: Path) -> tuple[str | None, str | None]:
     """从回测任务 sheet 读取 ``(strategy_key, backtest_mode)``。"""
+    config = _jq_report_config(path)
+    if config:
+        key = config["strategy_key"]
+        return key, config.get("backtest_mode") or ("event" if key.startswith("ES") else "vector")
     try:
         task = pd.read_excel(path, sheet_name="回测任务")
     except Exception:  # noqa: BLE001 - 兼容没有任务 sheet 的旧报告
@@ -221,16 +238,14 @@ def _latest_strategy_report_path(
     # ``Path.glob`` 不递归，会漏掉这些报告，所以这里必须用 ``rglob``。
     # 文件名匹配 ``strategy_backtest_*.xlsx`` 已自动排除 ``trades_<symbol>.xlsx`` 这类单票文件。
     report_dir = _project_root() / "reports" / "strategy"
-    if not report_dir.is_dir():
-        return None
     paths = sorted(
-        report_dir.rglob("strategy_backtest_*.xlsx"),
+        [*report_dir.rglob("strategy_backtest_*.xlsx"),
+         *(report_dir.parent / "jq_local").glob("*/analysis/report.xlsx"),
+         *(report_dir.parent / "jq_local").glob("*/diagnostic/analysis/report.xlsx")],
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
     for path in paths:
-        if require_stock_detail and not _report_has_stock_detail(path):
-            continue
         report_strategy, report_mode = _report_identity(path)
         if strategy_key:
             if report_strategy and report_strategy != strategy_key:
@@ -238,6 +253,8 @@ def _latest_strategy_report_path(
             if not report_strategy and strategy_key not in path.name:
                 continue
         if backtest_mode and report_mode and report_mode != backtest_mode:
+            continue
+        if require_stock_detail and not _report_has_stock_detail(path):
             continue
         return path
     return None
@@ -265,6 +282,10 @@ def _extract_success_symbols_from_report(path: Path) -> tuple[list[str], str]:
             .drop_duplicates()
             .tolist()
         )
+
+    if path.name == "metrics.json":
+        symbols = pd.read_csv(path.with_name("trades.csv"), usecols=["vt_symbol"])
+        return sorted(_clean(symbols["vt_symbol"])), "加载口径：本次回测的实际成交标的。"
 
     # 1) 优先读汇总 sheet（兼容股票和 ETF 两种报告命名）。
     for sheet_name in ("按股票汇总统计", "按ETF汇总统计"):
@@ -311,13 +332,32 @@ def _remember_bound_report(sub: QWidget, path: Path) -> None:
     paths[key] = resolved
     setattr(sub, "_report_paths_by_selection", paths)
     setattr(sub, "_latest_strategy_excel_path", resolved)
+    sub._chart_empty_reason = None
+    sub._jq_chart_config = _jq_report_config(path)
+
+
+def _clear_bound_charts(sub, result_widget, message):
+    """Clear the active view only; saved reports remain available for explicit review."""
+    sub._latest_strategy_excel_path = None
+    sub._jq_chart_config = {}
+    sub._performance_report_path = sub._performance_summary = None
+    sub._chart_empty_reason = message
+    combo = _ui_search_root(sub).findChild(QComboBox, 'comboBox_stock_list')
+    if combo is not None:
+        previous = combo.blockSignals(True)
+        try:
+            combo.clear()
+        finally:
+            combo.blockSignals(previous)
+    _render_finance_plot(sub, result_widget)
+    _render_k_plot(sub, result_widget)
 
 
 def _restore_report_for_current_selection(
     sub: QWidget,
     result_widget: ResultWidget | None,
 ) -> bool:
-    """恢复当前策略/模式的有效报告；没有时保留现有展示，不清空股票。"""
+    """恢复当前策略/模式的有效报告；没有时清除旧图。"""
     strategy_key, backtest_mode = _current_report_selection(sub)
     paths = dict(getattr(sub, "_report_paths_by_selection", {}) or {})
     remembered = paths.get((strategy_key, backtest_mode))
@@ -328,6 +368,7 @@ def _restore_report_for_current_selection(
             backtest_mode=backtest_mode,
         )
     if candidate is None:
+        _clear_bound_charts(sub, result_widget, '当前策略没有有效回测报告')
         return False
     loaded = _load_stock_list_to_combo_from_latest_report(sub, result_widget, candidate)
     if loaded:
@@ -372,8 +413,12 @@ def _load_stock_list_to_combo_from_latest_report(
         return False
     # 校验成功后才切换绑定，避免占位/损坏报告污染当前图表状态。
     _remember_bound_report(sub, bound)
-    combo.clear()
-    combo.addItems(symbols)
+    previous = combo.blockSignals(True)
+    try:
+        combo.clear()
+        combo.addItems(symbols)
+    finally:
+        combo.blockSignals(previous)
     _append_result_text(result_widget, f"已从绑定报告加载股票 {len(symbols)} 只：{bound}")
     _append_result_text(result_widget, rule_note)
     if symbols:
@@ -625,8 +670,11 @@ def _bound_market_data_source(sub: QWidget) -> str:
     report_path = str(getattr(sub, "_latest_strategy_excel_path", "") or "")
     if report_path and getattr(sub, "_market_data_source_report_path", None) == report_path:
         return str(getattr(sub, "_bound_market_data_source", "qmt_dat"))
-    source = "qmt_dat"
-    if report_path and Path(report_path).is_file():
+    config = getattr(sub, "_jq_chart_config", {})
+    source = "qmt_dat" if report_path else BACKTEST_MARKET_SOURCE
+    if config.get("source") in ("T", "Q"):
+        source = "localdata_" + config["source"].lower()
+    elif report_path and Path(report_path).is_file():
         try:
             task = pd.read_excel(report_path, sheet_name="回测任务")
             if {"key", "value"}.issubset(task.columns):
@@ -637,11 +685,6 @@ def _bound_market_data_source(sub: QWidget) -> str:
                         source = candidate
         except Exception:  # noqa: BLE001 - legacy report/chart must remain usable
             pass
-    else:
-        root = _ui_search_root(sub)
-        combo = root.findChild(QComboBox, "comboBox_market_data_source")
-        if combo is not None and combo.currentData() in {"localdata_q", "localdata_t", "qmt_dat"}:
-            source = str(combo.currentData())
     if report_path:
         setattr(sub, "_market_data_source_report_path", report_path)
         setattr(sub, "_bound_market_data_source", source)
@@ -712,7 +755,7 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
     summary = _performance_for_bound_report(sub)
     ax.clear()
     if summary is None or summary.equity.empty:
-        ax.text(0.5, 0.5, "当前报告暂无统一净值曲线", ha="center", va="center", transform=ax.transAxes)
+        ax.text(0.5, 0.5, getattr(sub, "_chart_empty_reason", None) or "当前报告暂无统一净值曲线", ha="center", va="center", transform=ax.transAxes)
         ax.set_axis_off()
         canvas.draw_idle()
         return
@@ -734,7 +777,7 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
         except Exception as exc:  # noqa: BLE001
             benchmark = pd.DataFrame(columns=["datetime", "close"])
             _append_result_text(result_widget, f"基准行情加载失败（{BENCHMARK_SYMBOL}）：{type(exc).__name__}: {exc}")
-    comparison = build_nav_comparison(equity, benchmark)
+    comparison = build_nav_comparison(equity, benchmark, normalize_strategy=not getattr(sub, "_jq_chart_config", {}))
     valid_benchmark = comparison.dropna(subset=["benchmark_nav"])
     benchmark_source = "报告内嵌净值" if has_embedded_benchmark else _market_source_label(_bound_market_data_source(sub))
     audit = f"基准核对：{benchmark_label}｜{benchmark_source}｜净值覆盖 {len(valid_benchmark)}/{len(comparison)} 日"
@@ -782,7 +825,10 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
         f"交易成功率(回合/交易日) {_format_percent(summary.trade_success_rate)}"
     )
     source_label = _market_source_label(_bound_market_data_source(sub))
-    ax.set_title(f"{source_label}｜组合净值对比｜基准：{benchmark_label}\n{metrics}", fontsize=9.5)
+    config = getattr(sub, '_jq_chart_config', {})
+    badge = '【仅供诊断·非有效业绩】' if config.get('report_status') == 'diagnostic' else ''
+    report_label = f"{config.get('strategy_key', '')} {config.get('start', '')}～{config.get('end', '')}｜" if config else ''
+    ax.set_title(f"{badge}{report_label}{source_label}｜组合净值对比｜基准：{benchmark_label}\n{metrics}", fontsize=9.5)
     ax.set_ylabel("净值", fontsize=9)
     ax.grid(alpha=0.22, linestyle="--")
     ax.legend(loc="best", ncol=3, fontsize=8)
@@ -802,16 +848,20 @@ def _market_source_label(market_data_source: str) -> str:
     }.get(market_data_source, market_data_source)
 
 
+def _stock_display_label(symbol: str) -> str:
+    from quant.data.localdata_market import load_instrument_name
+
+    name = load_instrument_name(symbol)
+    return f"{symbol} {name}" if name else symbol
+
+
 def _k_plot_title(
     symbol: str,
     bars: pd.DataFrame,
     marks: pd.DataFrame,
     market_data_source: str = "qmt_dat",
 ) -> str:
-    from quant.data.localdata_market import load_instrument_name
-
-    name = load_instrument_name(symbol)
-    display_symbol = f"{symbol} {name}" if name else symbol
+    display_symbol = _stock_display_label(symbol)
     summary = calculate_symbol_performance(bars, marks)
     source_label = _market_source_label(market_data_source)
     if summary.trade_days == 0:
@@ -856,10 +906,9 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
     if host is None or combo is None or ds is None or de is None:
         return
     sym = str(combo.currentText() or "").strip()
-    if not sym:
-        return
-    start_s = ds.date().toString("yyyyMMdd")
-    end_s = de.date().toString("yyyyMMdd")
+    config = getattr(sub, "_jq_chart_config", {})
+    start_s = str(config.get("start") or ds.date().toString("yyyyMMdd")).replace("-", "")
+    end_s = str(config.get("end") or de.date().toString("yyyyMMdd")).replace("-", "")
     canvas, ax = _ensure_k_plot_canvas(host, result_widget)
     if canvas is None or ax is None:
         return
@@ -871,6 +920,12 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
         timer = getattr(host, timer_name, None)
         if timer is not None and timer.isActive():
             timer.stop()
+    if not sym:
+        ax.clear()
+        volume_ax.clear()
+        ax.set_title(getattr(sub, "_chart_empty_reason", None) or ("本次回测无成交股票" if config else "未选择交易股票"))
+        canvas.draw_idle()
+        return
     try:
         market_data_source = _bound_market_data_source(sub)
         # Load preceding observations so the visible left edge can have a full MA20.
@@ -984,7 +1039,14 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
         if (not mb.empty) or (not ms.empty):
             ax.legend(loc="best")
     ax.legend(loc="best", fontsize=9, ncol=3)
-    ax.set_title(_k_plot_title(sym, bars, marks, market_data_source), fontsize=10)
+    if config.get('strategy_key') == 'ES000008':
+        # Cross-sectional allocations and partial exits are not an independent full-position strategy.
+        counts = marks['action'].value_counts()
+        badge = '【诊断记录】' if config.get('report_status') == 'diagnostic' else ''
+        ax.set_title(f"{badge}{_stock_display_label(sym)}｜本次组合实际成交：买入 {counts.get('BUY', 0)} 笔，卖出 {counts.get('SELL', 0)} 笔"
+                     f"｜{start_s}～{end_s}", fontsize=10)
+    else:
+        ax.set_title(_k_plot_title(sym, bars, marks, market_data_source), fontsize=10)
     ax.set_ylabel("Price")
     ax.grid(alpha=0.2, linestyle="--")
     ax.tick_params(axis="x", which="both", labelbottom=False)
@@ -1018,27 +1080,18 @@ def _set_combo_current_by_data(cb: QComboBox, key: str) -> None:
             return
 
 
-_MARKET_SOURCE_OPTIONS = (
-    ("LocalData-Q (DuckDB)", "localdata_q"),
-    ("LocalData-T (DuckDB)", "localdata_t"),
-    ("QMT 本地 DAT（对照）", "qmt_dat"),
-)
-
-
-def _setup_market_source_combo(root: QWidget) -> None:
-    combo = root.findChild(QComboBox, "comboBox_market_data_source")
-    if combo is None:
-        return
-    combo.clear()
-    for label, key in _MARKET_SOURCE_OPTIONS:
-        combo.addItem(label, key)
-
-
 def present_strategy_result(sub, job, result):
-    """主线程统一更新日志、绑定报告、股票列表和收益/K线，失败保留旧图。"""
+    """主线程统一更新日志、绑定报告、股票列表和收益/K线，不复用上次图表。"""
     root = _ui_search_root(sub)
     result_widget = _find_result_widget(sub)
     if not result.ok:
+        path = result.diagnostic_report_path
+        if path and _load_stock_list_to_combo_from_latest_report(sub, result_widget, path):
+            _render_finance_plot(sub, result_widget)
+            _render_k_plot(sub, result_widget)
+            _append_result_text(result_widget, result.message)
+            return
+        _clear_bound_charts(sub, result_widget, '本次回测未生成有效报告')
         _append_result_text(result_widget, result.message)
         return
     # 引擎若已生成详细报告（如 SLSS 向量）则沿用；否则补写通用 Excel
@@ -1050,7 +1103,7 @@ def present_strategy_result(sub, job, result):
         tail += f"\n\nExcel 报告已生成:\n{excel_path}"
     _append_result_text(result_widget, tail)
     # 只有包含股票汇总/交易明细的报告才能替换当前展示。事件占位、失败或
-    # 损坏报告仍可留档，但不得清空上一次有效股票列表和净值/K线。
+    # 损坏报告不显示为当前结果。
     if excel_path:
         report_loaded = _load_stock_list_to_combo_from_latest_report(
             sub, result_widget, excel_path,
@@ -1059,44 +1112,9 @@ def present_strategy_result(sub, job, result):
         setattr(sub, "_performance_report_path", None)
         _render_finance_plot(sub, result_widget)
         _render_k_plot(sub, result_widget)
-    elif result.ok and job.strategy_key in {"S000001", "S000003", "S000004", "S000005", "S000006", "S000007", "ES000007"} and job.market_data_source in {
-        "localdata_q", "localdata_t",
-    } and excel_path:
-        # 本次 LocalData 回测可能因无可交易 ETF 而零交易；绑定本次结果，
-        # 清掉旧报告股票列表/图表，避免继续把旧 QMT DAT 图误认为本次结果。
-        report_path = Path(excel_path)
-        if report_path.is_file():
-            _remember_bound_report(sub, report_path)
-            setattr(sub, "_performance_report_path", None)
-            combo_stock = root.findChild(QComboBox, "comboBox_stock_list")
-            if combo_stock is not None:
-                combo_stock.blockSignals(True)
-                combo_stock.clear()
-                combo_stock.blockSignals(False)
-            _render_finance_plot(sub, result_widget)
-            host = root.findChild(QWidget, "widget_K_plot")
-            if host is not None:
-                ax = getattr(host, "_k_plot_ax", None)
-                volume_ax = getattr(host, "_k_plot_volume_ax", None)
-                canvas = getattr(host, "_k_plot_canvas", None)
-                if ax is not None:
-                    ax.clear()
-                    ax.set_title(
-                        f"{_market_source_label(job.market_data_source)}｜本次回测无可展示的交易标的",
-                        fontsize=10,
-                    )
-                    ax.set_axis_off()
-                if volume_ax is not None:
-                    volume_ax.clear()
-                    volume_ax.set_axis_off()
-                if canvas is not None:
-                    canvas.draw_idle()
-            _append_result_text(result_widget, "本次 LocalData 回测没有可展示的个股交易，图表已切换到本次结果。")
     else:
-        _append_result_text(
-            result_widget,
-            "本次结果没有可展示的股票交易数据，继续保留上一次有效回测的股票列表和图表。",
-        )
+        _clear_bound_charts(sub, result_widget, '本次报告未能加载')
+        _append_result_text(result_widget, '未能读取本次报告；未展示历史回测数据。')
 
 def _populate_combos(sub: QWidget) -> None:
     """扫描 InnerStrategy 填充因子、策略；回测方式固定为向量/事件两种。"""
@@ -1104,7 +1122,6 @@ def _populate_combos(sub: QWidget) -> None:
     cf = root.findChild(QComboBox, "comboBox_factor")
     cs = root.findChild(QComboBox, "comboBox_strategy")
     cm = root.findChild(QComboBox, "comboBox_backtest_mode")
-    _setup_market_source_combo(root)
     if cf is not None:
         cf.clear()
         for key, label in list_factor_entries():
@@ -1115,8 +1132,8 @@ def _populate_combos(sub: QWidget) -> None:
             cs.addItem(label, key)
     if cm is not None:
         cm.clear()
-        cm.addItem("向量回测", "vector")
-        cm.addItem("事件回测", "event")
+        cm.addItem("聚宽兼容回测（日线信号）", "vector")
+        cm.addItem("聚宽兼容回测（事件策略）", "event")
         if cs is not None:
             def sync_mode(*_):
                 cash_input = root.findChild(QLineEdit, 'lineEdit_crash')
@@ -1159,9 +1176,7 @@ def apply_backtest_config_to_ui(sub: QWidget) -> None:
         _set_combo_current_by_data(cs, job.strategy_key)
     if cm is not None and cm.count():
         _set_combo_current_by_data(cm, 'event' if job.strategy_key.startswith('ES') else 'vector')
-    source_combo = root.findChild(QComboBox, "comboBox_market_data_source")
-    if source_combo is not None:
-        _set_combo_current_by_data(source_combo, job.market_data_source)
+
 
     sp = root.findChild(QSpinBox, "spinBox_factor_front_n")
     if sp is not None:
@@ -1200,12 +1215,6 @@ def read_ui_to_job(sub: QWidget):
     fk = cf.currentData() if cf is not None and cf.currentIndex() >= 0 else default_factor_id()
     sk = cs.currentData() if cs is not None and cs.currentIndex() >= 0 else default_strategy_id()
     mode = cm.currentData() if cm is not None and cm.currentIndex() >= 0 else "vector"
-    source_combo = root.findChild(QComboBox, "comboBox_market_data_source")
-    market_data_source = (
-        str(source_combo.currentData() or "localdata_q")
-        if source_combo is not None and source_combo.currentIndex() >= 0
-        else "localdata_q"
-    )
     sp_max = root.findChild(QSpinBox, "spinBox_max_symbols")
     universe_size = max(0, int(sp_max.value())) if sp_max is not None else 39
     if mode not in ("vector", "event"):
@@ -1224,9 +1233,9 @@ def read_ui_to_job(sub: QWidget):
         factor_key=str(fk),
         strategy_key=str(sk),
         backtest_mode=mode,  # type: ignore[arg-type]
-        market_data_source=market_data_source,
+        market_data_source=BACKTEST_MARKET_SOURCE,
         universe_size=universe_size,
-        dataset_id=f"market-{market_data_source}-1d",
+        dataset_id=f"market-{BACKTEST_MARKET_SOURCE}-1d",
         strategy_params=strategy_params,
     )
 
@@ -1262,7 +1271,6 @@ def refresh_backtest_panel(sub: QWidget) -> None:
         root.findChild(QComboBox, "comboBox_factor"),
         root.findChild(QComboBox, "comboBox_strategy"),
         root.findChild(QComboBox, "comboBox_backtest_mode"),
-        root.findChild(QComboBox, "comboBox_market_data_source"),
         root.findChild(QDateEdit, "dateEdit_start_date"),
         root.findChild(QDateEdit, "dateEdit_end_date"),
         root.findChild(QSpinBox, "spinBox_factor_front_n"),
@@ -1294,9 +1302,7 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
     _populate_combos(sub)
     apply_backtest_config_to_ui(sub)
     # 首次进入时按当前策略/模式恢复最近有效报告；跳过事件占位报告。
-    if not _restore_report_for_current_selection(sub, _find_result_widget(sub)):
-        _render_finance_plot(sub, _find_result_widget(sub))
-        _render_k_plot(sub, _find_result_widget(sub))
+    _restore_report_for_current_selection(sub, _find_result_widget(sub))
 
     ds = root.findChild(QDateEdit, "dateEdit_start_date")
     de = root.findChild(QDateEdit, "dateEdit_end_date")
@@ -1304,14 +1310,13 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
     cf = root.findChild(QComboBox, "comboBox_factor")
     cs = root.findChild(QComboBox, "comboBox_strategy")
     cm = root.findChild(QComboBox, "comboBox_backtest_mode")
-    market_source_combo = root.findChild(QComboBox, "comboBox_market_data_source")
 
     def _on_field_changed() -> None:
         # 任意参数变更即落盘，便于下次启动恢复
         persist_ui_to_config(sub)
 
     def _on_strategy_or_mode_changed() -> None:
-        """切换策略/模式时恢复对应有效报告；找不到时保留当前展示。"""
+        """切换策略/模式时恢复对应有效报告；找不到时清除旧图。"""
         persist_ui_to_config(sub)
         _restore_report_for_current_selection(sub, result_widget)
 
@@ -1329,8 +1334,6 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
         cs.currentIndexChanged.connect(lambda *_: _on_strategy_or_mode_changed())
     if cm is not None:
         cm.currentIndexChanged.connect(lambda *_: _on_strategy_or_mode_changed())
-    if market_source_combo is not None:
-        market_source_combo.currentIndexChanged.connect(lambda *_: _on_field_changed())
     combo_stock = root.findChild(QComboBox, "comboBox_stock_list")
     if combo_stock is not None:
         combo_stock.currentIndexChanged.connect(lambda *_: _render_k_plot(sub, result_widget))
@@ -1348,17 +1351,37 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
         from .strategy_analysis_dialog import StrategyAnalysisDialog
         analysis_job = read_ui_to_job(sub)
         dialog = StrategyAnalysisDialog(analysis_job, sub)
-        bound = getattr(sub, '_report_paths_by_selection', {}).get((analysis_job.strategy_key, analysis_job.backtest_mode))
+        bound = getattr(sub, '_latest_strategy_excel_path', None)
         if bound:
             selected = combo_stock.currentText() if combo_stock is not None else ''
             dialog.single_stock.bind_report(bound, selected)
+        elif getattr(sub, "_chart_empty_reason", None):
+            dialog.single_stock.bind_report(None)
         dialog.job_provider = lambda: read_ui_to_job(sub)
-        dialog.run_started.connect(lambda job: _set_result_text(_find_result_widget(sub), '—— 策略回测 ——\n'+job.describe()))
+        def on_run_started(job):
+            _clear_bound_charts(sub, result_widget, '正在回测，等待本次报告')
+            _set_result_text(result_widget, '—— 策略回测 ——\n'+job.describe())
+        dialog.run_started.connect(on_run_started)
         dialog.run_progress.connect(lambda text: _append_result_text(_find_result_widget(sub), text))
+        def show_selected_report(path):
+            if path and _load_stock_list_to_combo_from_latest_report(sub, result_widget, path):
+                _render_finance_plot(sub, result_widget)
+                _render_k_plot(sub, result_widget)
+            else:
+                _clear_bound_charts(sub, result_widget, '所选参数记录无可用报告')
+        dialog.report_selected.connect(show_selected_report)
         dialog.run_completed.connect(lambda job, result: present_strategy_result(sub, job, result))
         if not hasattr(sub, '_strategy_analysis_windows'):
             sub._strategy_analysis_windows = []
         sub._strategy_analysis_windows.append(dialog)
+        # QObject destruction releases the native widgets; also drop Python ownership.
+        import weakref
+        dialog_ref = weakref.ref(dialog)
+        def forget_analysis_window(*_):
+            obj = dialog_ref()
+            if obj is not None and obj in sub._strategy_analysis_windows:
+                sub._strategy_analysis_windows.remove(obj)
+        dialog.destroyed.connect(forget_analysis_window)
         dialog.show()
     analysis_button.clicked.connect(open_strategy_analysis)
     analysis_button.show()

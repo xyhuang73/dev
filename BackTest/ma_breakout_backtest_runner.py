@@ -7,7 +7,7 @@ import json
 import pandas as pd
 from BackTest.models import BacktestResult
 from BackTest.qixingaozhao_backtest_runner import _fetch_panel, _discover_available_codes
-from quant.strategy.ma_breakout import MaBreakoutStrategy
+from InnerStrategy.strategies.S000004_ma_breakout import MaBreakoutStrategy
 from quant.engine.close_signal_backtest import replay
 
 ROOT = Path(__file__).resolve().parents[1]

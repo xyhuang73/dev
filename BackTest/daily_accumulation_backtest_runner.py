@@ -9,7 +9,7 @@ from .models import BacktestResult
 from .qixingaozhao_backtest_runner import _fetch_panel, _discover_available_codes
 from InnerStrategy.strategies.daily_accumulation_follow_strategy import DailyAccumulationFollowStrategy
 from InnerStrategy.strategies.unified_score_strategy import UnifiedScoreStrategy, default_config
-from InnerStrategy.strategies.objective_strategy import ObjectiveStrategy
+from InnerStrategy.strategies.S000003_objective_strategy import ObjectiveStrategy
 from quant.engine.contracts import SignalFrame, TargetPosition
 
 DEFAULT_PARAMS = dict(variant='C', commission_rate=0.0003, minimum_commission=5.0, slippage_bps=5.0)

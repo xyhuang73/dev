@@ -13,7 +13,7 @@ from .ensemble import predict_ensemble
 def optimize_profit(model_path, base=None, capital=10000., budget=20, seed=42, costs=None, cancel=lambda:False, progress=print):
     from InnerStrategy.strategies.unified_score_strategy import default_config
     from InnerStrategy.strategies.daily_accumulation_follow_strategy import DailyAccumulationFollowStrategy
-    from InnerStrategy.strategies.objective_strategy import ObjectiveStrategy
+    from InnerStrategy.strategies.S000003_objective_strategy import ObjectiveStrategy
     from BackTest.daily_accumulation_backtest_runner import simulate,DEFAULT_PARAMS
     from BackTest.parameter_search import random_search
     path=Path(model_path); directory=path.parent; model=load_model(path); config=model['config']; mc=config['model']

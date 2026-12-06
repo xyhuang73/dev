@@ -259,7 +259,7 @@ def get_stock_list(context):
     initial_list = filter_paused_stock(initial_list)
     initial_list = filter_cooldown_stock(context, initial_list)
     
-    q = query(valuation.code, indicator.eps).filter(valuation.code.in_(initial_list)) \
+    q = query(valuation.code).filter(valuation.code.in_(initial_list)) \
         .order_by(valuation.market_cap.asc())
     df = get_fundamentals(q)
     initial_list = df['code'].tolist()[:g.init_stock_count]
@@ -452,7 +452,7 @@ def today_is_between(context):
 def get_history_highlimit(context, stock_list, days=2*250, p=0.15):
     df = get_price(
         stock_list, end_date=context.previous_date, frequency="daily",
-        fields=["close", "high_limit"], count=days, panel=False,
+        fields=["close", "high_limit"], count=days, panel=False, fq=None,
     )
     df = df[df["close"] == df["high_limit"]]
     grouped_result = df.groupby('code').size().reset_index(name='count')

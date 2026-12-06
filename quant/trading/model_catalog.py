@@ -1,9 +1,9 @@
 """Only daily-close strategies carrying a tested runtime adapter are selectable."""
 
 from quant.strategy.registry import list_strategy_specs
-from quant.strategy.ma_breakout import MaBreakoutStrategy
-from quant.strategy.armed_breakout import ArmedBreakoutStrategy
-from quant.strategy.slope_filtered_breakout import SlopeFilteredBreakoutStrategy
+from InnerStrategy.strategies.S000004_ma_breakout import MaBreakoutStrategy
+from InnerStrategy.strategies.S000005_armed_breakout import ArmedBreakoutStrategy
+from InnerStrategy.strategies.S000006_slope_filtered_breakout import SlopeFilteredBreakoutStrategy
 
 ADAPTERS = {
     cls.strategy_id: cls

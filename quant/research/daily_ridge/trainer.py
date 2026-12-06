@@ -14,7 +14,7 @@ def write_json(path,value):
 def code_identity():
     import inspect
     from quant.research.contracts import ADAPTERS
-    paths={Path(__file__).with_name('training_selection.py'),Path(__file__).with_name('ensemble.py'),ROOT/'InnerStrategy/strategies/objective_strategy.py',Path(__file__),Path(__file__).with_name('dataset.py'),ROOT/'quant/research/contracts.py'}
+    paths={Path(__file__).with_name('training_selection.py'),Path(__file__).with_name('ensemble.py'),ROOT/'InnerStrategy/strategies/S000003_objective_strategy.py',Path(__file__),Path(__file__).with_name('dataset.py'),ROOT/'quant/research/contracts.py'}
     paths.update(Path(inspect.getfile(adapter_for(key))) for key in ADAPTERS)
     paths.update(ROOT/'InnerStrategy/strategies'/name for name in ('frozen_ridge_strategy.py','unified_score_strategy.py','daily_accumulation_follow_strategy.py'))
     return {str(p.relative_to(ROOT)):digest(p) for p in sorted(paths)}

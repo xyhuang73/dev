@@ -16,7 +16,7 @@ def _replace(definitions: dict[str, ParameterDefinition], name: str, **changes: 
 
 
 def _s000001_schema() -> ParameterSchema:
-    from InnerStrategy.strategies.qixingaozhao_etf_rotation_strategy import DEFAULT_PARAMS
+    from InnerStrategy.strategies.S000001_qixingaozhao_etf_rotation_strategy import DEFAULT_PARAMS
 
     defs = infer_definitions(DEFAULT_PARAMS)
     _replace(defs, "lookback_days", minimum=3, maximum=250, step=1, searchable=True, description="动量回看交易日")
@@ -69,7 +69,7 @@ def _registry() -> dict[str, StrategySpec]:
             strategy_id="S000001",
             strategy_version="1.0.0",
             display_name="七星高照 ETF 轮动",
-            module="qixingaozhao_etf_rotation_strategy",
+            module="S000001_qixingaozhao_etf_rotation_strategy",
             class_name="QixingaozhaoEtfRotationStrategy",
             vector_runner="BackTest.qixingaozhao_backtest_runner.run_qixingaozhao_backtest",
             parameter_schema=_s000001_schema(),
@@ -81,7 +81,7 @@ def _registry() -> dict[str, StrategySpec]:
             strategy_id="S000002",
             strategy_version="1.0.0",
             display_name="分层多空夏普等权策略",
-            module="stratified_ls_sharpe_equal_weight_strategy",
+            module="S000002_stratified_ls_sharpe_equal_weight_strategy",
             class_name="StratifiedLongShortSharpeEqualWeightStrategy",
             vector_runner="BackTest.vector_slss_runner.run_vector_slss_backtest",
             parameter_schema=_s000002_schema(),
@@ -93,7 +93,7 @@ def _registry() -> dict[str, StrategySpec]:
     specs += (StrategySpec(
         strategy_id="S000003", strategy_version="3.0.0",
         display_name="双目标函数利润策略",
-        module="objective_strategy",
+        module="S000003_objective_strategy",
         class_name="ObjectiveStrategy",
         vector_runner="BackTest.daily_accumulation_backtest_runner.run_daily_accumulation_backtest",
         parameter_schema=ParameterSchema((
@@ -104,40 +104,46 @@ def _registry() -> dict[str, StrategySpec]:
             ParameterDefinition("slippage_bps", "float", 5.0, minimum=0, maximum=100),
         )), supported_modes=("vector",), warmup_bars=120,
     ),)
-    from .ma_breakout import SCHEMA
+    from InnerStrategy.strategies.S000004_ma_breakout import SCHEMA
     specs += (StrategySpec(
         strategy_id="S000004", strategy_version="1.1.0",
-        display_name="单均线突破（S4）", module="ma_breakout_strategy",
+        display_name="单均线突破（S4）", module="S000004_ma_breakout",
         class_name="MaBreakoutStrategy",
         vector_runner="BackTest.ma_breakout_backtest_runner.run_ma_breakout_backtest",
         parameter_schema=SCHEMA, supported_modes=("vector", "paper"),
         asset_types=("stock",), warmup_bars=251,
     ),)
-    from .armed_breakout import SCHEMA as ARMED_SCHEMA
+    from InnerStrategy.strategies.S000005_armed_breakout import SCHEMA as ARMED_SCHEMA
     specs += (StrategySpec(
         strategy_id="S000005", strategy_version="1.0.0",
-        display_name="资格保持与量价突破（S5）", module="armed_breakout_strategy",
+        display_name="资格保持与量价突破（S5）", module="S000005_armed_breakout",
         class_name="ArmedBreakoutStrategy",
         vector_runner="BackTest.armed_breakout_backtest_runner.run_armed_breakout_backtest",
         parameter_schema=ARMED_SCHEMA, supported_modes=("vector", "paper"),
         asset_types=("stock",), warmup_bars=311,
     ),)
-    from .slope_filtered_breakout import SCHEMA as SLOPE_SCHEMA
+    from InnerStrategy.strategies.S000006_slope_filtered_breakout import SCHEMA as SLOPE_SCHEMA
     specs += (StrategySpec(
         strategy_id="S000006", strategy_version="1.0.0",
-        display_name="历史斜率过滤与量价突破（S6）", module="slope_filtered_breakout_strategy",
+        display_name="历史斜率过滤与量价突破（S6）", module="S000006_slope_filtered_breakout",
         class_name="SlopeFilteredBreakoutStrategy",
         vector_runner="BackTest.slope_filtered_breakout_backtest_runner.run_slope_filtered_breakout_backtest",
         parameter_schema=SLOPE_SCHEMA, supported_modes=("vector", "paper"),
         asset_types=("stock",), warmup_bars=561,
     ),)
-    from .breakout_seven import SignalSeven, EventSeven
+    from InnerStrategy.strategies.S000007_breakout_seven import SignalSeven
+    from InnerStrategy.strategies.ES000007_breakout_seven import EventSeven
     runner = 'BackTest.slope_filtered_breakout_backtest_runner.run_slope_filtered_breakout_backtest'
     for cls, mode, label in ((SignalSeven, 'vector', '向量·不限资金撮合'), (EventSeven, 'event', '事件·最低总市值')):
         specs += (StrategySpec(strategy_id=cls.strategy_id, strategy_version=cls.strategy_version,
-            display_name=label, module='quant.strategy.breakout_seven', class_name=cls.__name__,
+            display_name=label, module=cls.__module__.rsplit('.', 1)[-1], class_name=cls.__name__,
             vector_runner=runner if mode == 'vector' else '', event_runner=runner if mode == 'event' else None,
             parameter_schema=cls.parameter_schema, supported_modes=(mode,), warmup_bars=561),)
+    from InnerStrategy.strategies.ES000008_small_cap_timing import SmallCapTiming
+    specs += (StrategySpec(strategy_id='ES000008', strategy_version='1.0.0',
+        display_name='事件·小市值15天择时（隔周调仓）', module='ES000008_small_cap_timing',
+        class_name='SmallCapTiming', vector_runner='', event_runner='BackTest.jq_registered.run_registered',
+        parameter_schema=SmallCapTiming.parameter_schema, supported_modes=('event',)),)
     return {spec.strategy_id: spec for spec in specs}
 
 

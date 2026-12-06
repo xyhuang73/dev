@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 from dataclasses import dataclass, field
+import json
 import math
 from pathlib import Path
 from typing import Any
@@ -40,6 +41,12 @@ def _read_report_parts(path: Path) -> tuple[dict[str, Any], dict[str, Any], pd.D
     key_values: dict[str, Any] = {}
     wide_metrics: dict[str, Any] = {}
     equity = pd.DataFrame(columns=["datetime", "unit_nav", "drawdown"])
+    if path.name == "metrics.json":
+        metrics = json.loads(path.read_text(encoding="utf-8"))
+        equity = pd.read_csv(path.with_name("equity.csv"))
+        if "unit_nav" not in equity:
+            equity = equity.rename(columns={"nav": "unit_nav"})
+        return metrics, {}, equity
     with pd.ExcelFile(path) as workbook:
         for sheet in workbook.sheet_names:
             try:
@@ -52,10 +59,11 @@ def _read_report_parts(path: Path) -> tuple[dict[str, Any], dict[str, Any], pd.D
                 for key, value in table[["key", "value"]].itertuples(index=False, name=None):
                     if pd.notna(key):
                         key_values[str(key)] = value
-            if {"datetime", "unit_nav"}.issubset(columns):
+            nav_column = "nav" if sheet == "净值曲线" and "unit_nav" not in columns else "unit_nav"
+            if {"datetime", nav_column}.issubset(columns):
                 optional = [name for name in ("drawdown", "benchmark_nav", "excess_nav", "benchmark_name") if name in columns]
-                usecols = ["datetime", "unit_nav"] + optional
-                equity = pd.read_excel(workbook, sheet_name=sheet, usecols=usecols)
+                usecols = ["datetime", nav_column] + optional
+                equity = pd.read_excel(workbook, sheet_name=sheet, usecols=usecols).rename(columns={nav_column: "unit_nav"})
             if "n_trade_dates" in columns:
                 row = pd.read_excel(workbook, sheet_name=sheet, nrows=1)
                 if not row.empty:
@@ -229,7 +237,7 @@ def calculate_symbol_performance(
     )
 
 
-def build_nav_comparison(strategy_equity: pd.DataFrame, benchmark_bars: pd.DataFrame) -> pd.DataFrame:
+def build_nav_comparison(strategy_equity: pd.DataFrame, benchmark_bars: pd.DataFrame, *, normalize_strategy: bool = True) -> pd.DataFrame:
     """按交易日对齐并生成策略、基准及相对超额净值（策略净值/基准净值）。"""
     if strategy_equity.empty:
         return pd.DataFrame(columns=["datetime", "strategy_nav", "benchmark_nav", "excess_nav"])
@@ -238,7 +246,7 @@ def build_nav_comparison(strategy_equity: pd.DataFrame, benchmark_bars: pd.DataF
     strategy["datetime"] = pd.to_datetime(strategy["datetime"], errors="coerce").dt.normalize()
     strategy["strategy_nav"] = pd.to_numeric(strategy["unit_nav"], errors="coerce")
     strategy = strategy.dropna(subset=["datetime", "strategy_nav"]).drop(columns=["unit_nav"])
-    if not strategy.empty and float(strategy.iloc[0]["strategy_nav"]) != 0.0:
+    if normalize_strategy and not strategy.empty and float(strategy.iloc[0]["strategy_nav"]) != 0.0:
         strategy["strategy_nav"] = strategy["strategy_nav"] / float(strategy.iloc[0]["strategy_nav"])
 
     if "benchmark_nav" in strategy.columns and pd.to_numeric(strategy["benchmark_nav"], errors="coerce").notna().any():

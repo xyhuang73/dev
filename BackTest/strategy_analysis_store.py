@@ -34,10 +34,22 @@ def ranked_runs(records):
         if r['id'] not in best or value>best[r['id']]['total_return']: best[r['id']]=item
     return sorted(best.values(),key=lambda r:(-r['total_return'],r['id']))
 
+def current_ranked_runs(job, records):
+    from .jq_run_service import ENGINE_ID
+    keys = ('execution_period','initial_capital','market_data_source','universe_size',
+            'universe_id','dataset_id','data_stamp','stock_gap_policy')
+    def matches(record):
+        context = record.get('context', {})
+        return (record.get('engine_id') == ENGINE_ID and context.get('strategy_key') == job.strategy_key
+                and all(context.get(k) == getattr(job,k,None) for k in keys)
+                and all(str(context.get(k)).replace('-','') == str(getattr(job,k)).replace('-','')
+                        for k in ('start_date','end_date')))
+    return ranked_runs(r for r in records if matches(r))
+
 def apply_best(job):
     """主窗口使用该策略历史成功记录中的最高收益参数，并显式记录来源环境。"""
     if job.strategy_key!='S000003': return None
-    ranked=ranked_runs(read_runs())
+    ranked=current_ranked_runs(job,read_runs())
     if not ranked: return None
     best=ranked[0]
     job.strategy_params={**job.strategy_params,'strategy_config':best['config']}
@@ -51,7 +63,7 @@ def delete_parameter_set(parameter_id, store=None):
     只处理指定目录中的PS参数JSON，不使用记录里的报告路径进行文件删除。
     """
     directory = Path(store if store is not None else STORE).resolve()
-    if not re.fullmatch(r'PS-(?:S00000[34567]|ES000007)-[0-9a-f]{16}', parameter_id):
+    if not re.fullmatch(r'PS-(?:S00000[34567]|ES00000[78])-[0-9a-f]{16}', parameter_id):
         raise ValueError('无效参数编号')
     files = []
     for path in directory.glob('PS-*.json'):

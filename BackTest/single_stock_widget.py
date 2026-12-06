@@ -34,7 +34,7 @@ class StockWorker(QThread):
             self.job.validation_bundle={};self.job.cancel_check=self.isInterruptionRequested
             result=run_analysis(self.job,progress=self.progress.emit)
             if not result.ok:raise ValueError(result.message)
-            self.job.validation_bundle['analysis_snapshot']=dict(strategy_key=self.job.strategy_key,config=deepcopy(self.config),execution_parameters=deepcopy(self.job.effective_strategy_params()),search_editor=deepcopy(getattr(self.job,'analysis_search_editor',{})),start=self.job.start_date,end=self.job.end_date,initial_capital=self.job.initial_capital,market_data_source=self.job.market_data_source,symbol=getattr(self.job,'single_stock_symbol',None))
+            self.job.validation_bundle['analysis_snapshot']=dict(engine_id=result.engine_id,engine_run_id=self.job.run_id,execution_period=self.job.execution_period,strategy_key=self.job.strategy_key,config=deepcopy(self.config),execution_parameters=deepcopy(self.job.effective_strategy_params()),search_editor=deepcopy(getattr(self.job,'analysis_search_editor',{})),start=self.job.start_date,end=self.job.end_date,initial_capital=self.job.initial_capital,market_data_source=self.job.market_data_source,symbol=getattr(self.job,'single_stock_symbol',None))
             self.job.validation_bundle['parameter_label']=getattr(self.job,'analysis_parameter_label','')
             from .single_stock_analysis import save_analysis_snapshot
             snapshot_path=save_analysis_snapshot(self.job.validation_bundle)
@@ -56,6 +56,7 @@ class SingleStockWidget(QWidget):
         self.symbol=QComboBox();self.symbol.setEditable(True);bar.addWidget(self.symbol)
         for name,callback in [('刷新当前股票池',self.refresh),('运行单股分析',self.verify),('停止',self.stop),('导出诊断',self.export),('保存为新标签',self.save_edits)]:
             b=QPushButton(name);b.clicked.connect(callback);bar.addWidget(b)
+            if callback==self.verify: self.verify_button=b
         self.auto_run=QCheckBox('修改后单股回测');self.auto_run.setChecked(False);bar.addWidget(self.auto_run)
         self.filter=QComboBox();self.filter.addItems(['全部条件','不满足/无法计算','持仓及退出']);self.filter.currentIndexChanged.connect(self.render_table);bar.addWidget(self.filter)
         self.symbol.currentIndexChanged.connect(self.render)
@@ -65,7 +66,14 @@ class SingleStockWidget(QWidget):
         sourcebar.addWidget(self.source_label,1)
         for label,callback in [('载入参数/模型文件',self.import_parameters),('载入本次最佳参数',self.use_best)]:
             button=QPushButton(label);button.clicked.connect(callback);sourcebar.addWidget(button)
-        self.info.setText('只分析选中股票，资金独立；保留当前仓位与费用参数，结果不等同原组合。S3 支持滚动训练和已绑定模型；S4 使用均线参数；S5 使用资格保持与量价突破。')
+        from .jq_run_service import SUPPORTED
+        strategy_key = getattr(getattr(owner,'job',None),'strategy_key',None)
+        supported = strategy_key in SUPPORTED and strategy_key != 'ES000008'
+        if strategy_key == 'ES000008':  # Cross-sectional selection has no independent single-stock equivalent.
+            self.views.setCurrentWidget(self.ledger)
+            self.views.setTabEnabled(self.views.indexOf(independent), False)
+        self.verify_button.setEnabled(supported); self.auto_run.setEnabled(supported)
+        self.info.setText('BulletTrade 只回测选中股票，资金独立；不等同原组合成交。' if supported else '尚未适配聚宽单股账户回测；可查看历史组合成交。')
         self.result_stale=False
         self.profit_label=QLabel('个股总收益：等待单股验证');self.profit_label.setWordWrap(True);layout.addWidget(self.profit_label)
         self.exit_label=QLabel();self.exit_label.setWordWrap(True);layout.addWidget(self.exit_label)

@@ -15,7 +15,7 @@ def read_ledgers(report, strategy):
         raise FileNotFoundError(f'原报告不存在：{path}')
     folder = path.parent
     universe = []
-    if path.name == 'report.xlsx' and (folder/'config.json').is_file():
+    if path.name in ('report.xlsx','metrics.json') and (folder/'config.json').is_file():
         meta = json.loads((folder/'config.json').read_text(encoding='utf-8'))
         if meta.get('strategy_key') != strategy:
             raise ValueError('报告策略不匹配')
@@ -65,7 +65,12 @@ class RunStockLedger(QWidget):
         self.path = Path(path) if path else None
         self.preferred = preferred
         self.loaded = False
-        if self.isVisible(): self.load()
+        if not self.path:
+            self.fills = self.audit = pd.DataFrame()
+            self.symbol.clear()
+            self.source.setText('本次回测尚无有效成交报告。')
+            self.render()
+        elif self.isVisible(): self.load()
 
     def showEvent(self, event):
         super().showEvent(event)

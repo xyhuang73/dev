@@ -3,8 +3,8 @@ from dataclasses import replace
 import json
 from PySide6.QtCore import QThread, Signal
 from PySide6.QtWidgets import QDialog,QVBoxLayout,QFormLayout,QSpinBox,QDoubleSpinBox,QPushButton,QTextBrowser,QLabel
-from quant.strategy.ma_breakout import SCHEMA
-from BackTest.ma_breakout_backtest_runner import run_ma_breakout_backtest
+from InnerStrategy.strategies.S000004_ma_breakout import SCHEMA
+from BackTest.runner import run_backtest
 from quant.research.ma_breakout_study import run_study
 
 
@@ -20,7 +20,7 @@ class Worker(QThread):
                 path,summary=run_study(self.job,progress=self.progress.emit,cancel_check=self.isInterruptionRequested)
                 self.result.emit((str(path),summary))
             else:
-                self.result.emit(run_ma_breakout_backtest(self.job,progress=self.progress.emit))
+                self.result.emit(run_backtest(self.job,progress=self.progress.emit))
         except Exception as exc:
             self.result.emit(str(exc))
 

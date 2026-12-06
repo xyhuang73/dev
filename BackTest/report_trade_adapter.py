@@ -37,7 +37,8 @@ def load_trade_markers(report_path: str | Path | None, symbol: str) -> pd.DataFr
     if not path.is_file():
         return _empty_markers()
     try:
-        trades = pd.read_excel(path, sheet_name="逐笔买卖明细")
+        trades = (pd.read_csv(path.with_name("trades.csv")) if path.name == "metrics.json"
+                  else pd.read_excel(path, sheet_name="逐笔买卖明细"))
     except Exception:  # noqa: BLE001 - 兼容旧报告、损坏报告和缺失工作表
         return _empty_markers()
 

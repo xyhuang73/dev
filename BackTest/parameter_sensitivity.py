@@ -1,4 +1,6 @@
 """One-at-a-time local parameter sweeps; every point uses one frozen job."""
+from concurrent.futures import FIRST_COMPLETED, ThreadPoolExecutor, wait
+from threading import Event, local
 from copy import deepcopy
 from dataclasses import replace
 from decimal import Decimal
@@ -6,8 +8,7 @@ import json
 import math
 
 from PySide6.QtCore import QThread, Signal
-from .strategy_parameter_validation import validate
-from .strategy_analysis_store import run_return
+from .strategy_parameter_validation import FLAT_ANALYSIS_KEYS, validate
 
 
 def context_key(context):
@@ -92,40 +93,66 @@ def make_sweep(base, space):
 
 
 def evaluate_sweep(job, points, run, cancelled=lambda: False, progress=lambda text: None,
-                   updated=lambda points: None):
-    cache = {}
-    # Run the centre first, once; reuse exactly the same result for each axis.
+                   updated=lambda points: None, max_workers=1):
+    # Group identical configurations before dispatch: all axes share one centre.
+    groups = {}
     for point in sorted(points, key=lambda p: p['offset'] != 0):
+        if point['status'] == '待运行':
+            groups.setdefault(json.dumps(point['config'], sort_keys=True), []).append(point)
+    slot = local()  # Feature caches are private to each execution slot.
+
+    def execute(point):
         if cancelled():
-            break
-        if point['status'] == '跳过':
-            continue
-        if point['status'] != '待运行':
-            continue
-        key = json.dumps(point['config'], sort_keys=True)
-        if key not in cache:
-            progress(f"敏感性分析：{point['parameter']} = {point['value']}（偏移 {point['offset']:+d} 步）")
-            params = deepcopy(point['config']) if job.strategy_key in ('S000004','S000005','S000006','S000007','ES000007') else {
-                **job.effective_strategy_params(), 'strategy_config': deepcopy(point['config'])}
-            current = replace(job, strategy_params=params, backtest_mode='event' if job.strategy_key.startswith('ES') else 'vector', run_id=None)
-            current.cancel_check = cancelled
-            try:
-                result = run(current, progress=progress)
-                score = run_return(dict(status='成功' if result.ok else '失败',
-                                        path=result.excel_path or '', message=result.message))
-                ok = result.ok and score is not None and math.isfinite(score)
-                cache[key] = dict(status='成功' if ok else '失败',
-                                  total_return=score if ok else None,
-                                  reason='' if ok else result.message, report=result.excel_path or '')
-            except Exception as exc:
-                cache[key] = dict(status='失败', total_return=None, reason=str(exc), report='')
-            if cancelled() and cache[key]['status'] != '成功':
-                cache[key].update(status='已停止',total_return=None,reason='当前参数回测已中断')
-        # Publish all copies of the centre together, before the next backtest.
-        for matching in points:
-            if matching['status'] == '待运行' and matching['config'] == point['config']:
-                matching.update(cache[key])
+            return dict(status='未运行', total_return=None, reason='分析已停止，尚未运行此参数', report='')
+        progress(f"敏感性分析：{point['parameter']} = {point['value']}（偏移 {point['offset']:+d} 步）")
+        params = deepcopy(point['config']) if job.strategy_key in FLAT_ANALYSIS_KEYS else {
+            **job.effective_strategy_params(), 'strategy_config': deepcopy(point['config'])}
+        current = replace(job, strategy_params=params, backtest_mode='event' if job.strategy_key.startswith('ES') else 'vector', run_id=None)
+        if not hasattr(slot, "features"):
+            slot.features = {}
+        current.feature_cache = slot.features
+        current.compact_report = True
+        current.cancel_check = cancelled
+        try:
+            result = run(current, progress=progress)
+            score = result.total_return if result.ok else None
+            ok = result.ok and score is not None and math.isfinite(score)
+            diagnostic = result.diagnostic_report_path
+            reason = result.message if not result.ok else ('' if ok else '回测未返回有限收益')
+            outcome = dict(status='成功' if ok else ('仅供诊断' if diagnostic else '失败'),
+                              total_return=score if ok else None,
+                              reason=reason, report=diagnostic or result.excel_path or '')
+        except Exception as exc:
+            outcome = dict(status='失败', total_return=None, reason=str(exc), report='')
+        if cancelled() and outcome['status'] == '失败' and outcome['reason'] == '回测已停止':
+            outcome.update(status='已停止',total_return=None,reason='当前参数回测已中断')
+        return outcome
+
+    def publish(group, outcome):
+        for point in group:
+            point.update(outcome)
         updated(deepcopy(points))
+
+    pending = iter(groups.values())
+    if max_workers == 1:
+        for group in pending:
+            if cancelled():
+                break
+            publish(group, execute(group[0]))
+    else:
+        with ThreadPoolExecutor(max_workers=max_workers) as pool:
+            active = {}
+            while True:
+                while len(active) < max_workers and not cancelled():
+                    group = next(pending, None)
+                    if group is None:
+                        break
+                    active[pool.submit(execute, group[0])] = group
+                if not active:
+                    break
+                finished, _ = wait(active, return_when=FIRST_COMPLETED)
+                for future in finished:
+                    publish(active.pop(future), future.result())
     if cancelled():
         for point in points:
             if point['status'] == '待运行':
@@ -138,15 +165,21 @@ class SensitivityWorker(QThread):
     updated = Signal(object)
     done = Signal(object)
 
-    def __init__(self, job, points, parent):
+    def __init__(self, job, points, parent, max_workers=1):
         super().__init__(parent)
         self.job, self.points = deepcopy(job), deepcopy(points)
+        self.max_workers = max_workers
+        self.cancel_event = Event()
         self.stopped = False
+
+    def requestInterruption(self):
+        self.cancel_event.set()
+        super().requestInterruption()
 
     def run(self):
         from .runner import run_backtest
         evaluate_sweep(self.job, self.points, run_backtest,
-                       self.isInterruptionRequested, self.progress.emit, self.updated.emit)
+                       self.cancel_event.is_set, self.progress.emit, self.updated.emit, self.max_workers)
         # QThread clears its interruption flag after exiting; retain the outcome
         # for queued GUI slots and the persisted partial-result snapshot.
         self.stopped = self.isInterruptionRequested()

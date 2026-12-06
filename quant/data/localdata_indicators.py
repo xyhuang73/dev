@@ -25,7 +25,7 @@ DAILY_INDICATORS = {
 }
 
 
-def expand_daily_indicators(frame):
+def expand_daily_indicators(frame, *, names=None):
     """Expose historical JSON as float64 columns without rewriting source data.
 
     Missing observations remain NaN (never fabricated as zero).
@@ -39,7 +39,8 @@ def expand_daily_indicators(frame):
             return {}
         return json.loads(value)
     records = frame.get("extras_json", pd.Series(index=frame.index, dtype=object)).map(parse)
-    for name, (label, unit) in DAILY_INDICATORS.items():
+    for name in (DAILY_INDICATORS if names is None else names):
+        label, _ = DAILY_INDICATORS[name]
         values = records.map(lambda record: record.get(label))
         frame[name] = pd.to_numeric(values, errors="coerce").astype("float64")
     return frame

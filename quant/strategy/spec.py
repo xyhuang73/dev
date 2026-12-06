@@ -23,6 +23,11 @@ class StrategySpec:
 
     event_runner: str | None = None
 
+    def load_strategy_class(self) -> type:
+        if not self.module.startswith(self.strategy_id + '_') or not self.module.isidentifier():
+            raise ValueError(f'内部策略模块名必须以 {self.strategy_id}_ 开头：{self.module}')
+        return getattr(import_module(f'InnerStrategy.strategies.{self.module}'), self.class_name)
+
     def load_vector_runner(self) -> Callable:
         module_name, function_name = self.vector_runner.rsplit(".", 1)
         return getattr(import_module(module_name), function_name)

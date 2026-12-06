@@ -6,7 +6,7 @@ import pandas as pd
 from BackTest.models import BacktestResult
 from BackTest.ma_breakout_backtest_runner import load_panel, save_run, ROOT, WARNING
 from BackTest.qixingaozhao_backtest_runner import _fetch_panel
-from quant.strategy.armed_breakout import ArmedBreakoutStrategy
+from InnerStrategy.strategies.S000005_armed_breakout import ArmedBreakoutStrategy
 from quant.engine.close_signal_backtest import replay
 
 

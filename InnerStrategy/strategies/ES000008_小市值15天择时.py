@@ -5,7 +5,7 @@
 # 克隆自聚宽文章：https://www.joinquant.com/post/81353
 # 标题：小市值不盲买：涨停基因+行业分散+空仓防御
 # 作者：huoshugx
-# 修改：每2周调仓一次 + 20日均线过滤（20日线上正常交易；20日线下但5日线上反弹买入；均在下方空仓）
+# 修改：每{g.rebalance_weeks}周调仓一次 + 20日均线过滤（20日线上正常交易；20日线下但5日线上反弹买入；均在下方空仓）
 
 from jqdata import *
 # No jqfactor functions are used.
@@ -14,20 +14,63 @@ import pandas as pd
 from datetime import time, datetime, timedelta
 from collections import defaultdict
 
-# 初始化函数 
+# 名称: (默认值, 说明[, 下限, 上限, 步长])。ES8 分析页读取同一份定义。
+ES8_FIELDS = {
+    'rebalance_day': (5, '调仓星期（周一=1）', 1, 5, 1),
+    'rebalance_weeks': (2, '调仓间隔（沿用原 ordinal 周锚点）', 1, 12, 1),
+    'stock_num': (4, '目标股票持仓数', 1, 50, 1),
+    'init_stock_count': (800, '按总市值升序截取股票数', 1, 6000, 1),
+    'min_listing_days': (365, '上市至少自然日数', 0, 3650, 1),
+    'use_limit_history': (True, '启用历史涨停基因与起点排序'),
+    'limit_days_window': (450, '历史涨停回看交易日', 1, 1000, 1),
+    'limit_top_fraction': (0.15, '保留有涨停记录股票的比例', 0.01, 1, 0.01),
+    'reconstruct_industry': (False, '本地分析限定：允许依据后期申万资料回溯归属（非当时可见）'),
+    'use_sector_filter': (True, '优先热门行业（最终行业分散仍执行）'),
+    'sector_sample_size': (200, '行业热度样本：指数内流通市值最小股票数', 1, 3000, 1),
+    'top_sector_count': (4, '热门行业数', 1, 100, 1),
+    'sector_check_count': (50, '参与热门行业匹配的前排股票数', 1, 1000, 1),
+    'hot_stock_quota': (3, '热门行业优先名额', 1, 50, 1),
+    'industry_cap': (8, '最终候选行业数上限，每行业一股', 1, 100, 1),
+    'use_ma_filter': (True, '启用基准均线择时'),
+    'ma_benchmark': ('399101.XSHE', '均线择时指数（聚宽代码）'),
+    'ma_long_period': (20, '长均线交易日数', 2, 250, 1),
+    'ma_short_period': (5, '短均线交易日数', 1, 120, 1),
+    'enable_empty_months': (True, '启用日历防御窗口'),
+    'empty_months': ([[1,15,1,31],[4,15,4,30]], '防御窗口：[起月,起日,止月,止日]，沿用原日期比较'),
+    'defensive_assets': (['511880.XSHG'], '防御资产列表；首个有资金时买入，空列表仅持币'),
+    'run_stoploss': (True, '启用个股止损与阶梯止盈'),
+    'stoploss_limit': (0.94, '止损成本倍率（0.94 即低于成本 6%）', 0.01, 1, 0.01),
+    'cooldown_days': (5, '止损后禁买自然日数', 0, 90, 1),
+    'partial_profit': (1.5, '减仓触发盈利比例（1.5 即盈利150%）', 1, 5, 0.1),
+    'partial_fraction': (0.5, '触发减仓时卖出比例', 0.01, 1, 0.01),
+    'turnover_days': (20, '历史平均换手率回看交易日', 1, 250, 1),
+    'shrink_turnover': (0.003, '历史均换手率低于此值则缩量退出', 0, 0.1, 0.001),
+    'expand_turnover': (0.08, '放量退出要求的当日换手率', 0, 1, 0.01),
+    'expand_multiple': (1.8, '放量退出要求的换手倍率', 0.1, 10, 0.1),
+    'near_limit_ratio': (0.97, '接近涨停时跳过换手退出的价格倍率', 0.01, 1, 0.01),
+    'commission_rate': (0.0001, '股票双边佣金率', 0, 0.01, 0.0001),
+    'minimum_commission': (1.0, '每单最低佣金（元）', 0, 100, 0.5),
+    'sell_tax': (0.0005, '股票卖出印花税率', 0, 0.01, 0.0001),
+    'slippage_rate': (0.0002, '股票价格比例滑点', 0, 0.1, 0.0001),
+}
+
+
 def initialize(context):
+    overrides = globals().get('ES8_OVERRIDES', {})
+    for name, field in ES8_FIELDS.items():
+        setattr(g, name, overrides.get(name, field[0]))
     set_option('avoid_future_data', True)
     set_benchmark('399101.XSHE')
     set_option('use_real_price', True)
-    set_slippage(PriceRelatedSlippage(0.0002), type="stock")
+    set_slippage(PriceRelatedSlippage(g.slippage_rate), type="stock")
     set_order_cost(
         OrderCost(
             open_tax=0,
-            close_tax=0.0005,
-            open_commission=0.0001,
-            close_commission=0.0001,
+            close_tax=g.sell_tax,
+            open_commission=g.commission_rate,
+            close_commission=g.commission_rate,
             close_today_commission=0,
-            min_commission=1,
+            min_commission=g.minimum_commission,
         ),
         type="stock",
     )
@@ -35,26 +78,6 @@ def initialize(context):
     log.set_level('system', 'error')
     log.set_level('strategy', 'debug')
     
-    # ========== 可配置参数 ==========
-    g.rebalance_day = 5          # 调仓日：1=周一 ... 5=周五
-    g.stock_num = 4
-    g.stoploss_limit = 0.94
-    g.init_stock_count = 800
-    g.limit_days_window = 450
-    g.use_limit_history = False  # 快验：仅跳过450日涨停/起点筛选；正式对账设为True
-    
-    # 空仓月份参数
-    g.enable_empty_months = True
-    g.empty_months = [(1, 15, 1, 31), (4, 15, 4, 30)]
-    
-    # 防御性资产
-    g.defensive_assets = ['511880.XSHG']
-    
-    # ===== 新增：均线过滤参数 =====
-    g.use_ma_filter = True              # 是否启用均线过滤
-    g.ma_long_period = 20               # 长均线周期
-    g.ma_short_period = 5               # 短均线周期
-    g.ma_benchmark = '399101.XSHE'      # 判断基准
     # 市场状态：normal(20日线上) / rebound(20日线下5日线上) / empty(均在下方)
     g.market_state = 'normal'
     # ==============================
@@ -63,7 +86,6 @@ def initialize(context):
     g.pass_april = g.enable_empty_months
     g.no_trading_buy = g.defensive_assets
     
-    g.run_stoploss = True
     g.before_market_open_executed = False
     g.enhance_return_enabled = False
     
@@ -75,7 +97,6 @@ def initialize(context):
     g.stoploss_cooldown = {}
     
     g.top_sectors = []
-    g.use_sector_filter = True
     
     g.up_price = 20
     g.reason_to_sell = ''
@@ -97,7 +118,7 @@ def initialize(context):
     run_daily(execute_tail_orders, '10:12')
     
     log.info(f"策略初始化完成")
-    log.info(f"调仓日: 星期{g.rebalance_day}，每2周调仓一次")
+    log.info(f"调仓日: 星期{g.rebalance_day}，每{g.rebalance_weeks}周调仓一次")
     log.info(f"均线过滤: {'启用' if g.use_ma_filter else '禁用'} (MA{g.ma_long_period}/MA{g.ma_short_period})")
     if g.enable_empty_months:
         log.info(f"空仓月份: {g.empty_months}")
@@ -105,7 +126,7 @@ def initialize(context):
 
 def is_rebalance_week(context):
     week_index = context.current_dt.date().toordinal() // 7
-    return week_index % 2 == 0
+    return week_index % g.rebalance_weeks == 0
 
 
 # ===== 新增：更新市场状态（基于昨日收盘价） =====
@@ -188,7 +209,7 @@ def prepare_stock_list(context):
     expired_stocks = []
     for stock, stop_date in g.stoploss_cooldown.items():
         if (datetime.strptime(today_str, '%Y-%m-%d') - 
-            datetime.strptime(stop_date, '%Y-%m-%d')).days > 5:
+            datetime.strptime(stop_date, '%Y-%m-%d')).days > g.cooldown_days:
             expired_stocks.append(stock)
     for stock in expired_stocks:
         del g.stoploss_cooldown[stock]
@@ -223,7 +244,7 @@ def update_sector_flow(context):
         
         index_stocks = get_index_stocks('399101.XSHE')
         q = query(valuation.code).filter(valuation.code.in_(index_stocks)) \
-            .order_by(valuation.circulating_market_cap.asc()).limit(200)
+            .order_by(valuation.circulating_market_cap.asc()).limit(g.sector_sample_size)
         small_cap_stocks = list(get_fundamentals(q).code)
         if not small_cap_stocks:
             g.top_sectors = []
@@ -243,7 +264,7 @@ def update_sector_flow(context):
                 continue
         
         if sector_counts:
-            top_sectors = sorted(sector_counts.items(), key=lambda x: x[1], reverse=True)[:4]
+            top_sectors = sorted(sector_counts.items(), key=lambda x: x[1], reverse=True)[:g.top_sector_count]
             g.top_sectors = [sector[0] for sector in top_sectors]
             log.info(f"当前小市值股票集中的前3行业: {g.top_sectors}")
         else:
@@ -260,12 +281,15 @@ def get_stock_list(context):
     
     final_list = []
     yesterday = context.previous_date
-    initial_list = get_all_securities("stock", yesterday).index.tolist()
-
-    initial_list = filter_new_stock(context, initial_list)
-    initial_list = filter_kcbj_stock(initial_list)
-    initial_list = filter_st_stock(initial_list)
-    initial_list = filter_paused_stock(initial_list)
+    # Reuse only the daily, quote-independent membership. Keep today's ST,
+    # liquidity and cooldown checks at the actual callback time.
+    day_key = (context.current_dt.date(), yesterday, g.min_listing_days)
+    listed = get_all_securities("stock", yesterday)  # primes this callback's quote snapshot
+    if getattr(g, '_candidate_day_key', None) != day_key:
+        g._daily_candidates = filter_kcbj_stock(filter_new_stock(context, listed.index.tolist()))
+        g._candidate_day_key = day_key
+    current_data = get_current_data()
+    initial_list = filter_tradable_stock(g._daily_candidates, current_data)
     initial_list = filter_cooldown_stock(context, initial_list)
     
     q = query(valuation.code).filter(valuation.code.in_(initial_list)) \
@@ -273,11 +297,10 @@ def get_stock_list(context):
     df = get_fundamentals(q)
     initial_list = df['code'].tolist()[:g.init_stock_count]
 
-    initial_list = filter_limitup_stock(context, initial_list)
-    initial_list = filter_limitdown_stock(context, initial_list)
+    initial_list = filter_limit_stocks(context, initial_list, current_data)
     
     if g.use_limit_history:
-        highlimit_list = get_history_highlimit(context, initial_list, g.limit_days_window, p=0.15)
+        highlimit_list = get_history_highlimit(context, initial_list, g.limit_days_window, p=g.limit_top_fraction)
         startpoint_list = get_start_point(context, highlimit_list, g.limit_days_window)
     else:
         # 保留已完成的市值排序及当日可交易过滤；不跳过后面的行业分散。
@@ -287,7 +310,7 @@ def get_stock_list(context):
     if g.use_sector_filter and g.top_sectors and len(g.top_sectors) > 0 and startpoint_list:
         stock_industry_map = {}
         current_date = context.current_dt.date()
-        check_stocks = startpoint_list[:min(50, len(startpoint_list))]
+        check_stocks = startpoint_list[:min(g.sector_check_count, len(startpoint_list))]
         try:
             ind_result = get_industry(security=check_stocks, date=current_date)
             for stock in check_stocks:
@@ -308,7 +331,7 @@ def get_stock_list(context):
                 other_stocks.append(stock)
         
         if hot_industry_stocks:
-            selected_from_hot = hot_industry_stocks[:min(3, len(hot_industry_stocks))]
+            selected_from_hot = hot_industry_stocks[:min(g.hot_stock_quota, 2*g.stock_num, len(hot_industry_stocks))]
             remaining_needed = g.stock_num*2 - len(selected_from_hot)
             combined_list = selected_from_hot + other_stocks[:remaining_needed]
         else:
@@ -324,7 +347,7 @@ def get_stock_list(context):
 
 def weekly_adjustment(context):
     if not is_rebalance_week(context):
-        log.info("本周非调仓周（每2周调仓），不进行调仓")
+        log.info("本周非调仓周，不进行调仓")
         return
     
     # ===== 综合空仓判断 =====
@@ -377,14 +400,11 @@ def sell_stocks(context):
                 price = position.price
                 profit_ratio = price / cost - 1
 
-                if profit_ratio >= 1.0:
-                    if profit_ratio >= 1.5:
-                        sell_amount = int(position.total_amount * 0.5)
-                        order_target(stock, position.total_amount - sell_amount)
-                        log.info(f"[阶梯止盈] {stock} 盈利{profit_ratio*100:.1f}%，卖出50%持仓")
-                    elif profit_ratio >= 2.0:
-                        order_target_value(stock, 0)
-                        log.info(f"[阶梯止盈] {stock} 盈利{profit_ratio*100:.1f}%，全部止盈")
+                # 原版全止盈分支被前面的减仓条件覆盖，默认行为仅为减仓。
+                if profit_ratio >= g.partial_profit:
+                    sell_amount = int(position.total_amount * g.partial_fraction)
+                    order_target(stock, position.total_amount - sell_amount)
+                    log.info(f"[阶梯止盈] {stock} 盈利{profit_ratio*100:.1f}%，卖出{g.partial_fraction:.0%}持仓")
                 elif price < cost * g.stoploss_limit:
                     order_target_value(stock, 0)
                     log.info(f"[止损] {stock}, 成本{cost:.2f}, 现价{price:.2f}, 亏损{(1-price/cost)*100:.1f}%")
@@ -464,7 +484,7 @@ def today_is_between(context):
 def get_history_highlimit(context, stock_list, days=2*250, p=0.15):
     df = get_price(
         stock_list, end_date=context.previous_date, frequency="daily",
-        fields=["close", "high_limit"], count=days, panel=False,
+        fields=["close", "high_limit"], count=days, panel=False, fq=None,
     )
     df = df[df["close"] == df["high_limit"]]
     grouped_result = df.groupby('code').size().reset_index(name='count')
@@ -475,9 +495,11 @@ def get_history_highlimit(context, stock_list, days=2*250, p=0.15):
 
 
 def get_start_point(context, stock_list, days=2*250):
+    convert = globals().get('local_startpoint_price')
     df = get_price(
         stock_list, end_date=context.previous_date, frequency="daily",
         fields=["open", "low", "close", "high_limit"], count=days, panel=False,
+        fq=None if convert else "pre",
     )
     stock_start_point = {}
     stock_price_bias = {}
@@ -492,7 +514,10 @@ def get_start_point(context, stock_list, days=2*250):
             previous_rows = group[group.index <= latest_limit_index].iloc[::-1]
             for idx, row in previous_rows.iterrows():
                 if row['close'] < row['open']:
-                    stock_start_point[code] = row['low']
+                    low = (convert(code, row['low'], pd.Timestamp(row['time']).date(), context.current_dt.date())
+                           if convert else row['low'])
+                    if np.isfinite(low) and low > 0:
+                        stock_start_point[code] = low
                     break
     
     for code, start_point in stock_start_point.items():
@@ -513,23 +538,19 @@ def get_stock_industry(stock_list):
         if industry_name is not None:
             industry_list.append(industry_name)
             selected_stocks.append(stock_code)
-            if len(industry_list) >= 8:
+            if len(industry_list) >= g.industry_cap:
                 break
     return selected_stocks
 
 
-def filter_paused_stock(stock_list):
-    current_data = get_current_data()
-    return [stock for stock in stock_list if not current_data[stock].paused]
-
-
-def filter_st_stock(stock_list):
-    current_data = get_current_data()
-    return [stock for stock in stock_list
-            if current_data[stock].last_price > 0 and not current_data[stock].is_st
-            and 'ST' not in current_data[stock].name
-            and '*' not in current_data[stock].name
-            and '退' not in current_data[stock].name]
+def filter_tradable_stock(stock_list, current_data):
+    filtered = []
+    for stock in stock_list:
+        quote = current_data[stock]
+        if (quote.last_price > 0 and not quote.is_st and 'ST' not in quote.name
+                and '*' not in quote.name and '退' not in quote.name and not quote.paused):
+            filtered.append(stock)
+    return filtered
 
 
 def filter_kcbj_stock(stock_list):
@@ -540,34 +561,28 @@ def filter_kcbj_stock(stock_list):
     return filtered_list
 
 
-def filter_limitup_stock(context, stock_list):
-    if len(stock_list) == 0:
+def filter_limit_stocks(context, stock_list, current_data):
+    if not stock_list:
         return stock_list
-    last_prices = history(1, unit='1m', field='close', security_list=stock_list)
-    current_data = get_current_data()
-    filtered_list = []
-    for stock in stock_list:
-        if stock in context.portfolio.positions.keys():
-            filtered_list.append(stock)
-        elif stock in last_prices.columns and len(last_prices[stock]) > 0:
-            if last_prices[stock].iloc[-1] < current_data[stock].high_limit:
-                filtered_list.append(stock)
-    return filtered_list
-
-
-def filter_limitdown_stock(context, stock_list):
-    if len(stock_list) == 0:
-        return stock_list
-    last_prices = history(1, unit='1m', field='close', security_list=stock_list)
-    current_data = get_current_data()
-    filtered_list = []
-    for stock in stock_list:
-        if stock in context.portfolio.positions.keys():
-            filtered_list.append(stock)
-        elif stock in last_prices.columns and len(last_prices[stock]) > 0:
-            if last_prices[stock].iloc[-1] > current_data[stock].low_limit:
-                filtered_list.append(stock)
-    return filtered_list
+    prices = history(1, unit='1m', field='close', security_list=stock_list)
+    held = context.portfolio.positions
+    def screen(codes, latest, upper):
+        result = []
+        for stock in codes:
+            if stock in held:
+                result.append(stock)
+            elif stock in latest and len(latest[stock]):
+                price = latest[stock].iloc[-1]
+                quote = current_data[stock]
+                if (price < quote.high_limit if upper else price > quote.low_limit):
+                    result.append(stock)
+        return result
+    survivors = screen(stock_list, prices, True)
+    # With asynchronous last bars the subset can have a different final row.
+    # Preserve the original history(subset) semantics in that exceptional case.
+    if survivors and len(prices.index) > 1 and len(survivors) < len(stock_list):
+        prices = history(1, unit='1m', field='close', security_list=survivors)
+    return screen(survivors, prices, False)
 
 
 def filter_new_stock(context, stock_list):
@@ -576,7 +591,7 @@ def filter_new_stock(context, stock_list):
     for stock in stock_list:
         try:
             start_date = get_security_info(stock).start_date
-            if yesterday - start_date >= timedelta(days=365):
+            if yesterday - start_date >= timedelta(days=g.min_listing_days):
                 filtered_list.append(stock)
         except:
             continue
@@ -591,7 +606,7 @@ def filter_cooldown_stock(context, stock_list):
             stop_date = g.stoploss_cooldown[stock]
             days_diff = (datetime.strptime(today_str, '%Y-%m-%d') - 
                         datetime.strptime(stop_date, '%Y-%m-%d')).days
-            if days_diff <= 5:
+            if days_diff <= g.cooldown_days:
                 continue
         filtered_list.append(stock)
     return filtered_list
@@ -740,27 +755,26 @@ def trade_afternoon(context):
 
 def huanshou(context):
     current_data = get_current_data()
-    shrink, expand = 0.003, 0.1
     for stock in list(context.portfolio.positions.keys()):
         if stock in g.defensive_assets:
             continue
         if current_data[stock].paused == True:
             continue
-        if current_data[stock].last_price >= current_data[stock].high_limit * 0.97:
+        if not np.isfinite(current_data[stock].high_limit) or current_data[stock].last_price >= current_data[stock].high_limit * g.near_limit_ratio:
             continue
         if context.portfolio.positions[stock].closeable_amount == 0:
             continue
         
         rt = huanshoulv(context, stock, False)
         avg = huanshoulv(context, stock, True)
-        if avg == 0: 
+        if not np.isfinite(rt) or not np.isfinite(avg) or avg == 0: 
             continue
         
         r_ratio = rt / avg
         action, icon = '', ''
-        if avg < shrink:
+        if avg < g.shrink_turnover:
             action, icon = '缩量', '❄️'
-        elif rt > (expand * 0.8) and r_ratio > 1.8:
+        elif rt > g.expand_turnover and r_ratio > g.expand_multiple:
             action, icon = '放量', '🔥'
         
         if action:
@@ -772,15 +786,16 @@ def huanshou(context):
 
 def huanshoulv(context, stock, is_avg=False):
     if is_avg:
-        start_date = context.current_dt - timedelta(days=20)
         end_date = context.previous_date
         df_volume = get_price(stock, end_date=end_date, frequency='daily', 
-                             fields=['volume'], count=20)
+                             fields=['volume'], count=g.turnover_days)
+        if df_volume is None or len(df_volume) < g.turnover_days:
+            return float('nan')  # 无完整均值，不触发本次换手退出
         df_cap = get_valuation(stock, end_date=end_date, 
                               fields=['circulating_cap'], count=1)
         circulating_cap = df_cap['circulating_cap'].iloc[0] if not df_cap.empty else 0
-        if circulating_cap == 0:
-            return 0.0
+        if not np.isfinite(circulating_cap) or circulating_cap <= 0:
+            return float('nan')
         df_volume['turnover_ratio'] = df_volume['volume'] / (circulating_cap * 10000)
         return df_volume['turnover_ratio'].mean()
     else:
@@ -788,13 +803,15 @@ def huanshoulv(context, stock, is_avg=False):
         df_vol = get_price(stock, start_date=date_now.date(), end_date=date_now, 
                           frequency='1m', fields=['volume'], skip_paused=False, 
                           fq='pre', panel=True, fill_paused=False)
+        if df_vol is None or df_vol.empty:
+            return float('nan')
         volume = df_vol['volume'].sum()
         date_pre = context.previous_date
         df_circulating_cap = get_valuation(stock, end_date=date_pre, 
                                           fields=['circulating_cap'], count=1)
         circulating_cap = df_circulating_cap['circulating_cap'].iloc[0] if not df_circulating_cap.empty else 0
-        if circulating_cap == 0:
-            return 0.0
+        if not np.isfinite(circulating_cap) or circulating_cap <= 0:
+            return float('nan')
         turnover_ratio = volume / (circulating_cap * 10000)
         return turnover_ratio
 

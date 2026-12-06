@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>1000</width>
-    <height>662</height>
+    <height>696</height>
    </rect>
   </property>
   <property name="windowTitle">
@@ -55,13 +55,18 @@
      <rect>
       <x>20</x>
       <y>54</y>
-      <width>165</width>
+      <width>100</width>
       <height>26</height>
      </rect>
     </property>
     <property name="text">
      <string>T每日指标目录</string>
     </property>
+   </widget>
+   <widget class="QCheckBox" name="checkBox_daily_adj_factor">
+    <property name="geometry"><rect><x>122</x><y>54</y><width>66</width><height>26</height></rect></property>
+    <property name="text"><string>前复权</string></property>
+    <property name="toolTip"><string>可单独勾选，只从配套的“技术因子_前复权”目录补入复权因子；不修改原始行情，不需要强制覆盖。</string></property>
    </widget>
    <widget class="QLineEdit" name="lineEdit_path_t_daily">
     <property name="geometry">
@@ -419,11 +424,47 @@
      <string>选择文件夹</string>
     </property>
    </widget>
+   <widget class="QCheckBox" name="checkBox_import_trade_basics">
+    <property name="geometry">
+     <rect>
+      <x>20</x>
+      <y>394</y>
+      <width>165</width>
+      <height>26</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>T停复牌 / 涨跌停价</string>
+    </property>
+   </widget>
+   <widget class="QLineEdit" name="lineEdit_path_trade_basics">
+    <property name="geometry">
+     <rect>
+      <x>190</x>
+      <y>392</y>
+      <width>680</width>
+      <height>30</height>
+     </rect>
+    </property>
+   </widget>
+   <widget class="QPushButton" name="pushButton_browse_trade_basics">
+    <property name="geometry">
+     <rect>
+      <x>880</x>
+      <y>392</y>
+      <width>100</width>
+      <height>30</height>
+     </rect>
+    </property>
+    <property name="text">
+     <string>选择文件夹</string>
+    </property>
+   </widget>
    <widget class="QLabel" name="label_convert_start">
     <property name="geometry">
      <rect>
       <x>20</x>
-      <y>408</y>
+      <y>442</y>
       <width>85</width>
       <height>25</height>
      </rect>
@@ -436,7 +477,7 @@
     <property name="geometry">
      <rect>
       <x>105</x>
-      <y>405</y>
+      <y>439</y>
       <width>140</width>
       <height>30</height>
      </rect>
@@ -449,7 +490,7 @@
     <property name="geometry">
      <rect>
       <x>265</x>
-      <y>408</y>
+      <y>442</y>
       <width>85</width>
       <height>25</height>
      </rect>
@@ -462,7 +503,7 @@
     <property name="geometry">
      <rect>
       <x>350</x>
-      <y>405</y>
+      <y>439</y>
       <width>140</width>
       <height>30</height>
      </rect>
@@ -475,7 +516,7 @@
     <property name="geometry">
      <rect>
       <x>20</x>
-      <y>448</y>
+      <y>482</y>
       <width>100</width>
       <height>28</height>
      </rect>
@@ -488,7 +529,7 @@
     <property name="geometry">
      <rect>
       <x>125</x>
-      <y>446</y>
+      <y>480</y>
       <width>100</width>
       <height>30</height>
      </rect>
@@ -504,7 +545,7 @@
     <property name="geometry">
      <rect>
       <x>740</x>
-      <y>448</y>
+      <y>482</y>
       <width>120</width>
       <height>28</height>
      </rect>
@@ -514,7 +555,7 @@
     </property>
    </widget>
    <widget class="QCheckBox" name="checkBox_fast_equity_minutes">
-    <property name="geometry"><rect><x>20</x><y>476</y><width>440</width><height>22</height></rect></property>
+    <property name="geometry"><rect><x>20</x><y>510</y><width>440</width><height>22</height></rect></property>
     <property name="text"><string>股票 1 分钟：CPU 并行快速导入</string></property>
     <property name="toolTip"><string>仅限不限制标的数的股票分钟导入；检测到未发布暂存数据时自动切回兼容模式。取消勾选即使用原引擎。</string></property>
    </widget>
@@ -522,7 +563,7 @@
     <property name="geometry">
      <rect>
       <x>20</x>
-      <y>497</y>
+      <y>531</y>
       <width>960</width>
       <height>70</height>
      </rect>
@@ -538,7 +579,7 @@
     <property name="geometry">
      <rect>
       <x>650</x>
-      <y>572</y>
+      <y>606</y>
       <width>170</width>
       <height>36</height>
      </rect>
@@ -551,7 +592,7 @@
     <property name="geometry">
      <rect>
       <x>835</x>
-      <y>572</y>
+      <y>606</y>
       <width>145</width>
       <height>36</height>
      </rect>
@@ -564,7 +605,7 @@
     <property name="geometry">
      <rect>
       <x>530</x>
-      <y>405</y>
+      <y>439</y>
       <width>440</width>
       <height>30</height>
      </rect>
@@ -577,7 +618,7 @@
     <property name="geometry">
      <rect>
       <x>240</x>
-      <y>448</y>
+      <y>482</y>
       <width>490</width>
       <height>28</height>
      </rect>
@@ -590,7 +631,7 @@
     <property name="geometry">
      <rect>
       <x>480</x>
-      <y>572</y>
+      <y>606</y>
       <width>150</width>
       <height>36</height>
      </rect>

@@ -117,6 +117,14 @@ def _read_month(con, source: str, period: str, month: str, start, end,
     if symbols:
         sql += " AND " + ("symbol" if partition else "b.symbol") + " IN (SELECT * FROM UNNEST(?))"
         params.append(symbols)
+    if source == 'T' and period == '1d':
+        has_factors = asset_type in ('equity', None) and con.execute(
+            "select count(*) from information_schema.tables where table_name='t_adj_factors'"
+        ).fetchone()[0]
+        if has_factors:
+            sql = f'SELECT q.*, f.adj_factor FROM ({sql}) q LEFT JOIN t_adj_factors f USING(symbol,trading_day)'
+        else:
+            sql = f'SELECT q.*, NULL::DOUBLE AS adj_factor FROM ({sql}) q'
     if query_only:
         return sql, params
     try:
@@ -144,7 +152,7 @@ def _load_bars_with_connection(con, symbols: list[str] | None, period: str, star
             if not frame.empty:
                 frames.append(frame)
     if not frames:
-        return pd.DataFrame(columns=BAR_COLUMNS)
+        return pd.DataFrame(columns=BAR_COLUMNS + (["adj_factor"] if source == "T" and period == "1d" else []))
     bars = pd.concat(frames, ignore_index=True)
     return bars.drop_duplicates(subset=["symbol", "period", "timestamp", "source"], keep="first")
 
@@ -194,12 +202,13 @@ def iter_bar_chunks(symbols: Iterable[str] | None, period: str, start: str, end:
                     ORDER BY imported_at DESC,import_batch DESC)=1
                 ORDER BY timestamp,symbol"""
             con.execute(sql, params)
+            names = [col[0] for col in con.description]
             while True:
                 rows = con.fetchmany(chunk_size)
                 if not rows:
                     break
                 yield expand_daily_indicators(_restore_verified_units(
-                    pd.DataFrame.from_records(rows, columns=BAR_COLUMNS)))
+                    pd.DataFrame.from_records(rows, columns=names)))
     finally:
         con.close()
 
@@ -216,7 +225,7 @@ def load_daily_panel(symbols: Iterable[str], start: str, end: str, source: str) 
     """Load requested daily bars; T index minutes can provide daily reference bars if needed."""
     source = _validate_source(source)
     requested = sorted({str(symbol).strip().upper() for symbol in symbols if str(symbol).strip()})
-    columns = ["datetime", "vt_symbol", "open", "high", "low", "close", "volume", "amount", "vwap", "volume_unit"] + list(DAILY_INDICATORS)
+    columns = ["datetime", "vt_symbol", "open", "high", "low", "close", "volume", "amount", "vwap", "volume_unit"] + list(DAILY_INDICATORS) + (["adj_factor"] if source == "T" else [])
     if not requested:
         return pd.DataFrame(columns=columns)
 
@@ -224,7 +233,7 @@ def load_daily_panel(symbols: Iterable[str], start: str, end: str, source: str) 
     panel = pd.DataFrame(columns=["datetime", "vt_symbol", "open", "high", "low", "close", "volume", "amount"])
     if not daily.empty:
         panel = daily.rename(columns={"timestamp": "datetime", "symbol": "vt_symbol"})[
-            ["datetime", "vt_symbol", "open", "high", "low", "close", "volume", "amount", "volume_unit"] + list(DAILY_INDICATORS)
+            ["datetime", "vt_symbol", "open", "high", "low", "close", "volume", "amount", "volume_unit"] + list(DAILY_INDICATORS) + (["adj_factor"] if source == "T" else [])
         ]
     if source == "T":
         minute = load_bars(requested, "1m", start, end, source, asset_type="index")
@@ -247,7 +256,7 @@ def load_daily_panel(symbols: Iterable[str], start: str, end: str, source: str) 
     panel["volume"] = panel["volume"].fillna(0.0)
     panel = _filter_close_outliers(panel, max_jump_ratio=120.0)
     panel["vwap"] = (panel["high"] + panel["low"] + panel["close"]) / 3.0
-    for field in DAILY_INDICATORS:
+    for field in [*DAILY_INDICATORS, "adj_factor"]:
         if field not in panel:
             panel[field] = float("nan")
     return panel[columns].sort_values(["vt_symbol", "datetime"], kind="mergesort").reset_index(drop=True)

@@ -1,0 +1,7 @@
+{
+  "repository": "https://github.com/JoinQuant/jqfactor_analyzer",
+  "commit": "69e677dc0dd9bed9fece02a70b9c81ce3d0afc53",
+  "file": "jqfactor_analyzer/preprocess.py",
+  "license": "LICENSE.joinquant",
+  "changes": "Extract three numerical functions; omit warning decorators and data dependencies. SciPy winsorize import deferred to qrange branch; numerical implementation unchanged."
+}

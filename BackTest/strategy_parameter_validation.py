@@ -2,6 +2,10 @@
 import math
 from InnerStrategy.strategies.unified_score_strategy import validate_model
 
+# Analysis strategies whose editor passes a flat registered schema to the runner.
+FLAT_ANALYSIS_KEYS = frozenset({'S000004', 'S000005', 'S000006', 'S000007', 'ES000007', 'ES000008'})
+EDITABLE_ANALYSIS_KEYS = FLAT_ANALYSIS_KEYS | {'S000003'}
+
 def flatten(config,prefix=""):
     for key,value in config.items():
         path=f"{prefix}.{key}" if prefix else key
@@ -9,16 +13,20 @@ def flatten(config,prefix=""):
         else: yield path,value
 
 def validate(c):
+    if 'rebalance_weeks' in c:
+        from InnerStrategy.strategies.ES000008_small_cap_timing import SmallCapTiming
+        SmallCapTiming.parameter_schema.validate(c)
+        return
     if 'trend_lookback_days' in c:
-        from quant.strategy.slope_filtered_breakout import SlopeFilteredBreakoutStrategy
+        from InnerStrategy.strategies.S000006_slope_filtered_breakout import SlopeFilteredBreakoutStrategy
         SlopeFilteredBreakoutStrategy(c)
         return
     if 'state_start' in c:
-        from quant.strategy.armed_breakout import ArmedBreakoutStrategy
+        from InnerStrategy.strategies.S000005_armed_breakout import ArmedBreakoutStrategy
         ArmedBreakoutStrategy(c)
         return
     if 'ma_window' in c:
-        from quant.strategy.ma_breakout import MaBreakoutStrategy
+        from InnerStrategy.strategies.S000004_ma_breakout import MaBreakoutStrategy
         MaBreakoutStrategy(c)
         return
     from quant.research.daily_ridge.coefficient_adjustments import validate_adjustments

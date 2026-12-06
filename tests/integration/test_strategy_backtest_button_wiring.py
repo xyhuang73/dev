@@ -15,7 +15,7 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
             from BackTest import backtest_dialog
             from BackTest.backtest_ui import load_backtest_window
             from BackTest.models import BacktestResult, BacktestJobConfig
-            from BackTest import ma_breakout_dialog
+            from BackTest import strategy_analysis_dialog
             import time
         except (ImportError, OSError) as exc:
             self.skipTest(f"当前解释器无法加载 Qt，GUI 冒烟测试跳过: {exc}")
@@ -29,8 +29,10 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
             return BacktestResult(True, "button smoke ok")
 
         with (
-            patch.object(ma_breakout_dialog, "run_ma_breakout_backtest", side_effect=fake_run),
-            patch.object(backtest_dialog, "read_ui_to_job", return_value=BacktestJobConfig(100000,'2020-01-01','2021-01-01','F000001','S000004','vector')),
+            tempfile.TemporaryDirectory() as store,
+            patch.object(strategy_analysis_dialog, "STORE", Path(store)),
+            patch("BackTest.runner.run_backtest", side_effect=fake_run),
+            patch.object(backtest_dialog, "read_ui_to_job", return_value=BacktestJobConfig(100000,'2020-01-01','2021-01-01','F000001','ES000008','event', market_data_source='localdata_t')),
             patch.object(backtest_dialog, "ensure_backtest_excel_report", return_value=None),
             patch.object(backtest_dialog, "_restore_report_for_current_selection", return_value=False),
             patch.object(backtest_dialog, "_load_stock_list_to_combo_from_latest_report"),
@@ -43,7 +45,7 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
             button.click()
             app.processEvents()
             dialog = window._strategy_analysis_windows[-1]
-            self.assertIsInstance(dialog, ma_breakout_dialog.MaBreakoutDialog)
+            self.assertIsInstance(dialog, strategy_analysis_dialog.StrategyAnalysisDialog)
             dialog.run_button.click()
             deadline = time.monotonic()+5
             while dialog.worker.isRunning() and time.monotonic()<deadline:
@@ -54,7 +56,7 @@ class StrategyBacktestButtonWiringTests(unittest.TestCase):
             dialog.close()
 
         self.assertEqual(len(called), 1)
-        self.assertEqual(called[0].strategy_key, "S000004")
+        self.assertEqual(called[0].strategy_key, "ES000008")
         window.close()
         owner.close()
 

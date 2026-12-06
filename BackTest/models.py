@@ -36,11 +36,16 @@ class BacktestJobConfig:
     execution_period: str | None = None  # 成交撮合周期；不改变策略信号频率
 
     def __post_init__(self):
+        if self.strategy_key == 'ES000008':
+            # Persist in analysis context: older strict/estimated-limit runs are not comparable.
+            self.stock_gap_policy = 'skip-unusable-stock-query-v1'
         if self.execution_period is None:
-            self.execution_period = '1m' if self.strategy_key == 'ES000007' else '1d'
+            self.execution_period = '1m' if self.strategy_key in ('ES000007', 'ES000008') else '1d'
         if self.execution_period not in ('1d', '1m'):
             raise ValueError('撮合周期必须为 1d 或 1m')
-        if self.execution_period == '1m' and self.strategy_key not in ('S000007', 'ES000007'):
+        if self.strategy_key == 'ES000008' and self.execution_period != '1m':
+            raise ValueError('ES000008 盘中调仓与风控要求分钟撮合')
+        if self.execution_period == '1m' and self.strategy_key not in ('S000007', 'ES000007', 'ES000008'):
             raise ValueError('此策略尚未适配分钟撮合')
 
     def describe(self) -> str:
@@ -66,3 +71,7 @@ class BacktestResult:
     excel_path: str | None = None
     signal_frame: SignalFrame | None = None
     target_positions: TargetPosition | None = None
+
+    engine_id: str | None = None
+    total_return: float | None = None
+    diagnostic_report_path: str | None = None  # 可查看的完整账本，不是成功业绩

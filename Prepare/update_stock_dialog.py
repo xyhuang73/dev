@@ -92,6 +92,7 @@ class _LocalDataImportWorker(QObject):
             errors: list[str] = []
             notes = []
             successful_jobs = 0
+            daily_symbols = []
             for job in self.jobs:
                 if self.cancel_event.is_set():
                     raise ImportCancelled()
@@ -109,6 +110,19 @@ class _LocalDataImportWorker(QObject):
                                                 stock_progress=self.stock_progress.emit,
                                                 skip_existing=skip_existing,
                                                 import_master=False, import_calendar=False)
+                        daily_symbols = result.get('symbols', [])
+                    elif kind == "t_adj_factor":
+                        from quant.data.localdata_adj_factors import import_factors, standalone_factor_symbols
+                        if job.get("scope") == "standalone":
+                            daily_symbols = standalone_factor_symbols(path, self.max_symbols)
+                        if not daily_symbols:
+                            raise ValueError('没有成功导入或已覆盖的日线标的可补因子')
+                        result = import_factors(path, daily_symbols, self.start, self.end,
+                                                self.force_overwrite, self.progress.emit)
+                    elif kind == "trade_basics":
+                        from quant.data.trade_basics import import_trade_basics
+                        result = import_trade_basics(path, self.start, self.end, self.max_symbols,
+                                                     self.force_overwrite, self.progress.emit)
                     elif kind == "sw_pack":
                         from quant.data.sw_index_pack import import_package
                         result = import_package(path, full=job.get("scope") == "all", progress=self.progress.emit)
@@ -325,6 +339,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
         ("market_stat", "市场统计分钟", "folder"),
         ("sector", "行业板块分钟", "folder"),
         ("index_members", "指数股票列表", "folder"),
+        ("trade_basics", "T停复牌 / 涨跌停价", "folder"),
         ("sw_pack", "申万行业 / 大盘指数资料包", "folder"),
     ]
     if (import_btn is not None and convert_start is not None and convert_end is not None
@@ -343,6 +358,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             "sector": str(T_SECTOR_MINUTE_ROOT),
             "index_members": str(INDEX_MEMBERS_ROOT),
             "sw_pack": str(PACK_ROOT),
+            "trade_basics": str(PACK_ROOT.parent / "A股交易基础数据"),
         }
         max_symbols_edit.setValidator(QIntValidator(0, 100_000, max_symbols_edit))
 
@@ -367,6 +383,8 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             timer.timeout.connect(poll); timer.start(200)
         preview_button.clicked.connect(start_pack_preview)
 
+        adj_checkbox = sub.findChild(QCheckBox, "checkBox_daily_adj_factor")
+
         def persist_localdata_preferences(*_args) -> None:
             cfg = load_localdata_ui_config()
             cfg.update({
@@ -380,6 +398,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                 "convert_end": convert_end.date().toString("yyyyMMdd"),
                 "max_symbols": (int(max_symbols_edit.text()) if max_symbols_edit.text().isdigit()
                                 else cfg.get("max_symbols", 0)),
+                "daily_adj_factor": adj_checkbox.isChecked(),
                 "force_overwrite": overwrite_checkbox.isChecked(),
                 "pack_full": pack_scope.currentIndex()==1,
                 "fast_equity_minutes": bool(fast_minutes and fast_minutes.isChecked()),
@@ -391,6 +410,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                                      (convert_end, "convert_end", QDate(2023, 12, 31))):
             saved = QDate.fromString(str(cfg.get(key, "")), "yyyyMMdd")
             field.setDate(saved if saved.isValid() else fallback)
+        adj_checkbox.setChecked(bool(cfg.get("daily_adj_factor", False)))
         saved_max = cfg.get("max_symbols", 0)
         max_symbols_edit.setText(str(saved_max if isinstance(saved_max, int) and saved_max >= 0 else 0))
         overwrite_checkbox.setChecked(bool(cfg.get("force_overwrite", False)))
@@ -424,6 +444,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                     persist_localdata_preferences()
 
             browse.clicked.connect(choose_path)
+        adj_checkbox.toggled.connect(persist_localdata_preferences)
         max_symbols_edit.textEdited.connect(persist_localdata_preferences)
         max_symbols_edit.editingFinished.connect(persist_localdata_preferences)
         overwrite_checkbox.toggled.connect(persist_localdata_preferences)
@@ -442,7 +463,9 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             jobs = []
             for key, label, mode in path_rows:
                 checkbox = sub.findChild(QCheckBox, f"checkBox_import_{key}")
-                if checkbox is None or not checkbox.isChecked():
+                selected = checkbox is not None and checkbox.isChecked()
+                with_factor = key == "t_daily" and adj_checkbox.isChecked()
+                if not (selected or with_factor):
                     continue
                 edit = sub.findChild(QLineEdit, f"lineEdit_path_{key}")
                 value = Path(edit.text().strip()) if edit and edit.text().strip() else None
@@ -450,8 +473,17 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                         or (mode == "folder" and not value.is_dir()):
                     append_main_log(main_window, f"{label}路径无效，请重新选择：{value or '(空)'}")
                     return
-                jobs.append({"kind": key, "label": label, "path": str(value),
-                             "scope": "all" if key == "sw_pack" and pack_scope.currentIndex()==1 else "essential"})
+                if selected:
+                    jobs.append({"kind": key, "label": label, "path": str(value),
+                                 "scope": "all" if key == "sw_pack" and pack_scope.currentIndex()==1 else "essential"})
+                if with_factor:
+                    from quant.data.localdata_adj_factors import factor_root
+                    try:
+                        factor_root(value)
+                    except FileNotFoundError as exc:
+                        append_main_log(main_window, str(exc)); return
+                    jobs.append({'kind':'t_adj_factor', 'path':str(value), 'label':'前复权因子',
+                                 'scope':'with_daily' if selected else 'standalone'})
             if not jobs:
                 append_main_log(main_window, "请先勾选至少一项要导入的数据，并检查对应路径。")
                 return
@@ -470,10 +502,13 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             if progress_label is not None:
                 progress_label.setText(f"转换进度：准备导入 {len(jobs)} 类数据")
             labels = "、".join(job["label"] for job in jobs)
+            mode_label = '强制覆盖' if force_overwrite else '跳过已完整覆盖月份'
+            if [job['kind'] for job in jobs] == ['t_adj_factor']:
+                mode_label = ('更新已有因子' if force_overwrite else '只补缺少的因子') + '，不写入日线行情'
             append_main_log(main_window,
                 f"—— 导入到 LocalData ——\n数据项：{labels}\n"
                 f"转换区间：{start_s} ~ {end_s}\n最大标的数：{max_symbols or '不限制'}\n"
-                f"模式：{'强制覆盖' if force_overwrite else '跳过已完整覆盖月份'}")
+                f"模式：{mode_label}")
 
             worker = _LocalDataImportWorker(jobs, start_s, end_s, max_symbols, force_overwrite,
                                             bool(fast_minutes and fast_minutes.isChecked()))

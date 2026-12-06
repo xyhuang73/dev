@@ -139,14 +139,14 @@ def build_registry_dict() -> dict[str, Any]:
     strategies = [spec.legacy_entry() for spec in list_strategy_specs()]
 
     return {
-        "version": 7,
+        "version": 9,
         "factors": factors,
         "strategies": strategies,
     }
 
 
 # 注册表结构升级时递增，旧文件会自动重写
-_MIN_REGISTRY_VERSION = 7
+_MIN_REGISTRY_VERSION = 9
 
 
 def ensure_inner_registry_file() -> Path:
@@ -261,7 +261,10 @@ def resolve_strategy_key(raw: str) -> str:
         return raw if get_strategy_entry(raw) else default_strategy_id()
     reg = load_registry()
     for s in reg.get("strategies", []):
-        if s.get("module") == raw:
+        stem = raw.rsplit('.', 1)[-1]
+        module = s['module']
+        legacy = module.removeprefix(s['id'] + '_')
+        if stem in (module, legacy, legacy + '_strategy'):
             return str(s["id"])
     return default_strategy_id()
 

@@ -1,2 +1,2 @@
 """Legacy strategy discovery adapter."""
-from quant.strategy.ma_breakout import MaBreakoutStrategy
+from InnerStrategy.strategies.S000004_ma_breakout import MaBreakoutStrategy

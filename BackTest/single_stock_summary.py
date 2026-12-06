@@ -16,6 +16,9 @@ def summarize_stock(bundle, symbol, date=None):
     if not trades.empty:
         profit+=float((sells.volume*sells.price).sum()-(buys.volume*buys.price).sum()-trades.fee.sum())
     capital=bundle.get('initial_capital',0)
+    if bundle.get('run_metadata',{}).get('single_stock_symbol')==symbol:
+        # Independent JQ account: use the engine's closing mark, not a second valuation.
+        profit=float(bundle['equity'].equity.iloc[-1])-capital
     rate=profit/capital if capital>0 else None
     text=f'个股总收益（扣已发生费用，含期末浮盈）：{profit:+,.2f} 元'
     if bundle.get('strategy_key')=='S000007':

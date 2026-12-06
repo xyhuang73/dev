@@ -10,7 +10,7 @@ def prepare_cached(strategy,stock,benchmark,log):
     h=hashlib.sha256(json.dumps(cfg,sort_keys=True).encode())
     h.update(pd.util.hash_pandas_object(stock,index=True).values.tobytes());h.update(pd.util.hash_pandas_object(benchmark,index=True).values.tobytes())
     root=Path(__file__).resolve().parents[1]
-    for name in ['InnerStrategy/strategies/objective_strategy.py','InnerStrategy/strategies/daily_accumulation_follow_strategy.py','quant/research/daily_ridge/dataset.py','quant/research/daily_ridge/ensemble.py','quant/research/daily_ridge/training_selection.py']:
+    for name in ['InnerStrategy/strategies/S000003_objective_strategy.py','InnerStrategy/strategies/daily_accumulation_follow_strategy.py','quant/research/daily_ridge/dataset.py','quant/research/daily_ridge/ensemble.py','quant/research/daily_ridge/training_selection.py']:
         h.update((root/name).read_bytes())
     if c.get('trained_model'):h.update(Path(c['trained_model']).read_bytes())
     h.update((root/'quant/research/daily_ridge/coefficient_adjustments.py').read_bytes())

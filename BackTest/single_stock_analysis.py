@@ -100,16 +100,5 @@ def load_parameter_source(path, strategy_key, current):
 
 
 def run_analysis(job, progress=None):
-    if job.strategy_key in ('S000006','S000007','ES000007'):
-        from .slope_filtered_breakout_backtest_runner import run_slope_filtered_breakout_backtest
-        return run_slope_filtered_breakout_backtest(job,progress=progress)
-    if job.strategy_key=='S000005':
-        from .armed_breakout_backtest_runner import run_armed_breakout_backtest
-        return run_armed_breakout_backtest(job,progress=progress)
-    if job.strategy_key=='S000004':
-        from .ma_breakout_backtest_runner import run_ma_breakout_backtest
-        return run_ma_breakout_backtest(job,progress=progress)
-    if job.strategy_key=='S000003':
-        from .daily_accumulation_backtest_runner import run_daily_accumulation_backtest
-        return run_daily_accumulation_backtest(job,progress=progress)
-    raise ValueError('当前策略未注册单股分析适配器')
+    from .runner import run_backtest
+    return run_backtest(job, progress=progress)
