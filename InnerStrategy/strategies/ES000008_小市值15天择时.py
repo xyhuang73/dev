@@ -292,7 +292,9 @@ def get_stock_list(context):
     initial_list = filter_tradable_stock(g._daily_candidates, current_data)
     initial_list = filter_cooldown_stock(context, initial_list)
     
-    q = query(valuation.code).filter(valuation.code.in_(initial_list)) \
+    observe = globals().get('_observe_es8_value')
+    fields = (valuation.code, valuation.market_cap) if observe else (valuation.code,)
+    q = query(*fields).filter(valuation.code.in_(initial_list)) \
         .order_by(valuation.market_cap.asc())
     df = get_fundamentals(q)
     initial_list = df['code'].tolist()[:g.init_stock_count]
@@ -486,10 +488,21 @@ def get_history_highlimit(context, stock_list, days=2*250, p=0.15):
         stock_list, end_date=context.previous_date, frequency="daily",
         fields=["close", "high_limit"], count=days, panel=False, fq=None,
     )
-    df = df[df["close"] == df["high_limit"]]
-    grouped_result = df.groupby('code').size().reset_index(name='count')
+    hits = df[df["close"] == df["high_limit"]]
+    grouped_result = hits.groupby('code').size().reset_index(name='count')
     grouped_result = grouped_result.sort_values(by=["count"], ascending=False)
-    result_list = grouped_result["code"].tolist()[:int(len(grouped_result)*p)]
+    total = len(grouped_result)
+    limit = int(total*p)
+    result_list = grouped_result['code'].tolist()[:limit]
+    observe = globals().get('_observe_es8_value')
+    if observe:
+        with_bars = set(df.dropna(subset=['close', 'high_limit'])['code'])
+        for rank, row in enumerate(grouped_result.itertuples(index=False), 1):
+            observe('limit_history', row.code, count=int(row.count), rank=rank, total=total, limit=limit)
+        for code in with_bars.difference(grouped_result['code']):
+            observe('limit_history', code, count=0, total=total, limit=limit)
+        for code in set(stock_list).difference(with_bars):
+            observe('limit_history', code, total=total, limit=limit)
     log.info(f"涨停基因筛选（前{p*100:.0f}%）：{len(result_list)}只股票")
     return result_list
 
@@ -520,10 +533,13 @@ def get_start_point(context, stock_list, days=2*250):
                         stock_start_point[code] = low
                     break
     
+    observe = globals().get('_observe_es8_value')
     for code, start_point in stock_start_point.items():
         last_price = current_data[code].last_price
         bias = last_price / start_point
         stock_price_bias[code] = bias
+        if observe:
+            observe('startpoint', code, start=float(start_point), bias=float(bias))
     
     sorted_list = sorted(stock_price_bias.items(), key=lambda x: x[1], reverse=False)
     return [i[0] for i in sorted_list]
@@ -547,6 +563,9 @@ def filter_tradable_stock(stock_list, current_data):
     filtered = []
     for stock in stock_list:
         quote = current_data[stock]
+        observe = globals().get('_observe_es8_value')
+        if observe:
+            observe('tradable', stock, price=float(quote.last_price))
         if (quote.last_price > 0 and not quote.is_st and 'ST' not in quote.name
                 and '*' not in quote.name and '退' not in quote.name and not quote.paused):
             filtered.append(stock)
@@ -566,16 +585,29 @@ def filter_limit_stocks(context, stock_list, current_data):
         return stock_list
     prices = history(1, unit='1m', field='close', security_list=stock_list)
     held = context.portfolio.positions
+    observe = globals().get('_observe_es8_value')
+
     def screen(codes, latest, upper):
         result = []
         for stock in codes:
+            side = 'upper' if upper else 'lower'
             if stock in held:
                 result.append(stock)
+                if observe:
+                    observe('price_limits', stock, held=True)
             elif stock in latest and len(latest[stock]):
                 price = latest[stock].iloc[-1]
                 quote = current_data[stock]
-                if (price < quote.high_limit if upper else price > quote.low_limit):
+                limit = quote.high_limit if upper else quote.low_limit
+                passed = price < limit if upper else price > limit
+                if passed:
                     result.append(stock)
+                if observe:
+                    observe('price_limits', stock, **{side: [
+                        float(price) if np.isfinite(price) else None,
+                        float(limit) if np.isfinite(limit) else None, bool(passed)]})
+            elif observe:
+                observe('price_limits', stock, **{side: [None, None, False]})
         return result
     survivors = screen(stock_list, prices, True)
     # With asynchronous last bars the subset can have a different final row.
@@ -600,14 +632,19 @@ def filter_new_stock(context, stock_list):
 
 def filter_cooldown_stock(context, stock_list):
     today_str = context.current_dt.strftime('%Y-%m-%d')
+    observe = globals().get('_observe_es8_value')
     filtered_list = []
     for stock in stock_list:
         if stock in g.stoploss_cooldown:
             stop_date = g.stoploss_cooldown[stock]
             days_diff = (datetime.strptime(today_str, '%Y-%m-%d') - 
                         datetime.strptime(stop_date, '%Y-%m-%d')).days
+            if observe:
+                observe('cooldown', stock, days=days_diff)
             if days_diff <= g.cooldown_days:
                 continue
+        elif observe:
+            observe('cooldown', stock, no_stop=True)
         filtered_list.append(stock)
     return filtered_list
 

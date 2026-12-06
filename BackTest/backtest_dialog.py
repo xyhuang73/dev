@@ -824,6 +824,10 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
         f"夏普 {sharpe}  |  胜率 {_format_percent(summary.win_rate)}  |  "
         f"交易成功率(回合/交易日) {_format_percent(summary.trade_success_rate)}"
     )
+    metrics += (
+        f"\n剔除最大盈利股后 {_format_percent(summary.return_excluding_top_stock)}  |  "
+        f"剔除 Top 2 盈利回合后 {_format_percent(summary.return_excluding_top_two_rounds)}"
+    )
     source_label = _market_source_label(_bound_market_data_source(sub))
     config = getattr(sub, '_jq_chart_config', {})
     badge = '【仅供诊断·非有效业绩】' if config.get('report_status') == 'diagnostic' else ''

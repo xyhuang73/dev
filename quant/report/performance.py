@@ -1,6 +1,7 @@
 """从现有 Excel 报告提取统一收益摘要和净值序列。"""
 from __future__ import annotations
 
+from collections import defaultdict
 from dataclasses import dataclass, field
 import json
 import math
@@ -22,6 +23,10 @@ class PerformanceSummary:
     trade_days: int = 0
     benchmark_name: str = ""
     equity: pd.DataFrame = field(default_factory=lambda: pd.DataFrame(columns=["datetime", "unit_nav", "drawdown"]))
+
+
+    return_excluding_top_stock: float | None = None
+    return_excluding_top_two_rounds: float | None = None
 
 
 def _finite_float(value: Any) -> float | None:
@@ -69,6 +74,64 @@ def _read_report_parts(path: Path) -> tuple[dict[str, Any], dict[str, Any], pd.D
                 if not row.empty:
                     wide_metrics.update(row.iloc[0].to_dict())
     return key_values, wide_metrics, equity
+
+
+def _returns_excluding_winners(path: Path, metrics: dict, equity: pd.DataFrame) -> tuple[float | None, float | None]:
+    """Subtract net contributions from the bound ledger without replaying trades."""
+    unavailable = (None, None)
+    original = _finite_float(metrics.get('simple_return_vs_initial_capital'))
+    if original is None or equity.empty or path.name not in ('report.xlsx', 'metrics.json'):
+        return unavailable
+    final_day = equity.iloc[-1]['datetime'].normalize()
+    try:
+        config = json.loads(path.with_name('config.json').read_text(encoding='utf-8'))
+        capital = _finite_float(config.get('initial_capital'))
+        if capital is None or capital <= 0:
+            return unavailable
+        trades = pd.read_csv(path.with_name('trades.csv'))
+        positions = pd.read_csv(path.with_name('positions.csv'))
+        time_column = 'fill_datetime' if 'fill_datetime' in trades else 'datetime'
+        fill_times = pd.to_datetime(trades[time_column])
+        if fill_times.isna().any() or (fill_times.dt.normalize() > final_day).any():
+            return unavailable
+        trades = trades.assign(_fill_time=fill_times).sort_values('_fill_time', kind='stable')
+        held, open_cash, stock_profit = defaultdict(float), defaultdict(float), defaultdict(float)
+        closed_profits = []
+        columns = ['vt_symbol', 'side', 'volume', 'price', 'fee']
+        for symbol, side, volume, price, fee in trades[columns].itertuples(index=False, name=None):
+            qty, price, fee = map(_finite_float, (volume, price, fee))
+            if pd.isna(symbol) or qty is None or qty <= 0 or price is None or price <= 0 or fee is None or fee < 0:
+                return unavailable
+            if side == 'BUY':
+                held[symbol] += qty
+                amount = -qty * price - fee
+            elif side == 'SELL' and qty <= held[symbol]:
+                held[symbol] -= qty
+                amount = qty * price - fee
+            else:
+                return unavailable
+            stock_profit[symbol] += amount
+            open_cash[symbol] += amount
+            if held[symbol] == 0:
+                closed_profits.append(open_cash.pop(symbol))
+
+        final_positions = positions.loc[pd.to_datetime(positions['datetime']).dt.normalize() == final_day]
+        if final_positions['vt_symbol'].duplicated().any():
+            return unavailable
+        for symbol, qty, value in final_positions[['vt_symbol', 'volume', 'value']].itertuples(index=False, name=None):
+            qty, value = map(_finite_float, (qty, value))
+            if pd.isna(symbol) or qty is None or qty <= 0 or qty != held.pop(symbol, 0) or value is None or value < 0:
+                return unavailable
+            stock_profit[symbol] += value
+        # Incomplete snapshots or other unattributed cash flows would skew both figures.
+        if any(held.values()) or not math.isclose(sum(stock_profit.values()), original * capital, rel_tol=0, abs_tol=0.01):
+            return unavailable
+    except (OSError, ValueError, KeyError, TypeError):
+        return unavailable
+
+    best_stock = max(0.0, max(stock_profit.values(), default=0.0))
+    best_rounds = sorted((p for p in closed_profits if p > 0), reverse=True)[:2]
+    return original - best_stock / capital, original - sum(best_rounds) / capital
 
 
 def load_performance_summary(report_path: str | Path | None) -> PerformanceSummary | None:
@@ -119,7 +182,10 @@ def load_performance_summary(report_path: str | Path | None) -> PerformanceSumma
     if trade_success_rate is None and trade_days > 0:
         trade_success_rate = total_round_trips / float(trade_days)
 
+    without_stock, without_rounds = _returns_excluding_winners(path, key_values, equity)
     return PerformanceSummary(
+        return_excluding_top_stock=without_stock,
+        return_excluding_top_two_rounds=without_rounds,
         total_return=total_return,
         annualized_return=annualized_return,
         max_drawdown=_finite_float(key_values.get("max_drawdown")),

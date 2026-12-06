@@ -50,6 +50,16 @@ class SingleStockWidget(QWidget):
         self.views=QTabWidget(); QVBoxLayout(self).addWidget(self.views)
         self.ledger=RunStockLedger(getattr(getattr(owner,'job',None),'strategy_key',''))
         self.views.addTab(self.ledger,'原回测成交（无需重跑）')
+        strategy_key = getattr(getattr(owner,'job',None),'strategy_key',None)
+        from .stock_observations import SUPPORTED
+        self.observation = None
+        self.result_stale = False
+        if strategy_key in SUPPORTED:
+            from .observation_pane import ObservationPane
+            self.observation = ObservationPane(self)
+            self.views.addTab(self.observation, '独立验证（多股逐日观测）')
+            self.views.setCurrentWidget(self.observation)
+            return
         independent=QWidget(); self.views.addTab(independent,'独立单股验证')
         self.views.setCurrentWidget(independent)
         layout=QVBoxLayout(independent);bar=QHBoxLayout();layout.addLayout(bar)
@@ -67,11 +77,7 @@ class SingleStockWidget(QWidget):
         for label,callback in [('载入参数/模型文件',self.import_parameters),('载入本次最佳参数',self.use_best)]:
             button=QPushButton(label);button.clicked.connect(callback);sourcebar.addWidget(button)
         from .jq_run_service import SUPPORTED
-        strategy_key = getattr(getattr(owner,'job',None),'strategy_key',None)
-        supported = strategy_key in SUPPORTED and strategy_key != 'ES000008'
-        if strategy_key == 'ES000008':  # Cross-sectional selection has no independent single-stock equivalent.
-            self.views.setCurrentWidget(self.ledger)
-            self.views.setTabEnabled(self.views.indexOf(independent), False)
+        supported = strategy_key in SUPPORTED
         self.verify_button.setEnabled(supported); self.auto_run.setEnabled(supported)
         self.info.setText('BulletTrade 只回测选中股票，资金独立；不等同原组合成交。' if supported else '尚未适配聚宽单股账户回测；可查看历史组合成交。')
         self.result_stale=False
@@ -115,7 +121,8 @@ class SingleStockWidget(QWidget):
         self.splitter.handle(1).setToolTip('上下拖动，调整表格和图表高度')
     def bind_report(self, path, preferred=''):
         self.ledger.bind(path, preferred)
-        self.views.setCurrentWidget(self.ledger)
+        if self.observation is None or preferred:
+            self.views.setCurrentWidget(self.ledger)
 
     def show_independent(self):
         self.owner.tabs.setCurrentWidget(self)
@@ -147,6 +154,10 @@ class SingleStockWidget(QWidget):
         self.owner.save_tag()
 
     def mark_stale(self):
+        if self.observation is not None:
+            if self.observation.data:
+                self.observation.set_report_status('参数已修改，当前图表仍为上次回测结果。')
+            return
         if self.bundle is not None:
             self.result_stale=True
             self.info.setText('参数已修改：验证结果已过期，请重新验证。')
@@ -193,9 +204,14 @@ class SingleStockWidget(QWidget):
             self.info.setText(f'{job.market_data_source} | {job.start_date}～{job.end_date} | 正在'+('读取股票池' if pool else '回测选中股票及必要的基准行情'))
         except Exception as exc:QMessageBox.warning(self,'单股验证',str(exc))
     def refresh(self):self.launch(True)
-    def verify(self):self.launch(False)
+    def verify(self):
+        if self.observation is not None: self.observation.launch()
+        else: self.launch(False)
     def stop(self):
-        if self.worker and self.worker.isRunning():self.worker.requestInterruption();self.info.setText('正在停止，请等待当前数据读取完成')
+        if self.worker and self.worker.isRunning():
+            self.worker.requestInterruption()
+            label = self.observation.status if self.observation is not None else self.info
+            label.setText('正在停止，请等待当前数据读取完成')
     def finished(self,result):
         if 'error' in result:self.info.setText(result['error']);return
         if 'codes' in result:

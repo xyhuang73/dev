@@ -23,3 +23,8 @@ build/
 
 # Local trading ledger (private account state)
 /Config/model_trading/
+
+# Local strategy analysis checkbox preferences
+/Config/strategy_analysis/**/.search_selections_*.json
+/Config/strategy_analysis/**/.search_selections_*.tmp
+/Config/strategy_analysis/**/.hidden_parameter_runs_*.json

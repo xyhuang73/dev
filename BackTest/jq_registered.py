@@ -31,6 +31,9 @@ def prepare(job, log, cancelled):
                    strategy_key=job.strategy_key, parameters=params, dataset_id=job.dataset_id,
                    universe_id='all-stocks-as-of-previous-date', universe=[], data_stamp=data_stamp(),
                    snapshot_validation=True, stock_gap_policy=job.stock_gap_policy, industry_reconstruction=params['reconstruct_industry'], corporate_actions=False)
+        if getattr(job, 'es8_decision_trace', False):
+            cfg['es8_decision_trace'] = True
+            cfg['es8_observed_symbols'] = list(getattr(job, 'observed_symbols', ()))
         log('ES8 使用昨日全市场股票池，不按主窗口股票数量截断。')
         if params['reconstruct_industry']:
             log('已允许后期行业资料回溯，仅可作近似研究，非当时可见。')

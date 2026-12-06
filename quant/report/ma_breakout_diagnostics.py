@@ -18,6 +18,8 @@ def diagnose_symbol(bundle,symbol,config):
         add(r.datetime,'买入均线周期',config['ma_window'],'交易日数','信息','ma_window')
         add(r.datetime,'均线数据就绪',ready,True,'满足' if ready else '无法计算','ma_window')
         add(r.datetime,'当日收盘 / 买入均线',f'{r.close:.4f} / {r.ma:.4f}','上穿买入','信息','ma_window')
+        for label,price,line,passed in [('前日收盘 ≤ 前日买入均线（元）',r.previous_close,r.previous_ma,r.previous_close<=r.previous_ma),('当日收盘 > 当日买入均线（元）',r.close,r.ma,r.close>r.ma)]:
+            add(r.datetime,label,price,line,('满足' if passed else '不满足') if pd.notna(price) and pd.notna(line) else '无法计算','ma_window')
         add(r.datetime,'买入：收盘上穿均线',bool(r.buy),'昨日收盘≤均线，今日收盘>均线',('满足' if r.buy else '不满足') if ready else '无法计算','ma_window')
         sell_ready=pd.notna(r.sell_ma) and pd.notna(r.previous_sell_ma) and pd.notna(r.previous_close) and pd.notna(r.close)
         add(r.datetime,'卖出均线周期',config.get('sell_ma_window',config['ma_window']),'交易日数','信息','sell_ma_window')
