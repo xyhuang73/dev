@@ -1,4 +1,5 @@
 """Search stocks before running, inspect the resulting portfolio by day."""
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 import json
 from pathlib import Path
 from PySide6.QtCore import Qt, QDate, QThread, Signal, QTimer, QSaveFile, QIODevice
@@ -124,7 +125,7 @@ class ObservationPane(QWidget):
                 for d in data['days']:
                     if not {'details','ohlc'} <= entries[d].keys(): raise ValueError('旧版报告缺少逐日明细')
             legacy = data.get('detail_version', 1) < DETAIL_VERSION
-            if legacy and job.strategy_key == 'ES000008':
+            if legacy and job.strategy_key in SMALL_CAP_EVENT_KEYS:
                 report = DecisionReport(data['report'])
                 for symbol, entries in data['stocks'].items():
                     for d, entry in entries.items():

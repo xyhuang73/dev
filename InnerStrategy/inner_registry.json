@@ -1079,6 +1079,13 @@
       "module": "ES000008_small_cap_timing",
       "class": "SmallCapTiming",
       "version": "1.0.0"
+    },
+    {
+      "id": "ES000009",
+      "label": "ES000009 | 事件·小市值择时（模块化） | ModularSmallCapTiming",
+      "module": "ES000009_modular_small_cap",
+      "class": "ModularSmallCapTiming",
+      "version": "1.0.0"
     }
   ]
 }

@@ -1,4 +1,5 @@
 """Read-only stock/day observations from one registered strategy run."""
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 from collections import defaultdict
 from dataclasses import replace
 from pathlib import Path
@@ -12,7 +13,7 @@ from quant.strategy.registry import get_strategy_spec
 
 DETAIL_VERSION = 3
 
-SUPPORTED = {'S000003', 'S000004', 'S000005', 'S000006', 'S000007', 'ES000007', 'ES000008'}
+SUPPORTED = {'S000003', 'S000004', 'S000005', 'S000006', 'S000007', 'ES000007'} | SMALL_CAP_EVENT_KEYS
 
 
 def stock_catalog():
@@ -133,7 +134,7 @@ def observe(job, progress, cancelled):
     from .engines.event_engine import EventDrivenBacktestEngine
     from .engines.vector_engine import VectorBacktestEngine
     job.cancel_check = cancelled
-    es8 = job.strategy_key == 'ES000008'
+    es8 = job.strategy_key in SMALL_CAP_EVENT_KEYS
     if es8:
         job.es8_decision_trace = job.compact_report = True
         job.replay_progress = lambda pct, msg: progress(f'{pct}% ｜ {msg}')

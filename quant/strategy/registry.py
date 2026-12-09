@@ -144,6 +144,12 @@ def _registry() -> dict[str, StrategySpec]:
         display_name='事件·小市值15天择时（隔周调仓）', module='ES000008_small_cap_timing',
         class_name='SmallCapTiming', vector_runner='', event_runner='BackTest.jq_registered.run_registered',
         parameter_schema=SmallCapTiming.parameter_schema, supported_modes=('event',)),)
+    from InnerStrategy.strategies.ES000009_modular_small_cap import ModularSmallCapTiming
+    specs += (StrategySpec(strategy_id=ModularSmallCapTiming.strategy_id,
+        strategy_version=ModularSmallCapTiming.strategy_version,
+        display_name='事件·小市值择时（模块化）', module='ES000009_modular_small_cap',
+        class_name='ModularSmallCapTiming', vector_runner='', event_runner='BackTest.jq_registered.run_registered',
+        parameter_schema=ModularSmallCapTiming.parameter_schema, supported_modes=('event',)),)
     return {spec.strategy_id: spec for spec in specs}
 
 

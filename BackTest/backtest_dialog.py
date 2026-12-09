@@ -4,6 +4,7 @@ BackTest 子窗口：配置与 UI 同步、因子/策略下拉、向量/事件�
 """
 from __future__ import annotations
 
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 import json
 import sys
 import traceback
@@ -11,11 +12,12 @@ from pathlib import Path
 from typing import Union
 
 import pandas as pd
-from PySide6.QtCore import QObject, QThread, QDate, QTimer, Slot, Qt
+from PySide6.QtCore import QObject, QThread, QThreadPool, QDate, QTimer, Signal, Slot, Qt
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
     QDateEdit,
+    QLabel,
     QLineEdit,
     QMainWindow,
     QMessageBox,
@@ -1043,7 +1045,7 @@ def _render_k_plot(sub: QWidget, result_widget: ResultWidget | None) -> None:
         if (not mb.empty) or (not ms.empty):
             ax.legend(loc="best")
     ax.legend(loc="best", fontsize=9, ncol=3)
-    if config.get('strategy_key') == 'ES000008':
+    if config.get('strategy_key') in SMALL_CAP_EVENT_KEYS:
         # Cross-sectional allocations and partial exits are not an independent full-position strategy.
         counts = marks['action'].value_counts()
         badge = '【诊断记录】' if config.get('report_status') == 'diagnostic' else ''
@@ -1262,6 +1264,86 @@ def persist_ui_to_config(sub: QWidget) -> None:
         patch_factor_evaluation_json(updates)
 
 
+class _StockCountSignals(QObject):
+    finished = Signal(object, object, str)
+
+
+class _IntervalStockCount(QObject):
+    """Preview the LocalData-T daily-bar pool, not strategy-specific eligibility."""
+
+    _DESCRIPTION = (
+        "统计所选起止日期（含首尾）内至少有一条 LocalData-T 日线的股票，按代码去重；"
+        "不受 T前N、策略筛选或报告成交股票数影响。"
+    )
+
+    def __init__(self, label: QLabel, start: QDateEdit, end: QDateEdit) -> None:
+        super().__init__(label)
+        self._label = label
+        self._dates = (start, end)
+        self._signals = _StockCountSignals()
+        self._signals.finished.connect(self._finished, Qt.ConnectionType.QueuedConnection)
+        self._busy = False
+        self._timer = QTimer(self)
+        self._timer.setSingleShot(True)
+        self._timer.setInterval(200)
+        self._timer.timeout.connect(self._query)
+        start.dateChanged.connect(self.refresh)
+        end.dateChanged.connect(self.refresh)
+
+    def _date_range(self) -> tuple[str, str]:
+        start, end = self._dates
+        return start.date().toString("yyyyMMdd"), end.date().toString("yyyyMMdd")
+
+    @Slot()
+    def refresh(self) -> None:
+        start, end = self._date_range()
+        self._label.setToolTip(self._DESCRIPTION)
+        if start > end:
+            self._timer.stop()
+            self._label.setText("日期区间无效")
+            self._label.setToolTip("起始日期不能晚于结束日期。")
+            return
+        self._label.setText("股票池：统计中…")
+        self._timer.start()
+
+    @Slot()
+    def _query(self) -> None:
+        if self._busy:
+            return
+        dates = self._date_range()
+        start, end = dates
+        if start > end:
+            return
+        self._busy = True
+        signals = self._signals  # Worker holds only the signal carrier, not the window.
+
+        def count_stocks() -> None:
+            try:
+                from quant.data.localdata_market import list_daily_symbols
+
+                count = len(list_daily_symbols("T", start, end, asset_type="equity"))
+            except Exception as exc:
+                signals.finished.emit(dates, None, str(exc))
+            else:
+                signals.finished.emit(dates, count, "")
+
+        QThreadPool.globalInstance().start(count_stocks)
+
+    @Slot(object, object, str)
+    def _finished(self, dates: tuple[str, str], count: int | None, error: str) -> None:
+        self._busy = False
+        if dates != self._date_range():
+            if not self._timer.isActive():
+                self._query()
+            return
+        if count is None:
+            self._label.setText("股票池：不可用")
+            self._label.setToolTip(f"{self._DESCRIPTION}\n查询失败：{error}")
+        else:
+            self._label.setText(f"股票池：{count:,} 只")
+            self._label.setToolTip(self._DESCRIPTION)
+
+
 def refresh_backtest_panel(sub: QWidget) -> None:
     """每次显示子窗体时刷新下拉与配置显示（便于 InnerStrategy 增删文件后生效）。"""
     # 根据当前 factors/*.py、strategies/*.py 重写编号注册表
@@ -1289,6 +1371,9 @@ def refresh_backtest_panel(sub: QWidget) -> None:
     finally:
         for w in guarded:
             w.blockSignals(False)
+    stock_count = getattr(sub, "_interval_stock_count", None)
+    if stock_count is not None:
+        stock_count.refresh()
 
 
 def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
@@ -1310,6 +1395,10 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
 
     ds = root.findChild(QDateEdit, "dateEdit_start_date")
     de = root.findChild(QDateEdit, "dateEdit_end_date")
+    label_count = root.findChild(QLabel, "label_interval_stock_count")
+    if label_count is not None and ds is not None and de is not None:
+        sub._interval_stock_count = _IntervalStockCount(label_count, ds, de)
+        sub._interval_stock_count.refresh()
     le_cash = root.findChild(QLineEdit, "lineEdit_crash")
     cf = root.findChild(QComboBox, "comboBox_factor")
     cs = root.findChild(QComboBox, "comboBox_strategy")

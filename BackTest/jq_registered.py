@@ -1,4 +1,5 @@
 """Registered close-signal strategies -> frozen JQ script -> actual BulletTrade ledger."""
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 import json
 import math
 import re
@@ -19,9 +20,9 @@ def prepare(job, log, cancelled):
     if spec is None:
         raise ValueError(f'未注册的内部策略：{job.strategy_key}')
     strategy_class = spec.load_strategy_class()
-    if job.strategy_key == 'ES000008':
+    if job.strategy_key in SMALL_CAP_EVENT_KEYS:
         if getattr(job, 'single_stock_symbol', None) or job.execution_period != '1m' or job.backtest_mode != 'event':
-            raise ValueError('ES000008 仅支持全市场截面组合、分钟事件回测')
+            raise ValueError(f'{job.strategy_key} 仅支持全市场截面组合、分钟事件回测')
         start, end = pd.Timestamp(job.start_date), pd.Timestamp(job.end_date)
         if start > end or not math.isfinite(job.initial_capital) or job.initial_capital <= 0:
             raise ValueError('检查回测日期和初始资金')
@@ -34,7 +35,7 @@ def prepare(job, log, cancelled):
         if getattr(job, 'es8_decision_trace', False):
             cfg['es8_decision_trace'] = True
             cfg['es8_observed_symbols'] = list(getattr(job, 'observed_symbols', ()))
-        log('ES8 使用昨日全市场股票池，不按主窗口股票数量截断。')
+        log(f'{job.strategy_key} 使用昨日全市场股票池，不按主窗口股票数量截断。')
         if params['reconstruct_industry']:
             log('已允许后期行业资料回溯，仅可作近似研究，非当时可见。')
         return new_run(cfg, strategy_class.frozen_script(params)), None
@@ -119,7 +120,7 @@ def report(job, folder, features, *, diagnostic=False):
         cfg['report_status'] = 'diagnostic'
         cfg['diagnostic_reason'] = json.loads((folder/'result.json').read_text(encoding='utf8'))['reason']
         metrics.update(report_status='diagnostic', diagnostic_reason=cfg['diagnostic_reason'])
-    if job.strategy_key == 'ES000008' and 'benchmark_returns_pct' in daily:
+    if job.strategy_key in SMALL_CAP_EVENT_KEYS and 'benchmark_returns_pct' in daily:
         equity['benchmark_nav'] = 1 + daily.benchmark_returns_pct / 100
         # set_benchmark in the ES8 script is independent of the editable timing MA index.
         equity['benchmark_name'] = '399101.SZ（策略基准）'
@@ -235,7 +236,7 @@ def run_registered(job, progress=None):
         if cancelled(): raise InterruptedError
         if code:
             status = json.loads((folder/'result.json').read_text(encoding='utf8'))
-            if (job.strategy_key == 'ES000008' and
+            if (job.strategy_key in SMALL_CAP_EVENT_KEYS and
                     status.get('status') == 'diagnostic' and (folder/'diagnostic/summary.json').is_file()):
                 return report(job, folder, features, diagnostic=True)
             if status.get('reason'):

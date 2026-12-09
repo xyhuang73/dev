@@ -1,4 +1,5 @@
 """Shared immutable input and process specification for both Qt and headless runs."""
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 import hashlib
 import json
 from importlib.metadata import version
@@ -9,7 +10,7 @@ from uuid import uuid4
 ROOT = Path(__file__).resolve().parents[1]
 RUNS = ROOT / 'reports' / 'jq_local'
 ENGINE_ID = 'bullettrade-local-v1/' + version('bullet-trade')
-SUPPORTED = {'S000004', 'S000005', 'S000006', 'ES000007', 'ES000008'}
+SUPPORTED = {'S000004', 'S000005', 'S000006', 'ES000007'} | SMALL_CAP_EVENT_KEYS
 
 
 def data_stamp():

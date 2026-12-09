@@ -27,6 +27,10 @@ class SearchCheckpoint:
         if job.strategy_key == 'ES000008':
             code_files = ('BackTest/parameter_search.py','InnerStrategy/strategies/ES000008_小市值15天择时.py','InnerStrategy/strategies/ES000008_small_cap_timing.py',
                           'quant/gateway/jq_snapshot_metadata.py','quant/gateway/jq_daily_valuation.py')
+        if job.strategy_key == 'ES000009':
+            code_files = ('BackTest/parameter_search.py','InnerStrategy/strategies/ES000009_modular_small_cap.py',
+                          'quant/strategy/small_cap_event.py', 'quant/gateway/jq_snapshot_metadata.py',
+                          'quant/gateway/jq_daily_valuation.py')
         code_files += ('BackTest/jq_registered.py','BackTest/jq_signal_strategy.py','scripts/jq_offline_run.py','quant/gateway/jq_local_provider.py')
         spec['code']={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in code_files}
         key=hashlib.sha256(json.dumps(spec,sort_keys=True,ensure_ascii=False).encode()).hexdigest()

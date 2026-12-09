@@ -88,7 +88,8 @@ def _types_for_month(con, source: str, period: str, month: str,
 
 
 def _read_month(con, source: str, period: str, month: str, start, end,
-                symbols: list[str] | None, asset_type: str | None, *, query_only=False) -> pd.DataFrame:
+                symbols: list[str] | None, asset_type: str | None, *, query_only=False,
+                symbols_only=False):
     partition = None
     if asset_type:
         try:
@@ -102,10 +103,12 @@ def _read_month(con, source: str, period: str, month: str, start, end,
     if partition:
         if not Path(partition).is_file():
             raise FileNotFoundError(f"LocalData 分片清单指向的文件不存在：{partition}")
-        sql = f"SELECT {','.join(BAR_COLUMNS)} FROM read_parquet(?) WHERE source=? AND period=? AND trading_day BETWEEN ? AND ?"
+        columns = "DISTINCT symbol" if symbols_only else ",".join(BAR_COLUMNS)
+        sql = f"SELECT {columns} FROM read_parquet(?) WHERE source=? AND period=? AND trading_day BETWEEN ? AND ?"
         params: list[object] = [partition, source, period, start, end]
     else:
-        sql = f"SELECT {','.join('b.' + c for c in BAR_COLUMNS)} FROM bars b"
+        columns = "DISTINCT b.symbol" if symbols_only else ",".join("b." + c for c in BAR_COLUMNS)
+        sql = f"SELECT {columns} FROM bars b"
         if asset_type:
             sql += " LEFT JOIN instruments i ON i.symbol=b.symbol"
         sql += " WHERE b.source=? AND b.period=? AND b.trading_day BETWEEN ? AND ?"
@@ -117,7 +120,7 @@ def _read_month(con, source: str, period: str, month: str, start, end,
     if symbols:
         sql += " AND " + ("symbol" if partition else "b.symbol") + " IN (SELECT * FROM UNNEST(?))"
         params.append(symbols)
-    if source == 'T' and period == '1d':
+    if not symbols_only and source == 'T' and period == '1d':
         has_factors = asset_type in ('equity', None) and con.execute(
             "select count(*) from information_schema.tables where table_name='t_adj_factors'"
         ).fetchone()[0]
@@ -215,9 +218,18 @@ def iter_bar_chunks(symbols: Iterable[str] | None, period: str, start: str, end:
 
 def list_daily_symbols(source: str, start: str, end: str, asset_type: str | None = None) -> list[str]:
     """List symbols with daily data; the equity filter is applied before any top-N cap."""
-    symbols = set()
-    for chunk in iter_bar_chunks(None, "1d", start, end, source, asset_type):
-        symbols.update(chunk["symbol"].astype(str))
+    source = _validate_source(source)
+    months = _month_keys(start, end)
+    lo, hi = pd.Timestamp(start).date(), pd.Timestamp(end).date()
+    symbols: set[str] = set()
+    with _connect() as con:
+        for month in months:
+            first = pd.Timestamp(year=int(month[:4]), month=int(month[4:]), day=1)
+            begin, finish = max(lo, first.date()), min(hi, (first + pd.offsets.MonthEnd()).date())
+            for kind in _types_for_month(con, source, "1d", month, None, asset_type):
+                sql, params = _read_month(con, source, "1d", month, begin, finish, None, kind,
+                                          query_only=True, symbols_only=True)
+                symbols.update(symbol for (symbol,) in con.execute(sql, params).fetchall())
     return sorted(symbols)
 
 

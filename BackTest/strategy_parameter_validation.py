@@ -1,9 +1,10 @@
 """Pure validation shared by analysis config adapters and the parameter editor."""
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 import math
 from InnerStrategy.strategies.unified_score_strategy import validate_model
 
 # Analysis strategies whose editor passes a flat registered schema to the runner.
-FLAT_ANALYSIS_KEYS = frozenset({'S000004', 'S000005', 'S000006', 'S000007', 'ES000007', 'ES000008'})
+FLAT_ANALYSIS_KEYS = frozenset({'S000004', 'S000005', 'S000006', 'S000007', 'ES000007'}) | SMALL_CAP_EVENT_KEYS
 EDITABLE_ANALYSIS_KEYS = FLAT_ANALYSIS_KEYS | {'S000003'}
 
 def flatten(config,prefix=""):

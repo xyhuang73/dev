@@ -1,4 +1,5 @@
 """独立策略分析窗口：参数快照、标签、回测、结果与规则示意。"""
+from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -218,15 +219,15 @@ class StrategyAnalysisDialog(QDialog):
             if label=='运行回测': self.run_button=b
             if label=='停止回测': self.stop_button=b; b.setEnabled(False)
         self.period_combo = QComboBox()
-        if job.strategy_key != 'ES000008':
+        if job.strategy_key not in SMALL_CAP_EVENT_KEYS:
             self.period_combo.addItem('日线', '1d')
         self.minute_supported = job.strategy_key in ('S000007','ES000007')
-        if self.minute_supported or job.strategy_key == 'ES000008':
+        if self.minute_supported or job.strategy_key in SMALL_CAP_EVENT_KEYS:
             self.period_combo.addItem('1分钟', '1m')
         self.period_combo.setCurrentIndex(self.period_combo.findData(job.execution_period))
         self.period_combo.setEnabled(self.minute_supported)
         self.period_combo.setToolTip('只切换成交撮合周期，不改变信号周期。分钟撮合需要 LocalData-T。' if self.minute_supported else '此策略当前仅支持日线撮合。')
-        if job.strategy_key == 'ES000008':
+        if job.strategy_key in SMALL_CAP_EVENT_KEYS:
             self.period_combo.setToolTip('按原策略的盘中时点运行，仅支持分钟撮合。')
         period_box=QHBoxLayout(); period_box.addWidget(QLabel('撮合周期')); period_box.addWidget(self.period_combo)
         actions.addLayout(period_box, action_index//5, action_index%5)
@@ -250,11 +251,27 @@ class StrategyAnalysisDialog(QDialog):
         searchbar.addWidget(QLabel('寻参算法'))
         self.search_algorithm=QComboBox()
         for key,(name,_) in ALGORITHMS.items(): self.search_algorithm.addItem(name,key)
-        searchbar.addWidget(self.search_algorithm)
-        searchbar.addWidget(QLabel('最多试验组数'))
-        self.search_budget=QSpinBox(); self.search_budget.setRange(1,10000); self.search_budget.setValue(20); searchbar.addWidget(self.search_budget)
-        searchbar.addWidget(QLabel('随机种子'))
-        self.search_seed=QSpinBox(); self.search_seed.setRange(0,2147483647); self.search_seed.setValue(42); searchbar.addWidget(self.search_seed)
+        searchbar.addWidget(self.search_algorithm, 1)
+        self.search_budget = QSpinBox()
+        self.search_budget.setRange(1, 10000)
+        self.search_budget.setValue(20)
+        self.search_seed = QSpinBox()
+        self.search_seed.setRange(0, 2147483647)
+        self.search_seed.setValue(42)
+        for title, field, help_text in (
+            ('寻参回测上限（组）', self.search_budget,
+             '仅用于「寻找最优参数」。每组是一整套策略参数，对应一次回测。'
+             '例如填 20，整次寻参最多回测 20 组（含断点已完成组）；重复或校验不通过的候选不计入，实际可能少于 20 组。'),
+            ('参数抽样种子', self.search_seed,
+             '仅用于控制随机寻参抽取参数组合的顺序。保持算法、当前参数和搜索范围（含勾选项、步长）不变，'
+             '相同种子可复现抽样顺序；换种子可尝试不同顺序。42 没有特殊含义，不影响单次回测。'),
+        ):
+            label = QLabel(title)
+            label.setBuddy(field)
+            label.setToolTip(help_text)
+            field.setToolTip(help_text)
+            searchbar.addWidget(label)
+            searchbar.addWidget(field, 1)
         search_actions=QHBoxLayout(); layout.addLayout(search_actions)
         self.search_button=QPushButton('寻找最优参数'); self.search_button.clicked.connect(self.start_search); search_actions.addWidget(self.search_button)
         self.search_stop=QPushButton('停止寻参'); self.search_stop.setEnabled(False); self.search_stop.clicked.connect(self.stop_backtest); search_actions.addWidget(self.search_stop)
@@ -280,8 +297,8 @@ class StrategyAnalysisDialog(QDialog):
         self.sensitivity_workers=QSpinBox()
         self.sensitivity_workers.setRange(1,8)
         self.sensitivity_workers.setValue(1)
-        self.sensitivity_workers.setEnabled(job.strategy_key == 'ES000008')
-        self.sensitivity_workers.setToolTip('ES000008 参数分析同时运行的回测组数（1 为串行）。每组独占回测内存，建议从 2 组试起。')
+        self.sensitivity_workers.setEnabled(job.strategy_key in SMALL_CAP_EVENT_KEYS)
+        self.sensitivity_workers.setToolTip('小市值事件策略参数分析同时运行的回测组数（1 为串行）。每组独占回测内存，建议从 2 组试起。')
         sensitivity_actions.addWidget(self.sensitivity_workers)
         sensitivity_actions.addWidget(self.sensitivity_button)
         self.sensitivity_stop=QPushButton('停止分析')
@@ -313,7 +330,7 @@ class StrategyAnalysisDialog(QDialog):
         self.sensitivity_empty.setMinimumHeight(180)
         self.sensitivity_layout.addWidget(self.sensitivity_empty)
         scroll.setWidget(self.sensitivity_charts); sensitivity_layout.addWidget(scroll)
-        self.tabs.addTab(self.sensitivity_tab,'参数偏差—收益')
+        self.tabs.addTab(self.sensitivity_tab,'参数敏感性分析')
         self.log=QTextBrowser(); self.log.document().setMaximumBlockCount(2500); self.tabs.addTab(self.log,'运行日志')
         self.table.itemSelectionChanged.connect(self.show_help)
         from .single_stock_widget import SingleStockWidget
@@ -1180,7 +1197,7 @@ class StrategyAnalysisDialog(QDialog):
             if self.worker is worker:
                 self.worker = None
             worker.deleteLater()
-        self.sensitivity_workers.setEnabled(self.job.strategy_key == 'ES000008')
+        self.sensitivity_workers.setEnabled(self.job.strategy_key in SMALL_CAP_EVENT_KEYS)
         self.period_combo.setEnabled(self.minute_supported)
         self.sensitivity_button.setEnabled(self.job.strategy_key in SUPPORTED)
         self.sensitivity_stop.setEnabled(False)
@@ -1290,8 +1307,10 @@ class StrategyAnalysisDialog(QDialog):
         if self.job.strategy_key not in SUPPORTED:
             self.help.setPlainText('此策略尚未适配聚宽账户回测；原研究参数和历史报告保留，不生成新账户收益。')
             return
-        if self.job.strategy_key == 'ES000008':
-            self.help.setPlainText('ES8：昨日全市场小市值选股（不使用主窗口股票数量限制），行业分散，默认隔周周五 09:55 调仓。以前收盘与 MA20/MA5 择时，盘中执行止损、开板检查与防御。默认启用450日涨停历史筛选（需历史每日涨停价）；默认行业仅用当日或更早快照。')
+        if self.job.strategy_key in SMALL_CAP_EVENT_KEYS:
+            industry = ('默认允许按后期行业资料回溯，非历史时点可见。' if self.job.strategy_key == 'ES000009'
+                        else '默认行业仅用当日或更早快照。')
+            self.help.setPlainText(f'{self.job.strategy_key}：昨日全市场小市值选股（不受主窗口股票数量限制），行业分散，默认隔周周五 09:55 调仓。以前收盘与 MA20/MA5 择时，盘中执行止损、开板检查与防御。默认启用450日涨停历史筛选；{industry}')
             return
         if self.job.strategy_key == 'ES000007':
             execution = '下一交易日09:31–09:35按个股分钟行情撮合。' if self.job.execution_period=='1m' else '下一交易日按日线开盘价和滑点撮合。'
