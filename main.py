@@ -50,6 +50,8 @@ def main() -> int:
     attach_backtest_handlers(window)
     from GUI.joinquant_workbench import attach_joinquant
     attach_joinquant(window)
+    from GUI.ptrade_workbench import attach_ptrade
+    attach_ptrade(window)
     # 「更新」按钮 → 打开 GUI/UpdateStock.ui（逻辑在 Prepare 包内）
     attach_prepare_handlers(window)
     window.show()

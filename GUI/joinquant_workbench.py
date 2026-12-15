@@ -245,6 +245,7 @@ class JoinQuantDialog(QDialog):
         self.status = QLabel()
         layout.addWidget(self.status)
         for text, slot in [
+            ("ES11_white_jq", self.choose_es11),
             ("选择本地策略", self.choose),
             ("刷新源码", self.refresh),
             ("复制源码", self.copy),
@@ -302,6 +303,15 @@ class JoinQuantDialog(QDialog):
             check.setChecked(settings.value(key, True, type=bool))
             check.toggled.connect(lambda value, k=key: save(k, value))
 
+    def choose_es11(self):
+        if self.proc:
+            return
+        self.path = ROOT / "JoinQuantStrategy/ES11_white_jq.py"
+        self._preferences.setValue("strategy_path", str(self.path))
+        self.freq.setCurrentIndex(1)
+        self.refresh()
+        self.nav.setCurrentRow(5)
+
     def choose(self):
         if self.proc:
             return
@@ -323,6 +333,10 @@ class JoinQuantDialog(QDialog):
             self.source.clear()
             self.status.setText(str(e))
             return None
+        if self.path.name.lower() == 'es11_white_ptr.py' or 'ES11_white_ptr 仅用于回测' in text:
+            self.source.clear()
+            self.status.setText('当前为 PTrade 平台版，无法用于聚宽。请点击 ES11_white_jq 再复制源码。')
+            return None
         self.source.setPlainText(text)
         if not self.proc:
             self.status.setText(f"策略：{self.path.name}")
@@ -332,6 +346,7 @@ class JoinQuantDialog(QDialog):
         text = self.refresh()
         if text is not None:
             QApplication.clipboard().setText(text)
+            self.status.setText(f"已复制聚宽源码：{self.path.name}（{len(text.splitlines())} 行）")
 
     def open_web(self):
         QDesktopServices.openUrl(QUrl(PORTAL))
@@ -423,8 +438,20 @@ class JoinQuantDialog(QDialog):
             industry_reconstruction=self.snapshot_check.isChecked() and self.reconstruct_check.isChecked(),
         )
         try:
+            if self.path.resolve() == (ROOT / "JoinQuantStrategy/ES11_white_jq.py").resolve():
+                from quant.strategy.small_cap_event import ES11_JQ_KEY
+                from quant.gateway.security_status import HistoricalSecurityStatus
+                import ast
+                declarations = ast.parse(self.path.read_bytes()).body
+                cfg['parameters'] = next((ast.literal_eval(node.value) for node in declarations
+                                          if isinstance(node, ast.Assign) and isinstance(node.targets[0], ast.Name)
+                                          and node.targets[0].id == 'PARAMS'), {})
+                self.freq.setCurrentIndex(1)
+                cfg.update(strategy_key=ES11_JQ_KEY, strategy_source_variant="platform",
+                           frequency="minute", bulk_daily=True, market_history_source="LocalData-T",
+                           security_status_stamp=HistoricalSecurityStatus.configured().stamp)
             self.folder = new_run(cfg, self.path.read_bytes())
-        except OSError as exc:
+        except (OSError, ValueError, KeyError, SyntaxError) as exc:
             self.status.setText(f"无法创建运行：{exc}")
             return
         self.metrics.setText("运行中…")

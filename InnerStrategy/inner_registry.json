@@ -1086,6 +1086,27 @@
       "module": "ES000009_modular_small_cap",
       "class": "ModularSmallCapTiming",
       "version": "1.0.0"
+    },
+    {
+      "id": "ES000010",
+      "label": "ES_JQ_10 | 小市值择时",
+      "module": "ES10_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000011",
+      "label": "ES_PTR_10 | 小市值择时",
+      "module": "ES10_dark_ptr",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000012",
+      "label": "ES_JQ_11 | 小市值双排名与扩散恢复",
+      "module": "ES11_dark_jq",
+      "class": "",
+      "version": "1.0.0"
     }
   ]
 }

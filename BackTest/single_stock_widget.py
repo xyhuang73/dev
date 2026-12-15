@@ -1,4 +1,5 @@
 """共用单股分析界面：参数来源、后台分析、逐日诊断与图表。"""
+from quant.strategy.small_cap_event import ES10_PTR_KEY
 from copy import deepcopy
 import pandas as pd
 import numpy as np
@@ -54,11 +55,18 @@ class SingleStockWidget(QWidget):
         from .stock_observations import SUPPORTED
         self.observation = None
         self.result_stale = False
+        self.ledger_only = strategy_key == ES10_PTR_KEY
+        if self.ledger_only:
+            self.set_ledger_only(True)
+            return
         if strategy_key in SUPPORTED:
             from .observation_pane import ObservationPane
             self.observation = ObservationPane(self)
             self.views.addTab(self.observation, '独立验证（多股逐日观测）')
-            self.views.setCurrentWidget(self.observation)
+            if self.ledger.analysis is not None:
+                self.set_ledger_only(False)
+            else:
+                self.views.setCurrentWidget(self.observation)
             return
         independent=QWidget(); self.views.addTab(independent,'独立单股验证')
         self.views.setCurrentWidget(independent)
@@ -119,14 +127,25 @@ class SingleStockWidget(QWidget):
         self.splitter.setStretchFactor(0,1);self.splitter.setStretchFactor(1,3)
         self.splitter.setSizes([200,600])
         self.splitter.handle(1).setToolTip('上下拖动，调整表格和图表高度')
+    def set_ledger_only(self, enabled):
+        self.ledger_only = enabled
+        if self.views.count() > 1:
+            self.views.setTabEnabled(1, not enabled)
+        if self.ledger.analysis is not None:
+            self.views.setCurrentWidget(self.ledger)
+            self.views.setTabText(0, '全池单股分析（原组合回测）')
+            self.ledger.notice.setText('滚轮缩放，点击日 K 后用 ← / → 切换交易日，查看未成交原因和缺额；虚线标出选股日，▲ 买入、▼ 卖出。')
+        else:
+            self.ledger.notice.clear()
+
     def bind_report(self, path, preferred=''):
         self.ledger.bind(path, preferred)
-        if self.observation is None or preferred:
+        if self.ledger.analysis is not None or self.observation is None or preferred:
             self.views.setCurrentWidget(self.ledger)
 
     def show_independent(self):
         self.owner.tabs.setCurrentWidget(self)
-        self.views.setCurrentIndex(1)
+        if not self.ledger_only: self.views.setCurrentIndex(1)
 
     def edit_parameter(self,item):
         if self.drawing or item.column()!=7:return
@@ -205,6 +224,7 @@ class SingleStockWidget(QWidget):
         except Exception as exc:QMessageBox.warning(self,'单股验证',str(exc))
     def refresh(self):self.launch(True)
     def verify(self):
+        if self.ledger_only: return
         if self.observation is not None: self.observation.launch()
         else: self.launch(False)
     def stop(self):

@@ -351,9 +351,13 @@ class LocalDataProvider(DataProvider):
         lo = pd.Timestamp(
             start_date if start_date is not None else prior[0]
         ).normalize()
-        # panel=False calls may omit the engine reference date. Use the worker clock.
-        ref = pd.Timestamp(pre_factor_ref_date if pre_factor_ref_date is not None
-                           else self.fq_reference_date() if hasattr(self, 'fq_reference_date') else hi).normalize()
+        # BulletTrade may supply wall-clock today when use_real_price is unset.
+        # A replay can use an earlier explicit basis, never a future one.
+        clock = pd.Timestamp(self.fq_reference_date()).normalize() if 'fq_reference_date' in vars(self) else None
+        ref = pd.Timestamp(pre_factor_ref_date).normalize() if pre_factor_ref_date is not None else (
+            clock if clock is not None else hi.normalize())
+        if clock is not None and ref > clock:
+            ref = clock
         adjust = fq == 'pre' and self.has_adj_factors
         reuse_history_hits = False
         # Same-session prices at their own reference date have factor ratio 1.
@@ -588,7 +592,13 @@ class LocalDataProvider(DataProvider):
         if date is None:
             return {}
         rows = self._listed_on(date)
-        return rows.loc[security].to_dict() if security in rows.index else {}
+        if security not in rows.index:
+            return {}
+        info = rows.loc[security].to_dict()
+        if hasattr(self, 'session_securities'):
+            state = self.session_securities.status(security, pd.Timestamp(date).date())
+            info['name'] = info['display_name'] = state.short_name if state else None
+        return info
 
     def _valuation_snapshot(self, day):
         from quant.gateway.jq_daily_valuation import build_daily_db

@@ -11,6 +11,7 @@ from __future__ import annotations
 
 import json
 import re
+from tempfile import NamedTemporaryFile
 from pathlib import Path
 from typing import Any
 
@@ -175,11 +176,17 @@ def ensure_inner_registry_file() -> Path:
 
 def force_rebuild_inner_registry_file() -> Path:
     """强制根据当前源码重写注册表（因子/策略变更后调用）。"""
+    from quant.strategy.registry import invalidate_strategy_specs
+
+    invalidate_strategy_specs()
     data = build_registry_dict()
-    _REGISTRY_PATH.write_text(
-        json.dumps(data, ensure_ascii=False, indent=2),
-        encoding="utf-8",
-    )
+    with NamedTemporaryFile(dir=_REGISTRY_PATH.parent, delete=False, suffix='.tmp') as output:
+        temp = Path(output.name)
+    try:
+        temp.write_text(json.dumps(data, ensure_ascii=False, indent=2), encoding='utf-8')
+        temp.replace(_REGISTRY_PATH)
+    finally:
+        temp.unlink(missing_ok=True)
     return _REGISTRY_PATH
 
 
@@ -247,7 +254,7 @@ def resolve_factor_key(raw: str) -> str:
     return default_factor_id()
 
 
-def resolve_strategy_key(raw: str) -> str:
+def resolve_strategy_key(raw: str, *, fallback: bool = True) -> str:
     """
     将配置中的策略键解析为注册表 id。
 
@@ -255,10 +262,13 @@ def resolve_strategy_key(raw: str) -> str:
     """
     raw = (raw or "").strip()
     if not raw:
-        return default_strategy_id()
+        return default_strategy_id() if fallback else ""
+    from quant.strategy.small_cap_event import analysis_internal_id
+
+    raw = analysis_internal_id(raw)
     prefix = "ES" if raw.startswith("ES") else "S"
     if raw.startswith(prefix) and len(raw[len(prefix):]) == 6 and raw[len(prefix):].isdigit():
-        return raw if get_strategy_entry(raw) else default_strategy_id()
+        return raw if get_strategy_entry(raw) else (default_strategy_id() if fallback else "")
     reg = load_registry()
     for s in reg.get("strategies", []):
         stem = raw.rsplit('.', 1)[-1]
@@ -266,7 +276,7 @@ def resolve_strategy_key(raw: str) -> str:
         legacy = module.removeprefix(s['id'] + '_')
         if stem in (module, legacy, legacy + '_strategy'):
             return str(s["id"])
-    return default_strategy_id()
+    return default_strategy_id() if fallback else ""
 
 
 if __name__ == "__main__":

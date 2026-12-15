@@ -3,7 +3,17 @@ import json
 import math
 import re
 from pathlib import Path
+
+from quant.strategy.small_cap_event import analysis_display_id
 STORE=Path(__file__).resolve().parents[1]/'Config'/'strategy_analysis'
+
+def display_parameter_id(parameter_id: str) -> str:
+    """Show the public strategy ID without changing the stored parameter ID."""
+    parts = parameter_id.split('-', 2)
+    if len(parts) == 3 and parts[0] == 'PS':
+        return f'PS-{analysis_display_id(parts[1])}-{parts[2]}'
+    return parameter_id
+
 
 def run_return(record):
     if record.get('status')!='成功': return None
@@ -35,12 +45,17 @@ def ranked_runs(records):
     return sorted(best.values(),key=lambda r:(-r['total_return'],r['id']))
 
 def current_ranked_runs(job, records):
-    from .jq_run_service import ENGINE_ID
+    backend = getattr(job, 'backend_key', 'joinquant')
+    if backend != 'joinquant':
+        # Historical PTrade runs remain viewable, but are not comparable until
+        # source/config/data equality is verified by a dedicated ranking contract.
+        return []
+    from .jq_run_service import engine_for
     keys = ('execution_period','initial_capital','market_data_source','universe_size',
             'universe_id','dataset_id','data_stamp','stock_gap_policy')
     def matches(record):
         context = record.get('context', {})
-        return (record.get('engine_id') == ENGINE_ID and context.get('strategy_key') == job.strategy_key
+        return (context.get('backend_key', 'joinquant') == backend and record.get('engine_id') == engine_for(job.strategy_key) and context.get('strategy_key') == job.strategy_key
                 and all(context.get(k) == getattr(job,k,None) for k in keys)
                 and all(str(context.get(k)).replace('-','') == str(getattr(job,k)).replace('-','')
                         for k in ('start_date','end_date')))
@@ -63,7 +78,7 @@ def delete_parameter_set(parameter_id, store=None):
     只处理指定目录中的PS参数JSON，不使用记录里的报告路径进行文件删除。
     """
     directory = Path(store if store is not None else STORE).resolve()
-    if not re.fullmatch(r'PS-(?:S00000[34567]|ES00000[789])-[0-9a-f]{16}', parameter_id):
+    if not re.fullmatch(r'PS-(?:S00000[34567]|ES00000[789]|ES00001[01])-[0-9a-f]{16}', parameter_id):
         raise ValueError('无效参数编号')
     files = []
     for path in directory.glob('PS-*.json'):

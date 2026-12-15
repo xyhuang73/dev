@@ -1,5 +1,5 @@
 """独立策略分析窗口：参数快照、标签、回测、结果与规则示意。"""
-from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
+from quant.strategy.small_cap_event import ES10_JQ_KEY, ES10_PTR_KEY, FIXED_ANALYSIS_BACKENDS, SMALL_CAP_EVENT_KEYS, analysis_display_id
 from copy import deepcopy
 from dataclasses import replace
 from pathlib import Path
@@ -9,10 +9,10 @@ import json
 import math
 from decimal import Decimal
 from datetime import datetime
-from .jq_run_service import ENGINE_ID, SUPPORTED, data_stamp, validate_job
-from .strategy_analysis_store import current_ranked_runs
-from PySide6.QtCore import Qt, QThread, Signal, QUrl, QEvent, QTimer, QPoint, QSignalBlocker, QSaveFile, QIODevice
-from PySide6.QtGui import QDesktopServices, QFont, QShortcut, QKeySequence
+from .jq_run_service import engine_for as jq_engine_for, SUPPORTED, data_stamp, validate_job
+from .strategy_analysis_store import current_ranked_runs, display_parameter_id
+from PySide6.QtCore import Qt, QThread, Signal, QUrl, QEvent, QTimer, QPoint, QSignalBlocker, QSaveFile, QIODevice, QSettings
+from PySide6.QtGui import QDesktopServices, QFont, QShortcut, QKeySequence, QGuiApplication
 from PySide6.QtWidgets import (QDialog,QVBoxLayout,QHBoxLayout,QGridLayout,QSizePolicy,QLayout,QPushButton,QComboBox,QTableWidget,QTableWidgetItem,QTextBrowser,QTabWidget,QInputDialog,QMessageBox,QFileDialog,QSplitter)
 from InnerStrategy.strategies.daily_accumulation_follow_strategy import DailyAccumulationFollowStrategy
 from InnerStrategy.strategies.unified_score_strategy import default_config
@@ -84,6 +84,20 @@ def assign(config,path,value):
 
 from .strategy_parameter_validation import EDITABLE_ANALYSIS_KEYS, FLAT_ANALYSIS_KEYS, validate
 
+class ComparisonWorker(QThread):
+    def __init__(self, parent, inputs, output):
+        super().__init__(parent)
+        self.inputs, self.output = inputs, output
+        self.error = ''
+
+    def run(self):
+        try:
+            from quant.report.es10_compare import compare
+            compare(*self.inputs, self.output)
+        except Exception as exc:
+            self.error = str(exc) or type(exc).__name__
+
+
 class Worker(QThread):
     replay_progress = Signal(int, str)
     done=Signal(object)
@@ -101,6 +115,7 @@ class Worker(QThread):
 
 class SearchWorker(QThread):
     trial = Signal(object, object, object)
+    replay_progress = Signal(int, str)
     progress = Signal(str)
     summary = Signal(object)
 
@@ -117,17 +132,30 @@ class SearchWorker(QThread):
         diagnostics = {}
         checkpoint = None
         feature_cache = {}
+        ptrade = self.job.backend_key == 'ptrade'
+        error = None
         try:
-            checkpoint = SearchCheckpoint(STORE/self.job.strategy_key if self.job.strategy_key in FLAT_ANALYSIS_KEYS else STORE,self.job,self.base,self.space,self.algorithm,self.seed)
+            directory = Path(STORE)
+            check = validate
+            if ptrade:
+                from .ptrade_runner import params_for
+                check = lambda config: params_for(config, self.job.strategy_key)
+                directory = directory / 'ptrade' / self.job.strategy_key
+            elif self.job.strategy_key in FLAT_ANALYSIS_KEYS:
+                directory = directory / self.job.strategy_key
+            checkpoint = SearchCheckpoint(directory,self.job,self.base,self.space,self.algorithm,self.seed)
+            context = checkpoint.state['spec']['context']
             self.study_id = checkpoint.state['study_id']
             completed = checkpoint.state['completed']
+            if ptrade and completed > self.budget:
+                raise ValueError(f'本断点已完成 {completed} 组；请提高回测上限，或更换随机种子开始新任务。')
             best,score = checkpoint.state['best'],checkpoint.state['score']
             checkpoint.save()
             if completed:
                 self.progress.emit(f'恢复寻参断点：已完成 {completed} 组；从第 {completed+1} 组继续（总预算 {self.budget}）。')
             sampler = ALGORITHMS[self.algorithm][1]
             # 同种子重放只重建采样序列，不重复执行已完成的回测。
-            for index,config in enumerate(sampler(self.base,self.space,self.budget,self.seed,validate,self.isInterruptionRequested,diagnostics=diagnostics)):
+            for index,config in enumerate(sampler(self.base,self.space,self.budget,self.seed,check,self.isInterruptionRequested,diagnostics=diagnostics)):
                 if self.isInterruptionRequested(): break
                 if index < completed: continue
                 self.progress.emit(f'寻参 {index+1}/{self.budget}：运行当前组合')
@@ -136,6 +164,11 @@ class SearchWorker(QThread):
                 job.feature_cache = feature_cache
                 job.compact_report = True
                 job.cancel_check = self.isInterruptionRequested
+                if ptrade:
+                    job.expected_ptrade_search_inputs = (context['engine_id'], context['data_stamp'], context['source_sha256'])
+                    job.replay_progress = lambda percent, label, i=index: self.replay_progress.emit(
+                        int((i * 100 + percent) / self.budget), f'寻参 {i+1}/{self.budget}：{label}')
+                    job.replay_progress(0, '准备数据中')
                 result = run_backtest(job, progress=self.progress.emit)
                 # 中断中的组合保留当前位置，下次重跑本组，不能计作完成。
                 if not result.ok and (self.isInterruptionRequested() or '已停止' in result.message):
@@ -146,10 +179,13 @@ class SearchWorker(QThread):
                 completed=checkpoint.state['completed']
                 best,score=checkpoint.state['best'],checkpoint.state['score']
                 metadata = dict(study_id=self.study_id, trial_index=index+1, algorithm=self.algorithm, seed=self.seed, search_space=self.space, objective='同区间扣费总收益最大')
+                if ptrade:
+                    metadata['context'] = context
                 self.trial.emit(config,result,metadata)
                 if self.isInterruptionRequested(): break
         except Exception as exc:
-            self.progress.emit('寻参错误：'+str(exc))
+            error = str(exc)
+            self.progress.emit('寻参错误：'+error)
         if self.isInterruptionRequested(): diagnostics['outcome']='cancelled'
         labels={'infeasible':'范围已穷举，无合法组合，已跳过本次任务',
                 'exhausted':'合法组合已遍历完成', 'attempt_limit':'达到随机尝试上限；未抽中不代表范围无解',
@@ -158,10 +194,15 @@ class SearchWorker(QThread):
         self.progress.emit(f"尝试 {diagnostics.get('attempts',0)} 次，合法 {diagnostics.get('accepted',0)} 组，重复 {diagnostics.get('duplicates',0)} 次。约束按首个失败原因计数；续跑包含序列重放。")
         for reason,count in diagnostics.get('rejected',{}).items():
             self.progress.emit(f'跳过 {count} 组：{reason}')
-        if checkpoint is not None:
-            checkpoint.state['sampling_diagnostics']=diagnostics
-            checkpoint.save()
-        self.summary.emit(dict(config=best, score=score, completed=completed, stopped=self.isInterruptionRequested(), diagnostics=diagnostics))
+        if checkpoint is not None and error is None:
+            try:
+                checkpoint.state['sampling_diagnostics']=diagnostics
+                checkpoint.save()
+            except OSError as exc:
+                error = str(exc)
+                self.progress.emit('无法保存寻参断点：'+error)
+        self.summary.emit(dict(config=best if error is None else None, score=score, completed=completed,
+                               stopped=self.isInterruptionRequested(), diagnostics=diagnostics, error=error))
 
 
 class StrategyAnalysisDialog(QDialog):
@@ -174,12 +215,18 @@ class StrategyAnalysisDialog(QDialog):
                          | Qt.WindowCloseButtonHint | Qt.WindowMinMaxButtonsHint)
         self.job=deepcopy(job); self.worker=None; self.rows=[]; self.runs=[]
         self.store = STORE/job.strategy_key if job.strategy_key in FLAT_ANALYSIS_KEYS else STORE
-        self.job.data_stamp = data_stamp()
-        self.job.engine_id = ENGINE_ID
+        self._jq_store = self.store
+        self._jq_job = deepcopy(job)
+        self._backend_editors = {}
+        self._backend_settings = QSettings('F3', 'StrategyAnalysis')
+        self._backend_setting_key = 'backends/'+job.strategy_key
+        self.job.backend_key = 'joinquant'
+        self.job.data_stamp = data_stamp(job.strategy_key)
+        self.job.engine_id = jq_engine_for(job.strategy_key)
         self.setAttribute(Qt.WA_DeleteOnClose, True)
         self.setSizeGripEnabled(True)
         self.setFont(QFont('Microsoft YaHei', 10))
-        self.setWindowTitle('策略分析 · '+job.strategy_key+' · BulletTrade 本地兼容引擎'); self.resize(1250,820)
+        self.setWindowTitle('策略分析 · '+analysis_display_id(job.strategy_key)+' · BulletTrade 本地兼容引擎'); self.resize(1250,820)
         # Keep large reports/labels inside a viewport instead of enlarging the native window.
         from PySide6.QtWidgets import QWidget, QScrollArea
         outer = QVBoxLayout(self); outer.setContentsMargins(0, 0, 0, 0)
@@ -210,11 +257,25 @@ class StrategyAnalysisDialog(QDialog):
         self.tags.setMinimumContentsLength(20)
         self.tags.setSizePolicy(QSizePolicy.Expanding,QSizePolicy.Fixed)
         actions=QGridLayout(); layout.addLayout(actions)
+        self.backend_combo = QComboBox()
+        self.backend_combo.setObjectName('strategyAnalysisBackend')
+        self.backend_combo.addItem('聚宽', 'joinquant')
+        self.backend_combo.addItem('PTrade', 'ptrade')
+        self.copy_source = QPushButton('复制本次 PTrade 源码')
+        self.copy_source.clicked.connect(self.copy_ptrade_source)
+        self.copy_source.hide()
+        self._action_buttons = {}
         action_index=0
         for label,callback in [('保存为新标签',self.save_tag),('删除选中参数',self.delete_tag),('恢复默认',self.defaults),('解除模型绑定',self.detach_model),('校验参数',self.check),('运行回测',self.run_backtest),('停止回测',self.stop_backtest),('导出寻参配置',self.export),('打开选中报告',self.open_report)]:
             if label=='解除模型绑定' and job.strategy_key in FLAT_ANALYSIS_KEYS: continue
             b=QPushButton(label); b.clicked.connect(callback)
-            actions.addWidget(b,action_index//5,action_index%5); action_index+=1
+            self._action_buttons[label] = b
+            if label=='运行回测':
+                run_row=QHBoxLayout(); run_row.addWidget(b); run_row.addWidget(self.backend_combo)
+                actions.addLayout(run_row,action_index//5,action_index%5)
+            else:
+                actions.addWidget(b,action_index//5,action_index%5)
+            action_index+=1
             if label=='解除模型绑定' and job.strategy_key in FLAT_ANALYSIS_KEYS: b.hide()
             if label=='运行回测': self.run_button=b
             if label=='停止回测': self.stop_button=b; b.setEnabled(False)
@@ -231,16 +292,25 @@ class StrategyAnalysisDialog(QDialog):
             self.period_combo.setToolTip('按原策略的盘中时点运行，仅支持分钟撮合。')
         period_box=QHBoxLayout(); period_box.addWidget(QLabel('撮合周期')); period_box.addWidget(self.period_combo)
         actions.addLayout(period_box, action_index//5, action_index%5)
+        self.comparison_worker = None
+        if job.strategy_key in (ES10_JQ_KEY, ES10_PTR_KEY):
+            self.compare_button = QPushButton('双引擎对比分析')
+            self.compare_button.clicked.connect(self.compare_reports)
+            actions.addWidget(self.compare_button, 1, 4)
+        layout.addWidget(self.copy_source)
         self.period_combo.currentIndexChanged.connect(self._change_period)
         self.replay_bar = QProgressBar()
         self.replay_bar.setRange(0, 100)
         self.replay_bar.setTextVisible(False)
+        self.replay_bar.setFixedWidth(360)
         self.replay_bar.hide()
         self.replay_label = QLabel()
+        # A longer progress message must not resize the bar or the dialog.
+        self.replay_label.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Preferred)
         self.replay_label.hide()
         replay_row = QHBoxLayout()
-        replay_row.addWidget(self.replay_label)
-        replay_row.addWidget(self.replay_bar, 1)
+        replay_row.addWidget(self.replay_label, 1)
+        replay_row.addWidget(self.replay_bar)
         layout.addLayout(replay_row)
         self.parameter_status=QLabel('当前为默认参数；运行使用表格当前值，修改后可保存为新标签。');layout.addWidget(self.parameter_status)
         self.parameter_status.setWordWrap(True)
@@ -290,6 +360,32 @@ class StrategyAnalysisDialog(QDialog):
         from PySide6.QtWidgets import QWidget, QScrollArea
         self.sensitivity_tab=QWidget()
         sensitivity_layout=QVBoxLayout(self.sensitivity_tab)
+        self.sensitivity_mode=QComboBox()
+        self.sensitivity_mode.addItem('单参数扫描', 'single')
+        self.sensitivity_mode.addItem('双参数联动（热力图 ↔ 三维网格）', 'pair')
+        self.sensitivity_pair_controls=QWidget()
+        pair_layout=QHBoxLayout(self.sensitivity_pair_controls)
+        pair_layout.setContentsMargins(0,0,0,0)
+        self.sensitivity_x=QComboBox(); self.sensitivity_y=QComboBox()
+        for text,widget in (('X 轴',self.sensitivity_x),('Y 轴',self.sensitivity_y)):
+            pair_layout.addWidget(QLabel(text)); pair_layout.addWidget(widget,1)
+            widget.setSizeAdjustPolicy(QComboBox.AdjustToMinimumContentsLengthWithIcon)
+            widget.setMinimumContentsLength(12)
+        self.sensitivity_radius=QSpinBox()
+        self.sensitivity_radius.setRange(1,5); self.sensitivity_radius.setValue(2)
+        self.sensitivity_radius.setPrefix('±'); self.sensitivity_radius.setSuffix(' 步')
+        self.sensitivity_radius.setToolTip('每轴相对参考值的档位数；实际步长取自参数表。')
+        pair_layout.addWidget(self.sensitivity_radius)
+        self.sensitivity_pair_budget=QLabel()
+        pair_layout.addWidget(self.sensitivity_pair_budget)
+        self.sensitivity_pair_controls.hide()
+        sensitivity_layout.addWidget(self.sensitivity_mode,0,Qt.AlignLeft)
+        sensitivity_layout.addWidget(self.sensitivity_pair_controls)
+        self.sensitivity_mode.currentIndexChanged.connect(self.change_sensitivity_view)
+        self.sensitivity_x.currentIndexChanged.connect(self.change_sensitivity_view)
+        self.sensitivity_y.currentIndexChanged.connect(self.change_sensitivity_view)
+        self.sensitivity_radius.valueChanged.connect(self.change_sensitivity_view)
+        self._sensitivity_pair_chart=None
         self.sensitivity_button=QPushButton('分析选中参数 ±5 步')
         self.sensitivity_button.clicked.connect(self.start_sensitivity)
         sensitivity_actions=QHBoxLayout()
@@ -306,9 +402,10 @@ class StrategyAnalysisDialog(QDialog):
         self.sensitivity_stop.clicked.connect(self.stop_sensitivity)
         sensitivity_actions.addWidget(self.sensitivity_stop)
         self.sensitivity_progress=QLabel('尚未开始')
-        sensitivity_actions.addWidget(self.sensitivity_progress)
+        self.sensitivity_progress.setWordWrap(True)
         sensitivity_actions.addStretch()
         sensitivity_layout.addLayout(sensitivity_actions)
+        sensitivity_layout.addWidget(self.sensitivity_progress)
         self.sensitivity_status=QLabel('选择上方最优参数标签后点击分析；勾选维度优先，否则分析所有可搜索数值维度。横轴为实际参数偏差，0 为参考值。')
         self.sensitivity_status.setWordWrap(True)
         sensitivity_layout.addWidget(self.sensitivity_status)
@@ -362,10 +459,11 @@ class StrategyAnalysisDialog(QDialog):
         path=self.store/'runs.json'
         if path.exists():
             for record in json.loads(path.read_text(encoding='utf-8')): self.add_result(record)
+        self.sync_sensitivity_axes()
         for saved_path in sorted((self.store/'sensitivity').glob('SENS-*.json')):
             try:
                 saved=json.loads(saved_path.read_text(encoding='utf-8'))
-                if saved.get('context',{}).get('engine_id') == ENGINE_ID:
+                if saved.get('context',{}).get('engine_id') == jq_engine_for(job.strategy_key):
                     self.register_sensitivity_parameters(saved.get('points',[]),saved)
             except (OSError,ValueError,KeyError,TypeError):
                 continue
@@ -383,6 +481,18 @@ class StrategyAnalysisDialog(QDialog):
             for button in (self.run_button,self.search_button,self.sensitivity_button):
                 button.setEnabled(False); button.setToolTip(reason)
             self.parameter_status.setText(reason)
+        self._jq_period_items = [(self.period_combo.itemText(i), self.period_combo.itemData(i))
+                                 for i in range(self.period_combo.count())]
+        self.backend_combo.currentIndexChanged.connect(self.change_backend)
+        fixed_backend = FIXED_ANALYSIS_BACKENDS.get(job.strategy_key)
+        if fixed_backend == 'ptrade' or (fixed_backend is None and (
+                self._backend_settings.value(self._backend_setting_key) == 'ptrade' or job.backend_key == 'ptrade')):
+            self.backend_combo.setCurrentIndex(1)
+        if fixed_backend:
+            with QSignalBlocker(self.backend_combo):
+                other = 'ptrade' if fixed_backend == 'joinquant' else 'joinquant'
+                self.backend_combo.removeItem(self.backend_combo.findData(other))
+            self.backend_combo.setEnabled(False)
         available=self.screen().availableGeometry()
         self.resize(min(1250,available.width()-40),min(820,available.height()-80))
         self.move(available.center()-self.rect().center())
@@ -445,15 +555,32 @@ class StrategyAnalysisDialog(QDialog):
         self.log.append('已选择独立训练模型：'+path)
         self.inspect_model(path)
 
-    def defaults(self, config=None):
+    def defaults(self, config=None, *, reset_selection=False):
+        ptrade = self.job.backend_key == 'ptrade'
         selected=()
         if not self._loading_tag:
-            if not self.rows or not isinstance(config,dict):
+            if reset_selection or not self.rows or not isinstance(config,dict):
                 self._search_selection_key='default'
-                selected=self.remembered_search_selection() or ()
+                selected=self.remembered_search_selection()
+                if selected is None:
+                    if self.job.strategy_key in FIXED_ANALYSIS_BACKENDS:
+                        from quant.strategy.es10_variants import SOURCE_SEARCH_SELECTION
+                        selected = SOURCE_SEARCH_SELECTION
+                    else:
+                        selected = ()
             else:
                 selected=self.selected_search_paths()
-        if self.job.strategy_key in FLAT_ANALYSIS_KEYS:
+        if ptrade:
+            from .ptrade_runner import source_parameters, unavailable
+            self.base = {} if unavailable(self.job.strategy_key) else (
+                deepcopy(config) if isinstance(config, dict) else source_parameters(self.job.strategy_key))
+            if self.job.strategy_key == ES10_PTR_KEY:
+                from quant.strategy.es10_variants import PARAMETER_SCHEMA
+                definitions = {f.name: f for f in PARAMETER_SCHEMA.definitions}
+                definitions['ma_benchmark'] = replace(definitions['ma_benchmark'], description='均线择时指数（PTrade 代码）')
+            else:
+                definitions = {}
+        elif self.job.strategy_key in FLAT_ANALYSIS_KEYS:
             from quant.strategy.registry import get_strategy_spec
             SCHEMA = get_strategy_spec(self.job.strategy_key).parameter_schema
             self.base=SCHEMA.validate(config if isinstance(config,dict) else None)
@@ -478,7 +605,11 @@ class StrategyAnalysisDialog(QDialog):
             if 'decision' in self.base and path.startswith(('filter.','entry.','exit.','features.')): active=False
             if self.base.get('trained_model') and path.startswith('model.'): active=False
             searchable=active and path not in ('model.seed','model.min_samples','model.min_train_dates')
-            if self.job.strategy_key in FLAT_ANALYSIS_KEYS:
+            if ptrade:
+                field = definitions.get(path)
+                text,lo,hi = (field.description,field.minimum,field.maximum) if field else ('均线窗口（交易日）',2,120)
+                active=True; searchable=bool(field and field.searchable)
+            elif self.job.strategy_key in FLAT_ANALYSIS_KEYS:
                 field=definitions[path]
                 text,lo,hi=field.description or path,field.minimum,field.maximum
                 active=True; searchable=field.searchable
@@ -486,15 +617,25 @@ class StrategyAnalysisDialog(QDialog):
             if numeric and lo is None: lo,hi=(0,max(1,value*2))
             if numeric: lo,hi=min(lo,value),max(hi,value) # 旧标签建议范围必须包含其当前值
             step = 1 if isinstance(value,int) else (.001 if path in ('model.margin','decision.buy_threshold','decision.sell_threshold','model.regularization') else .05)
-            if self.job.strategy_key in FLAT_ANALYSIS_KEYS: step=definitions[path].step or (1 if isinstance(value,int) else .0001 if path=='commission_rate' else .1)
+            if ptrade and path in definitions and definitions[path].step:
+                step = definitions[path].step
+            if not ptrade and self.job.strategy_key in FLAT_ANALYSIS_KEYS: step=definitions[path].step or (1 if isinstance(value,int) else .0001 if path=='commission_rate' else .1)
+            if self.job.strategy_key == ES10_JQ_KEY and not numeric and not isinstance(value,bool):
+                step = .05  # Match the PTrade editor placeholder for list and string fields.
             vals=[path,json.dumps(display_value(path,value),ensure_ascii=False),text,'' if lo is None else str(display_value(path,lo)),'' if hi is None else str(display_value(path,hi)),str(display_value(path,step)),'']
             for col,val in enumerate(vals):
                 item=QTableWidgetItem(val)
                 if col in (0,2) or (col==1 and not active): item.setFlags(item.flags() & ~Qt.ItemFlag.ItemIsEditable)
                 if col==6:
-                    item.setFlags(Qt.ItemFlag.ItemIsEnabled|Qt.ItemFlag.ItemIsUserCheckable if searchable and numeric else Qt.ItemFlag.NoItemFlags); item.setCheckState(Qt.CheckState.Unchecked)
-                    if searchable and numeric and path in selected:
-                        item.setCheckState(Qt.CheckState.Checked)
+                    # Eligibility is independent of whether the backend can run searches.
+                    flags = Qt.ItemFlag.NoItemFlags
+                    if searchable and numeric:
+                        flags |= Qt.ItemFlag.ItemIsUserCheckable
+                        if not ptrade or self.job.strategy_key == ES10_PTR_KEY:
+                            flags |= Qt.ItemFlag.ItemIsEnabled
+                    item.setFlags(flags)
+                    item.setCheckState(Qt.CheckState.Checked if searchable and numeric and path in selected
+                                       else Qt.CheckState.Unchecked)
                     with QSignalBlocker(self.table):
                         self.table.setItem(row,col,item)
                 else:
@@ -514,6 +655,9 @@ class StrategyAnalysisDialog(QDialog):
                 low,high,step=[internal_value(path,float(self.table.item(row,i).text())) for i in (3,4,5)]
                 check_bounds(val,low,high,step,path)
             assign(c,path,val)
+        if self.job.backend_key == 'ptrade':
+            from .ptrade_runner import params_for
+            return params_for(c, self.job.strategy_key)
         validate(c); return c
 
     def check(self):
@@ -526,11 +670,13 @@ class StrategyAnalysisDialog(QDialog):
         reports={(r['id'],r.get('path',''),r['status'],r.get('time','')) for r in self.runs}
         bound={(r['id'],r['path']) for r in self.runs if r.get('path')}
         pending={(r.get('time',''),r['id']):row for row,r in enumerate(self.runs) if r['status']=='待运行'}
+        from .parameter_sensitivity import sweep_validator
+        check=sweep_validator(snapshot.get('context',{}))
         stamp=snapshot.get('time','')
         changed=False
         for point in points:
             config=point['config']
-            try: validate(config)
+            try: check(config)
             except (ValueError,TypeError,KeyError): continue
             ident=self.identity(config)
             key=(ident,point.get('report',''),point['status'],stamp)
@@ -586,8 +732,14 @@ class StrategyAnalysisDialog(QDialog):
             self.tags.setToolTip('选择即载入参数；参与搜索的勾选会自动记住。输入文字可筛选标签；右键列表项可单条删除。')
         self.tags.blockSignals(False)
 
-    @staticmethod
-    def run_editor_state(record):
+    def run_editor_state(self,record):
+        if self.job.strategy_key == ES10_JQ_KEY:
+            from quant.strategy.es10_variants import SOURCE_PARAMETER_ID, SOURCE_SEARCH_SELECTION
+            baseline_id = f"PS-{ES10_JQ_KEY}-{SOURCE_PARAMETER_ID.rsplit('-',1)[1]}"
+            if record['id'] == baseline_id:
+                # Keep the source bounds/steps from defaults(), not the old run editor.
+                return {path: dict(selected=True) for path in SOURCE_SEARCH_SELECTION}
+
         if 'search_editor' in record:
             return record['search_editor']
         # Older search runs recorded only selected dimensions, in engine units.
@@ -611,20 +763,25 @@ class StrategyAnalysisDialog(QDialog):
         known=set()
         for i,r in enumerate(ranked,1):
             known.add(r['id'])
-            self.tags.addItem(f"{'最优 ' if i==1 else ''}参数{ids.index(r['id'])+1} · {r['id']} | 收益 {r['total_return']:.2%}", r['config'])
+            self.tags.addItem(f"{'最优 ' if i==1 else ''}参数{ids.index(r['id'])+1} · {display_parameter_id(r['id'])} | 收益 {r['total_return']:.2%}", r['config'])
             self.tags.setItemData(self.tags.count()-1,self.run_editor_state(r),Qt.ItemDataRole.UserRole+1)
             self.tags.setItemData(self.tags.count()-1,'run:'+r['id'],Qt.ItemDataRole.UserRole+2)
         latest={r['id']:r for r in sorted(self.runs,key=lambda r:r.get('time',''))}
+        # Use the exact run shown in the dropdown, even when the same parameters
+        # were replayed on another date range or with a different engine version.
+        displayed = {**latest, **{r['id']: r for r in ranked}}
+        self._tag_runs = {'run:'+ident: record for ident, record in displayed.items()}
         for ident in ids:
             r=latest[ident]
             if ident in known or ident in hidden or not r.get('config'): continue
             known.add(r['id'])
-            self.tags.addItem(f"参数{ids.index(r['id'])+1} · {r['id']} | {r['status']}（历史或非当前撮合口径，不参与排名）",r['config'])
+            self.tags.addItem(f"参数{ids.index(r['id'])+1} · {display_parameter_id(r['id'])} | {r['status']}（历史或非当前撮合口径，不参与排名）",r['config'])
             self.tags.setItemData(self.tags.count()-1,self.run_editor_state(r),Qt.ItemDataRole.UserRole+1)
             self.tags.setItemData(self.tags.count()-1,'run:'+r['id'],Qt.ItemDataRole.UserRole+2)
         for path in sorted(self.store.glob('PS-*.json')):
             data=json.loads(path.read_text(encoding='utf-8'))
-            self.tags.addItem(data['name']+' | '+data['id'],data['config'])
+            self._tag_runs[str(path)] = displayed.get(data['id'])
+            self.tags.addItem(data['name']+' | '+display_parameter_id(data['id']),data['config'])
             self.tags.setItemData(self.tags.count()-1,data.get('search_editor',{}),Qt.ItemDataRole.UserRole+1)
             self.tags.setItemData(self.tags.count()-1,str(path),Qt.ItemDataRole.UserRole+2)
         if selected_key is not None:
@@ -636,46 +793,122 @@ class StrategyAnalysisDialog(QDialog):
         if self._parameters_dirty:self.parameters_changed()
         self._tag_entries=[(self.tags.itemText(i),self.tags.itemData(i),self.tags.itemData(i,Qt.ItemDataRole.UserRole+1),self.tags.itemData(i,Qt.ItemDataRole.UserRole+2)) for i in range(self.tags.count())]
         self.filter_tags()
-    def restore_sensitivity(self, restore_editor=True):
+    def sync_sensitivity_axes(self):
+        paths=[path for row,(path,value) in enumerate(self.rows)
+               if type(value) in (int,float) and self.table.item(row,6).flags() & Qt.ItemFlag.ItemIsEnabled]
+        for axis,combo in enumerate((self.sensitivity_x,self.sensitivity_y)):
+            current=combo.currentData()
+            with QSignalBlocker(combo):
+                combo.clear()
+                for path in paths: combo.addItem(path,path)
+                combo.setCurrentIndex(paths.index(current) if current in paths else (min(axis,len(paths)-1)))
+
+    def sensitivity_space(self,pair=None):
+        space={}; selected={}
+        for row,(path,_) in enumerate(self.rows):
+            if pair is not None and path not in pair: continue
+            item=self.table.item(row,6)
+            if not item.flags() & Qt.ItemFlag.ItemIsEnabled: continue
+            space[path]=dict(zip(('low','high','step'),[internal_value(path,float(self.table.item(row,i).text())) for i in (3,4,5)]))
+            if item.checkState()==Qt.CheckState.Checked: selected[path]=space[path]
+        return space if pair is not None else selected or space
+
+    def current_sensitivity_pair(self):
+        return [self.sensitivity_x.currentData(),self.sensitivity_y.currentData()]
+
+    def change_sensitivity_view(self,*_):
         if self.worker and self.worker.isRunning(): return
-        from .parameter_sensitivity import saved_sweeps, reuse_successes
-        base=deepcopy(self.tags.currentData())
-        if not base: return
-        if self.job.strategy_key in FLAT_ANALYSIS_KEYS:
+        paired=self.sensitivity_mode.currentData()=='pair'
+        self.sync_sensitivity_axes()
+        self.sensitivity_pair_controls.setVisible(paired)
+        self.sensitivity_pair_budget.setText(f'最多 {(2*self.sensitivity_radius.value()+1)**2} 组')
+        self.sensitivity_button.setText('分析两个参数' if paired else '分析选中参数 ±5 步')
+        self.restore_sensitivity(restore_editor=False)
+
+    def ptrade_sensitivity_job(self, job):
+        from .ptrade_runner import script_path, validate_job as validate_ptrade
+        validate_ptrade(job)
+        job.sensitivity_source_sha256 = hashlib.sha256(script_path(job.strategy_key).read_bytes()).hexdigest()
+        return job
+
+    def sensitivity_reference(self):
+        base = deepcopy(self.tags.currentData())
+        if self.job.backend_key == 'ptrade':
+            from .ptrade_runner import params_for
+            return params_for(base if base is not None else self.values(), self.job.strategy_key)
+        if base and self.job.strategy_key in FLAT_ANALYSIS_KEYS:
             from quant.strategy.registry import get_strategy_spec
-            SCHEMA = get_strategy_spec(self.job.strategy_key).parameter_schema
-            base=SCHEMA.validate(base)
-        job=self.current_job()
-        snapshots=saved_sweeps(self.store/'sensitivity',base,job.__dict__)
+            return get_strategy_spec(self.job.strategy_key).parameter_schema.validate(base)
+        return base
+
+    def restore_sensitivity(self, restore_editor=True):
+        ptrade = self.job.backend_key == 'ptrade'
+        if ptrade and self.job.strategy_key != ES10_PTR_KEY: return
+        if self.worker and self.worker.isRunning(): return
+        from .parameter_sensitivity import make_sweep, make_pair_sweep, saved_sweeps, reuse_successes, sweep_validator
+        paired=self.sensitivity_mode.currentData()=='pair'
+        pair=self.current_sensitivity_pair() if paired else None
+        radius=self.sensitivity_radius.value()
+        self.clear_sensitivity_selection(paired)
+        self.sensitivity_snapshot={}
         self._selected_sensitivity_id=None
-        self.sensitivity_selection.setText('点击收益点查看该参数的收益及对应报告')
-        self.sensitivity_selection.setToolTip('')
-        if not snapshots:
-            if hasattr(self,'sensitivity_snapshot'):
-                self.draw_sensitivity([])
-                self.sensitivity_status.setText('当前参考参数及回测条件没有已保存分析，请点击分析按钮。')
+        points=[]; latest=None
+        if not paired or (all(pair) and pair[0]!=pair[1]):
+            try:
+                base=self.sensitivity_reference()
+                if not base: raise ValueError('没有参考参数')
+                job=self.current_job()
+                if ptrade: self.ptrade_sensitivity_job(job)
+                context=job.__dict__
+                check=sweep_validator(context)
+                history=saved_sweeps(self.store/'sensitivity',None,context)
+                restore_space=restore_editor and not paired
+                space=None if restore_space else self.sensitivity_space(pair)
+                latest=next((s for s in history if s['config']==base and s.get('pair')==pair
+                             and (space is None or s['space']==space)
+                             and (not paired or s.get('radius')==radius)),None)
+                if latest:
+                    space=latest['space']
+                    # Keep this grid's diagnostic/stop details; only validated successes supply chart values.
+                    points=deepcopy(latest['points'])
+                    for point in points:
+                        point['total_return']=None
+                        if point['status']=='成功': point.update(status='待运行',reason='无有效收益，需补算',report='')
+                else:
+                    space=self.sensitivity_space(pair) if space is None else space
+                    points=make_pair_sweep(base,space,pair,radius,check=check) if paired else make_sweep(base,space,check=check)
+                reuse_successes(points,history)
+            except (OSError,ValueError,TypeError,KeyError,ArithmeticError):
+                points=[]; latest=None
+        if not latest and not any(p['status']=='成功' for p in points):
+            self.draw_sensitivity([])
+            self.sensitivity_progress.setText('尚未开始')
+            self.sensitivity_status.setText(
+                'X、Y 参数各自变化，其他参数固定为上方参考标签。上下界和步长取自参数表；灰格不代表零收益。' if paired else
+                ('PTrade 本地回放：使用选中标签（未选标签时使用当前表值）；勾选维度优先。' if ptrade else
+                 '选择上方参考参数标签后点击分析；勾选维度优先，否则分析所有可搜索数值维度。'))
             return
-        latest=snapshots[0]
-        same=[s for s in snapshots if s['space']==latest['space']]
-        # Keep terminal reasons/links, but only validated successes may supply chart Y values.
-        points=deepcopy(latest['points'])
-        for point in points:
-            point['total_return']=None
-            if point['status']=='成功': point.update(status='待运行',reason='无有效收益，需补算')
-        reuse_successes(points,same)
-        self.sensitivity_snapshot={k:deepcopy(v) for k,v in latest.items() if k not in ('points','stopped')}
-        # Restore the dimensions and grid so the next click continues the same sweep.
-        state={path:dict(selected=path in latest['space']) for path,_ in self.rows}
-        for path,spec in latest['space'].items():
-            state[path].update({k:str(display_value(path,v)) for k,v in spec.items()})
-        if restore_editor:
+        if latest:
+            self.sensitivity_snapshot={k:deepcopy(v) for k,v in latest.items() if k not in ('points','stopped')}
+        elif paired:
+            self.sensitivity_snapshot=dict(pair=pair,radius=radius)
+        if latest and restore_space:
+            state={path:dict(selected=path in space) for path,_ in self.rows}
+            for path,spec in space.items():
+                state[path].update({k:str(display_value(path,v)) for k,v in spec.items()})
             self._loading_tag=True
             try: self.restore_search_editor(state)
             finally: self._loading_tag=False
-        self._selected_sensitivity_id=None
-        self.draw_sensitivity(points)
+        # Preview doesn't create new parameter records; cached successes already have their original records.
+        self.draw_sensitivity(points,register=False)
         self.sensitivity_progress.setText('已恢复｜'+self.sensitivity_progress.text())
-        self.sensitivity_status.setText(f"已恢复保存于 {latest['time']} 的分析；点击分析只补算未成功的参数。历史结果对应保存时的行情数据。")
+        self.sensitivity_status.setText(self.sensitivity_reuse_summary(points)+'；点击分析只补算未成功的参数。')
+
+    @staticmethod
+    def sensitivity_reuse_summary(points):
+        tasks={json.dumps(p['config'],sort_keys=True):p['status'] for p in points if p['status']!='跳过'}
+        reused=sum(status=='成功' for status in tasks.values())
+        return f'复用 {reused} 组 / 待补算 {len(tasks)-reused} 组（按完整参数组合去重）'
 
     def save_sensitivity_progress(self,points,stopped=False):
         folder=self.store/'sensitivity'
@@ -693,43 +926,48 @@ class StrategyAnalysisDialog(QDialog):
         self.save_sensitivity_progress(points)
 
     def start_sensitivity(self):
+        ptrade = self.job.backend_key == 'ptrade'
+        if ptrade and self.job.strategy_key != ES10_PTR_KEY: return
         if self.worker and self.worker.isRunning(): return
         try:
-            from .parameter_sensitivity import make_sweep, SensitivityWorker, saved_sweeps, reuse_successes
-            base=deepcopy(self.tags.currentData())
+            from .parameter_sensitivity import make_sweep, make_pair_sweep, SensitivityWorker, saved_sweeps, reuse_successes, sweep_validator
+            base=self.sensitivity_reference()
             if not base: raise ValueError('请先在上方选择最优参数或已保存的参考参数。')
             if self.job.strategy_key not in EDITABLE_ANALYSIS_KEYS:
                 raise ValueError('当前策略尚不支持参数敏感性分析。')
-            if self.job.strategy_key in FLAT_ANALYSIS_KEYS:
-                from quant.strategy.registry import get_strategy_spec
-                SCHEMA = get_strategy_spec(self.job.strategy_key).parameter_schema
-                base=SCHEMA.validate(base)
             job=self.current_job()
-            validate_job(job)
-            if job.strategy_key!=self.job.strategy_key: raise ValueError('主窗口策略已改变，请重新打开策略分析。')
-            space={}; selected={}
-            for row,(path,_) in enumerate(self.rows):
-                item=self.table.item(row,6)
-                if not item.flags() & Qt.ItemFlag.ItemIsEnabled: continue
-                spec=dict(zip(('low','high','step'),[internal_value(path,float(self.table.item(row,i).text())) for i in (3,4,5)]))
-                space[path]=spec
-                if item.checkState()==Qt.CheckState.Checked: selected[path]=spec
-            space=selected or space
+            if ptrade: self.ptrade_sensitivity_job(job)
+            else: validate_job(job)
+            check=sweep_validator(job.__dict__)
+            paired=self.sensitivity_mode.currentData()=='pair'
+            pair=self.current_sensitivity_pair() if paired else None
+            if paired and (not all(pair) or pair[0]==pair[1]):
+                raise ValueError('请选择两个不同的可搜索数值参数。')
+            space=self.sensitivity_space(pair)
             if not space: raise ValueError('没有可分析的数值参数维度。')
-            points=make_sweep(base,space)
-            reuse_successes(points,saved_sweeps(self.store/'sensitivity',base,job.__dict__,space))
-            self._selected_sensitivity_id=None
-            self.sensitivity_selection.setText('点击收益点查看参数编号、参数值与收益率；悬停此处查看完整参数')
-            self.sensitivity_snapshot=dict(reference=self.tags.currentText(),config=base,space=space,
-                search_editor=self.search_editor_state(),context=deepcopy(job.__dict__),time=datetime.now().isoformat(timespec='seconds'))
+            radius=self.sensitivity_radius.value()
+            points=make_pair_sweep(base,space,pair,radius,check=check) if paired else make_sweep(base,space,check=check)
+            history=saved_sweeps(self.store/'sensitivity',None,job.__dict__)
+            reuse_successes(points,history)
+            reuse_summary=self.sensitivity_reuse_summary(points)
+            self.clear_sensitivity_selection(paired)
+            self.sensitivity_snapshot=dict(reference=self.tags.currentText() or '当前参数表',config=base,space=space,
+                search_editor=self.search_editor_state(),context=deepcopy(job.__dict__),time=datetime.now().isoformat(timespec='microseconds'))
+            if paired: self.sensitivity_snapshot.update(pair=pair,radius=radius)
+            self._sensitivity_save_path=self.store/'sensitivity'/(datetime.now().strftime('SENS-%Y%m%d-%H%M%S-%f')+'.json')
             self.draw_sensitivity(points)
             self.tabs.setCurrentWidget(self.sensitivity_tab)
             if not any(p['status']=='待运行' for p in points):
                 self.sensitivity_progress.setText('已完成（复用历史结果）｜'+self.sensitivity_progress.text())
-                self.sensitivity_status.setText('当前参数与回测条件已全部分析完成，直接显示保存结果，无需重复回测。')
+                self.sensitivity_status.setText(reuse_summary+'；无需重新回测。')
+                same_grid=[s for s in history if s['config']==base and s.get('pair')==pair
+                           and (not paired or s.get('radius')==radius) and s['space']==space]
+                fresh=make_pair_sweep(base,space,pair,radius,check=check) if paired else make_sweep(base,space,check=check)
+                if (any(p['status']=='成功' for p in points)
+                        and any(p['status']=='待运行' for p in reuse_successes(fresh,same_grid))):
+                    self.save_sensitivity_progress(points)
                 return
-            self._sensitivity_save_path=self.store/'sensitivity'/(datetime.now().strftime('SENS-%Y%m%d-%H%M%S-%f')+'.json')
-            workers=self.sensitivity_workers.value()
+            workers=1 if ptrade else self.sensitivity_workers.value()
             self.worker=SensitivityWorker(job,points,self,max_workers=workers)
             self.sensitivity_workers.setEnabled(False)
             self.worker.progress.connect(self.log.append)
@@ -737,10 +975,13 @@ class StrategyAnalysisDialog(QDialog):
             self.worker.done.connect(self.sensitivity_done)
             self.worker.finished.connect(self.worker_finished)
             self.sensitivity_button.setEnabled(False)
+            self.sensitivity_mode.setEnabled(False); self.sensitivity_pair_controls.setEnabled(False)
+            self.tags.setEnabled(False)
             self.sensitivity_stop.setEnabled(True)
             self.run_button.setEnabled(False); self.search_button.setEnabled(False)
-            self.stop_button.setEnabled(True); self.search_stop.setEnabled(True)
-            self.sensitivity_status.setText(f"分析中：{self.sensitivity_snapshot['reference']}；{job.start_date}～{job.end_date}，{job.market_data_source}，{len(space)} 个维度，并行上限 {workers} 组。参考配置已冻结，表格当前值不替换选中标签。")
+            self.stop_button.setEnabled(True)
+            scope=' × '.join(pair)+'；其他参数固定' if paired else f'{len(space)} 个单参数维度'
+            self.sensitivity_status.setText(f"分析中：{self.sensitivity_snapshot['reference']}；{job.start_date}～{job.end_date}，{job.market_data_source}，{scope}，并行上限 {workers} 组。{reuse_summary}；参考配置、范围和步长已冻结。")
             self.tabs.setCurrentWidget(self.sensitivity_tab)
             self.period_combo.setEnabled(False); self.worker.start()
         except Exception as exc:
@@ -764,12 +1005,14 @@ class StrategyAnalysisDialog(QDialog):
         self.save_sensitivity_progress(points,stopped=snapshot['stopped'])
         count=sum(p['status']=='成功' for p in points)
         prefix='已停止' if snapshot['stopped'] else '分析完成'
-        self.sensitivity_status.setText(f"{prefix}：{snapshot['reference']}；{count}/{len(points)} 个有效点。每图仅改变一个参数，0 是原参考值；缺失点见图下说明。邻近点可能超过原最优收益，不自动移动中心。")
+        hint=('两图共用同一批扣费收益；灰格为缺失或无效结果，点击可看原因。其他参数固定。'
+              if snapshot.get('pair') else '每图仅改变一个参数，0 是原参考值；缺失点见图下说明。邻近点可能超过原最优收益，不自动移动中心。')
+        self.sensitivity_status.setText(f"{prefix}：{snapshot['reference']}；{count}/{len(points)} 个有效点。{hint}")
 
-    def draw_sensitivity(self,points):
+    def draw_sensitivity(self,points,register=True):
         from matplotlib.figure import Figure
         from matplotlib.backends.backend_qtagg import FigureCanvasQTAgg
-        if self.register_sensitivity_parameters(points,getattr(self,'sensitivity_snapshot',{})):
+        if register and self.register_sensitivity_parameters(points,getattr(self,'sensitivity_snapshot',{})):
             self.refresh_tags()
         # Count actual backtests, not chart points: the shared centre runs once.
         tasks={json.dumps(p['config'],sort_keys=True):p['status'] for p in points if p['status']!='跳过'}
@@ -781,18 +1024,35 @@ class StrategyAnalysisDialog(QDialog):
         self.sensitivity_progress.setText(
             f'已完成 {completed} 个 / 剩余 {len(tasks)-completed} 个'
             f'（共 {len(tasks)} 组回测，仅供诊断 {diagnostic} 组，失败 {failed} 组，已停止或未运行 {stopped} 组，跳过 {skipped} 个越界或无效点）')
-        while self.sensitivity_layout.count():
-            widget=self.sensitivity_layout.takeAt(0).widget()
-            if widget:
-                widget.hide()
-                widget.deleteLater()
-        self._sensitivity_canvases=[]
-        ids=list(dict.fromkeys(r['id'] for r in self.runs))
+        snapshot=getattr(self,'sensitivity_snapshot',{})
+        ids={ident:i for i,ident in enumerate(dict.fromkeys(r['id'] for r in self.runs),1)}
         for point in points:
             ident=self.identity(point['config'])
-            if ident not in ids: ids.append(ident)
             point['parameter_id']=ident
-            point['parameter_number']=ids.index(ident)+1
+            point['parameter_number']=ids.setdefault(ident,len(ids)+1)
+        if points and snapshot.get('pair'):
+            if self._sensitivity_pair_chart is None:
+                from .sensitivity_pair_chart import SensitivityPairChart
+                self.reset_sensitivity_charts()
+                self._sensitivity_pair_chart=SensitivityPairChart()
+                self._sensitivity_pair_chart.point_selected.connect(self.show_pair_sensitivity_point)
+                self.sensitivity_layout.addWidget(self._sensitivity_pair_chart)
+            chart=self._sensitivity_pair_chart
+            chart.update_points(points,snapshot['radius'])
+            if chart.selected is not None:
+                self.show_pair_sensitivity_point(chart.points[chart.selected], rebind=False)
+            return
+        self.reset_sensitivity_charts()
+        if not points:
+            paired=self.sensitivity_mode.currentData()=='pair'
+            message=('请选参考标签和两个参数，再点“分析两个参数”。' if paired else
+                     '请先选择上方参考参数，再点击“分析选中参数 ±5 步”。')
+            self.sensitivity_empty=QLabel('尚未生成参数敏感性图\n\n'+message+'\n相同参数及回测条件下的历史结果会自动恢复。')
+            self.sensitivity_empty.setAlignment(Qt.AlignCenter)
+            self.sensitivity_empty.setWordWrap(True)
+            self.sensitivity_empty.setMinimumHeight(180)
+            self.sensitivity_layout.addWidget(self.sensitivity_empty)
+            return
         for parameter in dict.fromkeys(p['parameter'] for p in points):
             group=[p for p in points if p['parameter']==parameter]
             figure=Figure(figsize=(9,3),layout='constrained')
@@ -836,6 +1096,39 @@ class StrategyAnalysisDialog(QDialog):
                 self.sensitivity_layout.addWidget(label)
         QTimer.singleShot(0,self.fit_sensitivity_charts)
 
+    def reset_sensitivity_charts(self):
+        while self.sensitivity_layout.count():
+            widget=self.sensitivity_layout.takeAt(0).widget()
+            if widget:
+                widget.hide()
+                widget.deleteLater()
+        self._sensitivity_canvases=[]
+        self._sensitivity_pair_chart=None
+
+    def clear_sensitivity_selection(self, paired):
+        self._selected_sensitivity_id=None
+        if getattr(self,'_selected_pair_report',None):
+            self.bind_selected_report(None)
+        self._selected_pair_report=None
+        if self._sensitivity_pair_chart is not None:
+            self._sensitivity_pair_chart.select(None)
+        self.sensitivity_selection.setText('点击热力图格子定位三维点、查看收益和报告。' if paired else '点击收益点查看参数编号、参数值与收益率。')
+        self.sensitivity_selection.setToolTip('')
+
+    def show_pair_sensitivity_point(self,point,rebind=True):
+        pair=self.sensitivity_snapshot['pair']
+        values='  ｜  '.join(f'{axis} {path} = {display_value(path,val):g}（{offset:+d} 步）'
+                            for axis,path,val,offset in zip(('X','Y'),pair,point['pair_values'],point['pair_offsets']))
+        score=point.get('total_return')
+        status=f'扣费总收益 {score:.2%}' if score is not None else point['status']+(f"：{point['reason']}" if point['reason'] else '')
+        ident=f"参数{point['parameter_number']} · {display_parameter_id(point['parameter_id'])} ｜ " if score is not None else ''
+        self.sensitivity_selection.setText(f'{ident}{values} ｜ {status}')
+        self.sensitivity_selection.setToolTip(json.dumps(point['config'],ensure_ascii=False,indent=2))
+        report=point.get('report') or ''
+        if rebind or getattr(self,'_selected_pair_report',None)!=report:
+            self._selected_pair_report=report
+            self.bind_selected_report(report)
+
     def eventFilter(self,watched,event):
         if (watched is getattr(self,'_tag_viewport',None)
                 and event.type() in (QEvent.MouseButtonPress,QEvent.MouseButtonRelease)
@@ -872,7 +1165,7 @@ class StrategyAnalysisDialog(QDialog):
         self.bind_selected_report(point.get('report'))
         self._selected_sensitivity_id=point['parameter_id']
         self.sensitivity_selection.setText(
-            f"选中参数{point['parameter_number']} · {point['parameter_id']} ｜ {point['parameter']} = {display_value(point['parameter'],point['value']):g} ｜总收益 {point['total_return']:.2%}")
+            f"选中参数{point['parameter_number']} · {display_parameter_id(point['parameter_id'])} ｜ {point['parameter']} = {display_value(point['parameter'],point['value']):g} ｜总收益 {point['total_return']:.2%}")
         self.sensitivity_selection.setToolTip(json.dumps(point['config'],ensure_ascii=False,indent=2))
         for chart in self._sensitivity_canvases:
             if chart._selection_artist is not None:chart._selection_artist.remove();chart._selection_artist=None
@@ -888,13 +1181,20 @@ class StrategyAnalysisDialog(QDialog):
                 if self.table.item(row,6).checkState()==Qt.CheckState.Checked]
 
     def search_selection_path(self):
-        return self.store/f'.search_selections_{self.job.strategy_key}.json'
+        return self.store/f'.search_selections_{analysis_display_id(self.job.strategy_key)}.json'
 
     def read_search_selections(self):
+        path = self.search_selection_path()
         try:
-            data=json.loads(self.search_selection_path().read_text(encoding='utf-8'))
+            data=json.loads(path.read_text(encoding='utf-8'))
         except FileNotFoundError:
-            return {}
+            legacy = self.store/f'.search_selections_{self.job.strategy_key}.json'
+            if legacy == path:
+                return {}
+            try:
+                data=json.loads(legacy.read_text(encoding='utf-8'))
+            except FileNotFoundError:
+                return {}
         if not isinstance(data,dict):
             raise ValueError('勾选记录格式错误')
         return data
@@ -932,7 +1232,7 @@ class StrategyAnalysisDialog(QDialog):
         with QSignalBlocker(self.table):
             for row,(path,_) in enumerate(self.rows):
                 item=self.table.item(row,6)
-                if item.flags() & Qt.ItemFlag.ItemIsEnabled:
+                if item.flags() & Qt.ItemFlag.ItemIsUserCheckable:
                     item.setCheckState(Qt.CheckState.Checked if path in selected else Qt.CheckState.Unchecked)
 
     def search_editor_state(self):
@@ -945,7 +1245,7 @@ class StrategyAnalysisDialog(QDialog):
             if not item: continue
             for col,key in ((3,'low'),(4,'high'),(5,'step')):
                 if key in item: self.table.item(row,col).setText(str(item[key]))
-            if self.table.item(row,6).flags() & Qt.ItemFlag.ItemIsEnabled:
+            if self.table.item(row,6).flags() & Qt.ItemFlag.ItemIsUserCheckable:
                 with QSignalBlocker(self.table):
                     self.table.item(row,6).setCheckState(Qt.CheckState.Checked if item.get('selected',False) else Qt.CheckState.Unchecked)
 
@@ -971,9 +1271,31 @@ class StrategyAnalysisDialog(QDialog):
         if not key:
             return
         text=index.data()
-        self.tags.hidePopup()
+        view=self.tags.view()
+        row=index.row()
+        scroll=view.verticalScrollBar().value()
+        view.setCurrentIndex(index)
+
+        def remove_entry():
+            self.delete_tag_entry(key,text)
+            QTimer.singleShot(1,self.tags,restore_popup)
+
+        def restore_popup():
+            # A modal confirmation can dismiss the combo popup on some platforms.
+            if not self.tags.count():
+                self.tags.hidePopup()
+                return
+            if not self.tags.isVisible():
+                return
+            if not view.isVisible():
+                self.tags.showPopup()
+            target=view.model().index(min(row,self.tags.count()-1),0)
+            view.setCurrentIndex(target)
+            view.verticalScrollBar().setValue(scroll)
+            view.scrollTo(target)
+
         menu=QMenu(self)
-        menu.addAction('删除').triggered.connect(lambda: self.delete_tag_entry(key,text))
+        menu.addAction('删除').triggered.connect(remove_entry)
         menu.aboutToHide.connect(menu.deleteLater)
         menu.popup(global_position)
 
@@ -1067,7 +1389,7 @@ class StrategyAnalysisDialog(QDialog):
                 self.load_tag()
             else:
                 self.defaults()
-            self.log.append(f'已删除 {ident}：{files} 个参数文件、{records} 条收益记录；历史报告保留。')
+            self.log.append(f'已删除 {display_parameter_id(ident)}：{files} 个参数文件、{records} 条收益记录；历史报告保留。')
         except Exception as exc:
             QMessageBox.warning(self,'删除失败',str(exc))
 
@@ -1092,10 +1414,16 @@ class StrategyAnalysisDialog(QDialog):
         self.parameter_status.setText('已应用：'+self.tags.currentText()+'；运行使用表格当前值。')
         if hasattr(self,'single_stock'): self.single_stock.mark_stale()
         if not state:self.log.append('此历史标签未保存搜索范围，已显示默认建议范围；修改后保存为新标签即可保留。')
-        self.restore_sensitivity(restore_editor=not state)
+        self.sync_sensitivity_axes()
         remembered=self.remembered_search_selection()
         if remembered is not None:
             self.restore_search_selection(remembered)
+        self.restore_sensitivity(restore_editor=not state and remembered is None)
+        self.bind_selected_report(self.tag_report_path())
+
+    def tag_report_path(self):
+        key = self.tags.currentData(Qt.ItemDataRole.UserRole+2)
+        return self.run_report_path(self._tag_runs.get(key))
 
     def identity(self,c): return 'PS-'+self.job.strategy_key+'-'+hashlib.sha256(json.dumps(c,sort_keys=True).encode()).hexdigest()[:16]
 
@@ -1115,10 +1443,143 @@ class StrategyAnalysisDialog(QDialog):
         job = deepcopy(self.job_provider() if hasattr(self,'job_provider') else self.job)
         if job.strategy_key != self.job.strategy_key:
             raise ValueError('主窗口策略已改变，请重新打开对应策略分析窗口。')
+        job.backend_key = self.job.backend_key
         job.execution_period = self.period_combo.currentData()
-        job.engine_id = ENGINE_ID
-        job.data_stamp = data_stamp()
+        if job.backend_key == 'ptrade':
+            from .ptrade_runner import engine_for, input_stamp
+            engine_id = engine_for(job.strategy_key)
+            job.strategy_params = {}
+            job.resolved_strategy_params = {}
+            job.data_stamp = input_stamp(job.strategy_key)
+        else:
+            engine_id = jq_engine_for(job.strategy_key)
+            job.data_stamp = data_stamp(job.strategy_key)
+        job.engine_id = engine_id
         return job
+
+    def change_backend(self, *_):
+        backend = self.backend_combo.currentData()
+        old = self.job.backend_key
+        if backend == old:
+            return
+        if self.worker is not None or (self.single_stock.worker and self.single_stock.worker.isRunning()):
+            with QSignalBlocker(self.backend_combo):
+                self.backend_combo.setCurrentIndex(self.backend_combo.findData(old))
+            return
+        self._backend_editors[old] = (deepcopy(self.base), self.job.execution_period,
+            [[self.table.item(row,col).text() for col in (1,3,4,5)] for row in range(self.table.rowCount())],
+            self.selected_search_paths())
+        if old == 'joinquant':
+            self._jq_job = deepcopy(self.job)
+        ptrade = backend == 'ptrade'
+        self.job = deepcopy(self._jq_job)
+        self.job.backend_key = backend
+        self.store = STORE/'ptrade'/self.job.strategy_key if ptrade else self._jq_store
+        remembered = self._backend_editors.get(backend)
+        from .ptrade_runner import period_for
+        period = period_for(self.job.strategy_key) if ptrade else self.job.execution_period
+        with QSignalBlocker(self.period_combo):
+            self.period_combo.clear()
+            for text,value in ([('1分钟' if period == '1m' else '日线',period)] if ptrade else self._jq_period_items):
+                self.period_combo.addItem(text,value)
+            self.period_combo.setCurrentIndex(self.period_combo.findData(remembered[1] if remembered else period))
+        self.job = self.current_job()
+        if self.job.strategy_key not in FIXED_ANALYSIS_BACKENDS:
+            self._backend_settings.setValue(self._backend_setting_key, backend)
+        self.best_config = None
+        self.best_button.setEnabled(False)
+        if ptrade and self.job.strategy_key != ES10_PTR_KEY:
+            self.search_status.setText('此 PTrade 策略不支持自动寻参。')
+        elif ptrade:
+            self.search_status.setText('PTrade 本地分钟寻参：按本区间扣费总收益比较，可停止和续跑。')
+        else:
+            self.search_status.setText('尚未开始')
+        self.replay_bar.hide(); self.replay_label.hide()
+        self.log.clear()
+        self._selected_pair_report = None
+        self.reset_sensitivity_charts()
+        self.draw_sensitivity([], register=False)
+        self.bind_selected_report(None)
+        self.runs = []
+        self.results.setRowCount(0)
+        history = self.store/'runs.json'
+        if history.is_file():
+            for record in json.loads(history.read_text(encoding='utf-8')):
+                self.add_result(record)
+        self._search_selection_key = 'default'
+        initial_params = None
+        if ptrade and self.job.strategy_key == ES10_PTR_KEY and not remembered:
+            overrides = self._jq_job.effective_strategy_params()
+            if overrides:
+                from .ptrade_runner import source_parameters, params_for
+                initial_params = params_for({**source_parameters(self.job.strategy_key), **overrides},
+                                            self.job.strategy_key)
+        self.defaults(initial_params, reset_selection=True)
+        self.refresh_tags()
+        if remembered:
+            self.defaults(remembered[0])
+            with QSignalBlocker(self.table):
+                for row, values in enumerate(remembered[2]):
+                    for col,value in zip((1,3,4,5),values):
+                        self.table.item(row,col).setText(value)
+            self.restore_search_selection(remembered[3])
+        self.sync_sensitivity_axes()
+        self.restore_sensitivity(restore_editor=False)
+        ptrade_analysis = ptrade and self.job.strategy_key == ES10_PTR_KEY
+        for pane in (self.single_stock,self.sensitivity_tab):
+            self.tabs.setTabEnabled(self.tabs.indexOf(pane), not ptrade or ptrade_analysis)
+        self.single_stock.set_ledger_only(ptrade_analysis)
+        if ptrade_analysis:
+            last = next((r['path'] for r in reversed(self.runs) if r.get('status')=='成功' and
+                         r.get('context',{}).get('strategy_key')==self.job.strategy_key and
+                         r.get('path') and Path(r['path']).is_file()), None)
+            self.single_stock.bind_report(last)
+        for name in ('training','inspector','coefficients'):
+            if hasattr(self, name):
+                self.tabs.setTabEnabled(self.tabs.indexOf(getattr(self,name)), not ptrade)
+        self.copy_source.setVisible(ptrade and self.job.strategy_key != ES10_PTR_KEY)
+        self.copy_source.setEnabled(False)
+        self.setWindowTitle(f'策略分析 · {analysis_display_id(self.job.strategy_key)} · {"PTrade 本地回放" if ptrade else "BulletTrade 本地兼容引擎"}')
+        self.update_backend_controls()
+
+    def update_backend_controls(self):
+        ptrade = self.job.backend_key == 'ptrade'
+        if ptrade:
+            from .ptrade_runner import unavailable
+            reason = unavailable(self.job.strategy_key)
+            self.parameter_status.setText(reason or 'PTrade 本地回放；尚未完成券商平台对照。')
+        else:
+            reason = '' if self.job.strategy_key in SUPPORTED else '该策略尚未适配聚宽账户回测。'
+            self.parameter_status.setText(reason or '聚宽：运行使用表格当前值。')
+        self.run_button.setEnabled(not reason)
+        self.run_button.setToolTip(reason)
+        search_enabled = not reason and (not ptrade or self.job.strategy_key == ES10_PTR_KEY
+                                         and self.job.ptrade_source_variant == 'analysis')
+        for control in (self.search_button, self.search_algorithm, self.search_budget, self.search_seed):
+            control.setEnabled(search_enabled)
+        self.sensitivity_button.setEnabled(not reason and (not ptrade or self.job.strategy_key == ES10_PTR_KEY))
+        self.sensitivity_button.setToolTip(reason)
+        self.sensitivity_workers.setEnabled(not ptrade and self.job.strategy_key in SMALL_CAP_EVENT_KEYS)
+        self.period_combo.setEnabled(not ptrade and self.minute_supported)
+        self.table.setEnabled(not reason and (ptrade or self.job.strategy_key in EDITABLE_ANALYSIS_KEYS))
+        for label in ('保存为新标签','删除选中参数','恢复默认','校验参数','导出寻参配置','解除模型绑定'):
+            button = self._action_buttons.get(label)
+            if button:
+                button.setEnabled(not ptrade or (not reason and label != '解除模型绑定' and (label != '导出寻参配置' or search_enabled)))
+
+    def copy_ptrade_source(self):
+        row = self.results.currentRow()
+        if self.job.backend_key != 'ptrade' or self.job.strategy_key == ES10_PTR_KEY or row < 0:
+            return
+        try:
+            report = Path(self.runs[row]['path'])
+            source = report.with_name('strategy.py').read_bytes()
+            cfg = json.loads(report.with_name('config.json').read_text(encoding='utf-8'))
+            if cfg.get('backend_key') != 'ptrade' or hashlib.sha256(source).hexdigest() != cfg.get('strategy_sha256'):
+                raise ValueError('源码与本次运行的哈希不一致')
+            QGuiApplication.clipboard().setText(source.decode('utf-8-sig'))
+        except (OSError, ValueError) as exc:
+            QMessageBox.warning(self,'无法复制源码',str(exc))
 
     def _change_period(self, *_):
         self.job.execution_period = self.period_combo.currentData()
@@ -1132,11 +1593,17 @@ class StrategyAnalysisDialog(QDialog):
         if self.worker and self.worker.isRunning(): return
         try:
             self.job=self.current_job()
-            validate_job(self.job)
+            ptrade = self.job.backend_key == 'ptrade'
+            if ptrade:
+                from .ptrade_runner import validate_job as validate_ptrade, source_parameters
+                validate_ptrade(self.job)
+            else:
+                validate_job(self.job)
             c=self.values(); self.running_config=deepcopy(c)
             self._run_search_editor=self.search_editor_state()
             params={**self.job.effective_strategy_params()}
-            if self.job.strategy_key=='S000003': params['strategy_config']=c
+            if ptrade: params = {} if c == source_parameters(self.job.strategy_key) else c
+            elif self.job.strategy_key=='S000003': params['strategy_config']=c
             elif self.job.strategy_key in FLAT_ANALYSIS_KEYS: params=c
             job=replace(self.job,strategy_params=params,backtest_mode='event' if self.job.strategy_key.startswith('ES') else 'vector')
             self.active_job=job
@@ -1148,12 +1615,14 @@ class StrategyAnalysisDialog(QDialog):
             self.replay_bar.show()
             self.worker.replay_progress.connect(self.show_replay_progress)
             self.worker.progress.connect(self.log.append); self.worker.progress.connect(self.run_progress.emit); self.worker.done.connect(self.finished_run)
-            self.worker.finished.connect(self.worker_finished); self.period_combo.setEnabled(False); self.worker.start(); self.tabs.setCurrentWidget(self.log)
+            self.worker.finished.connect(self.worker_finished); self.period_combo.setEnabled(False); self.backend_combo.setEnabled(False); self.worker.start(); self.tabs.setCurrentWidget(self.log)
         except Exception as exc: QMessageBox.warning(self,'运行失败',str(exc))
 
     def show_replay_progress(self, value, label):
         self.replay_bar.setValue(value)
-        self.replay_label.setText(f'回测进度 {value}%　{label}')
+        text = f'回测进度 {value}%　{label}'
+        self.replay_label.setText(text)
+        self.replay_label.setToolTip(text)
 
     def finished_run(self,result,metadata=None):
         if isinstance(self.worker, Worker):
@@ -1188,7 +1657,8 @@ class StrategyAnalysisDialog(QDialog):
         if self.worker and self.worker.isRunning():
             self.worker.requestInterruption(); self.stop_button.setEnabled(False)
             self.search_stop.setEnabled(False)
-            self.search_status.setText('正在停止：保存寻参断点；下次相同配置从未完成组合继续。')
+            if isinstance(self.worker, SearchWorker):
+                self.search_status.setText('正在停止：保存寻参断点；下次相同配置从未完成组合继续。')
             self.log.append('正在停止：等待当前数据读取/特征计算完成，在下一个检查点退出。')
 
     def worker_finished(self):
@@ -1200,9 +1670,13 @@ class StrategyAnalysisDialog(QDialog):
         self.sensitivity_workers.setEnabled(self.job.strategy_key in SMALL_CAP_EVENT_KEYS)
         self.period_combo.setEnabled(self.minute_supported)
         self.sensitivity_button.setEnabled(self.job.strategy_key in SUPPORTED)
+        self.sensitivity_mode.setEnabled(True); self.sensitivity_pair_controls.setEnabled(True)
+        self.tags.setEnabled(True)
         self.sensitivity_stop.setEnabled(False)
         self.run_button.setEnabled(self.job.strategy_key in SUPPORTED); self.stop_button.setEnabled(False)
         self.search_button.setEnabled(self.job.strategy_key in SUPPORTED); self.search_stop.setEnabled(False)
+        self.backend_combo.setEnabled(self.job.strategy_key not in FIXED_ANALYSIS_BACKENDS)
+        if self.job.backend_key == 'ptrade': self.update_backend_controls()
 
     def training_profit_search(self):
         if self.worker and self.worker.isRunning():
@@ -1228,13 +1702,25 @@ class StrategyAnalysisDialog(QDialog):
             self.restore_search_selection(selected)
 
     def start_search(self):
-        if self.worker and self.worker.isRunning(): return
+        if self.worker is not None: return
         try:
             self.job=self.current_job()
-            validate_job(self.job)
+            ptrade = self.job.backend_key == 'ptrade'
+            if ptrade:
+                from .ptrade_runner import validate_job as validate_ptrade
+                if self.job.strategy_key != ES10_PTR_KEY or self.job.ptrade_source_variant != 'analysis':
+                    raise ValueError('仅 ES_PTR_10 本地策略分析支持 PTrade 自动寻参')
+                validate_ptrade(self.job)
+            else:
+                validate_job(self.job)
             base=self.values(); space={}
+            if ptrade:
+                from quant.strategy.es10_variants import PARAMETER_SCHEMA
+                searchable = {d.name for d in PARAMETER_SCHEMA.definitions if d.searchable}
             for row,(path,_) in enumerate(self.rows):
                 if self.table.item(row,6).checkState()==Qt.CheckState.Checked:
+                    if ptrade and path not in searchable:
+                        raise ValueError(f'{path} 不支持自动寻参')
                     lo,hi,step=[internal_value(path,float(self.table.item(row,i).text())) for i in (3,4,5)]
                     space[path]=dict(low=lo,high=hi,step=step)
             if not space: raise ValueError('请在参数表勾选参与搜索，并设置上下界和步长。')
@@ -1245,7 +1731,13 @@ class StrategyAnalysisDialog(QDialog):
             self.worker.progress.connect(self.log.append); self.worker.trial.connect(self.search_trial)
             self.worker.summary.connect(self.search_summary); self.worker.finished.connect(self.worker_finished)
             self.run_button.setEnabled(False); self.search_button.setEnabled(False); self.search_stop.setEnabled(True)
+            self.best_config = None
             self.best_button.setEnabled(False); self.search_status.setText('搜索运行中：所有组合使用同一资金、日期、数据源和成本配置。')
+            self.backend_combo.setEnabled(False); self.sensitivity_button.setEnabled(False)
+            if ptrade:
+                self.show_replay_progress(0, '准备寻参')
+                self.replay_label.show(); self.replay_bar.show()
+                self.worker.replay_progress.connect(self.show_replay_progress)
             message=f'开始收益寻优：{self.job.start_date}～{self.job.end_date}，资金{self.job.initial_capital}，最多{self.search_budget.value()}组；目标为扣费总收益最大。'
             self.log.append(message)
             if hasattr(self,'training'): self.training.log.append(message)
@@ -1262,6 +1754,13 @@ class StrategyAnalysisDialog(QDialog):
     def search_summary(self,summary):
         self.best_config=summary['config']; self.best_button.setEnabled(self.best_config is not None)
         diagnostic=summary.get('diagnostics',{})
+        if self.job.backend_key == 'ptrade':
+            ended = '寻参失败' if summary.get('error') else ('寻参已停止' if summary['stopped'] else '寻参已结束')
+            self.show_replay_progress(self.replay_bar.value() if summary['stopped'] or summary.get('error') else 100, ended)
+        if summary.get('error'):
+            self.search_status.setText('寻参失败：'+summary['error'])
+            self.tabs.setCurrentWidget(self.log)
+            return
         if diagnostic.get('outcome') in {'infeasible','attempt_limit'}:
             self.search_status.setText('范围无解，已跳过' if diagnostic['outcome']=='infeasible' else '达到采样尝试上限，详见日志（不代表无解）')
             self.tabs.setCurrentWidget(self.log)
@@ -1270,6 +1769,7 @@ class StrategyAnalysisDialog(QDialog):
         self.search_status.setText(f"{'已停止' if summary['stopped'] else '搜索结束'}，完成 {summary['completed']} 组；{score}。仅为本次区间样本内结果。")
 
     def load_best(self):
+        if self.best_config is None or self.worker is not None: return
         selected=self.selected_search_paths()
         self.defaults(self.best_config)
         self.restore_search_editor(self._search_editor_at_start)
@@ -1281,29 +1781,83 @@ class StrategyAnalysisDialog(QDialog):
         self.write_result_row(row,r)
 
     def write_result_row(self,row,r):
-        for col,key in enumerate(('time','id','status','message','path')): self.results.setItem(row,col,QTableWidgetItem(r[key]))
+        for col,key in enumerate(('time','id','status','message','path')):
+            text = display_parameter_id(r[key]) if key == 'id' else r[key]
+            if key == 'message' and isinstance(text, str) and text.startswith('PTrade 本地回放总收益 '):
+                from .ptrade_runner import compact_replay_message
+                text = compact_replay_message(text)
+            self.results.setItem(row,col,QTableWidgetItem(text))
         for col,width in enumerate((160,220,60,480,280)):
             self.results.setColumnWidth(col,width)
 
     def show_run(self):
         row=self.results.currentRow()
+        self.copy_source.setEnabled(
+            self.job.backend_key == 'ptrade' and self.job.strategy_key != ES10_PTR_KEY
+            and row >= 0 and bool(self.runs[row]['path']))
         if row>=0:
             record=self.runs[row]
             self.log.setPlainText(json.dumps(record,ensure_ascii=False,indent=2))
-            usable=(record.get('status') in ('成功','仅供诊断') and
-                    record.get('context',{}).get('strategy_key')==self.job.strategy_key)
-            self.bind_selected_report(record.get('path') if usable else None)
+            self.bind_selected_report(self.run_report_path(record))
+
+    def run_report_path(self, record):
+        if not record or record.get('status') not in ('成功', '仅供诊断'):
+            return None
+        context = record.get('context', {})
+        if (context.get('strategy_key') != self.job.strategy_key or
+                context.get('backend_key', 'joinquant') != self.job.backend_key):
+            return None
+        return record.get('path')
 
     def bind_selected_report(self,path):
         path=str(path) if path and Path(path).is_file() else ''
         self.single_stock.bind_report(path or None)
         self.report_selected.emit(path)
 
+    def compare_reports(self):
+        root = Path(__file__).resolve().parents[1]/'reports'
+        inputs = []
+        for title, folder, pattern in [('聚宽', 'jq_local', 'report.xlsx'), ('PTrade', 'ptrade_local', 'metrics.json')]:
+            path, _ = QFileDialog.getOpenFileName(self, f'选择 {title} 分析版报告', str(root/folder), f'{title} ({pattern})')
+            if not path:
+                return
+            inputs.append(path)
+        output, _ = QFileDialog.getSaveFileName(self, '保存逐日双引擎差异', str(root/'双引擎对比.xlsx'), 'Excel (*.xlsx)')
+        if not output:
+            return
+        self.comparison_worker = ComparisonWorker(self, inputs, output)
+        self.compare_button.setEnabled(False)
+        self.compare_button.setText('正在比对…')
+        self.comparison_worker.finished.connect(self.comparison_ready)
+        self.comparison_worker.start()
+
+    def comparison_ready(self):
+        worker = self.comparison_worker
+        self.compare_button.setEnabled(True)
+        self.compare_button.setText('双引擎对比分析')
+        if worker.error:
+            QMessageBox.warning(self, '对比失败', worker.error)
+        else:
+            self.log.append('双引擎对比已保存：'+worker.output)
+            QDesktopServices.openUrl(QUrl.fromLocalFile(worker.output))
+        worker.deleteLater()
+        self.comparison_worker = None
+
     def open_report(self):
+        if self.tabs.currentWidget() is self.sensitivity_tab and self.sensitivity_mode.currentData()=='pair':
+            report=getattr(self,'_selected_pair_report',None)
+            if report and Path(report).is_file(): QDesktopServices.openUrl(QUrl.fromLocalFile(str(Path(report).resolve())))
+            return
         row=self.results.currentRow()
         if row>=0 and self.runs[row]['path']: QDesktopServices.openUrl(QUrl.fromLocalFile(self.runs[row]['path']))
 
     def show_help(self):
+        if self.job.backend_key == 'ptrade':
+            from .ptrade_runner import unavailable
+            self.help.setPlainText(unavailable(self.job.strategy_key) or (
+                'LocalData-T 分钟近似回放；使用回调分钟收盘价模拟成交。' if self.job.strategy_key == ES10_PTR_KEY
+                else 'LocalData-T 日线；收盘生成信号，下一根日线开盘撮合。'))
+            return
         if self.job.strategy_key not in SUPPORTED:
             self.help.setPlainText('此策略尚未适配聚宽账户回测；原研究参数和历史报告保留，不生成新账户收益。')
             return
@@ -1337,7 +1891,17 @@ class StrategyAnalysisDialog(QDialog):
         row=self.table.currentRow(); selected=self.table.item(row,0).text() if row>=0 else ''
         self.help.setHtml('<h2>量价承接突破：交易过程</h2><p>选中参数：'+selected+'</p><p>历史股票池 → U/A/L/M排名 → 量价阈值 → 放量突破 → 次日开盘检查 → 风险预算及整手限制 → 买入。</p><pre>前期窗口      t日收盘     t+1开盘\n[量价承接] → [突破确认] → [允许区间内才成交]\n                        ↓\n                  E 入场价格\n                  SL=max(B−a,E−2a)\n                  R=E−SL\n                  TP1=E+2R，TP2=E+4R</pre><p>以上为默认值演示；修改参数后回测使用当前配置。</p><p>退出优先级：动态止损 → 突破失败 → 无推进 → 到期 → 第二目标 → 首次减半。止损只能上移，信号下一可成交日执行。</p><p>持有1～10/11～20/21～30日，默认ATR追踪倍数3/2.5/2，最终目标4R/3R/2R。10000元×10%仅1000元，价格超过10元通常不足一手。</p><p>探索回测仍缺少完整历史状态与复权校验。结果按参数快照和回测环境关联，自动优化算法留给后续接入；导出按钮提供搜索空间。</p>')
 
+    def reject(self):
+        # Escape bypasses closeEvent on a QDialog.
+        if self.comparison_worker and self.comparison_worker.isRunning():
+            return
+        super().reject()
+
     def closeEvent(self,event):
+        if self.comparison_worker and self.comparison_worker.isRunning():
+            QMessageBox.information(self, '正在比对', '请等待差异报告生成后关闭窗口。')
+            event.ignore()
+            return
         if hasattr(self,'single_stock') and self.single_stock.worker and self.single_stock.worker.isRunning():
             self.single_stock.stop();event.ignore();return
         if hasattr(self,'training') and self.training.busy():

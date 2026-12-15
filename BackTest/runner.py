@@ -6,6 +6,8 @@ from __future__ import annotations
 
 from collections.abc import Callable
 
+from quant.strategy.small_cap_event import FIXED_ANALYSIS_BACKENDS
+
 from .models import BacktestJobConfig, BacktestResult
 from .adapters.job_config_adapter import job_to_run_config
 
@@ -19,6 +21,13 @@ def run_backtest(
 
     progress: 可选进度文本回调（对话框追加等）；各引擎内部对关键步骤应 ``print``。
     """
+    backend = FIXED_ANALYSIS_BACKENDS.get(job.strategy_key, job.backend_key)
+    job.backend_key = backend
+    if backend == 'ptrade':
+        from .ptrade_runner import run_ptrade
+        return run_ptrade(job, progress=progress)
+    if job.backend_key != 'joinquant':
+        return BacktestResult(False, f'未知回测后端：{job.backend_key}')
     # GUI 仍提交旧 BacktestJobConfig；在唯一入口完成新合同校验和参数冻结。
     try:
         run_config = job_to_run_config(job)

@@ -1,10 +1,10 @@
 """Pure validation shared by analysis config adapters and the parameter editor."""
-from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
+from quant.strategy.small_cap_event import ES10_PTR_KEY, SMALL_CAP_EVENT_KEYS
 import math
 from InnerStrategy.strategies.unified_score_strategy import validate_model
 
 # Analysis strategies whose editor passes a flat registered schema to the runner.
-FLAT_ANALYSIS_KEYS = frozenset({'S000004', 'S000005', 'S000006', 'S000007', 'ES000007'}) | SMALL_CAP_EVENT_KEYS
+FLAT_ANALYSIS_KEYS = frozenset({'S000004', 'S000005', 'S000006', 'S000007', 'ES000007', ES10_PTR_KEY}) | SMALL_CAP_EVENT_KEYS
 EDITABLE_ANALYSIS_KEYS = FLAT_ANALYSIS_KEYS | {'S000003'}
 
 def flatten(config,prefix=""):
@@ -14,6 +14,11 @@ def flatten(config,prefix=""):
         else: yield path,value
 
 def validate(c):
+    if 'diff_pool' in c and 'rebalance_weeks' in c:
+        from quant.strategy.registry import get_strategy_spec
+        from quant.strategy.small_cap_event import ES11_JQ_KEY
+        get_strategy_spec(ES11_JQ_KEY).parameter_schema.validate(c)
+        return
     if 'rebalance_weeks' in c:
         from InnerStrategy.strategies.ES000008_small_cap_timing import SmallCapTiming
         SmallCapTiming.parameter_schema.validate(c)

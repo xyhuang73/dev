@@ -9,6 +9,7 @@ from pathlib import Path
 from typing import Any
 
 from .models import BacktestJobConfig, BacktestMode
+from quant.strategy.small_cap_event import analysis_display_id
 
 BACKTEST_MARKET_SOURCE = "localdata_t"
 
@@ -43,6 +44,10 @@ def load_backtest_json() -> dict[str, Any]:
         defaults = _defaults()
         # 迁移：因子评估参数在 Config/factor_evaluation.json；旧版曾误将 factor_eval_front_n 写入 backtest.json
         migrated = data.pop("factor_eval_front_n", None) is not None
+        strategy_key = data.get("strategy_key")
+        if isinstance(strategy_key, str) and analysis_display_id(strategy_key) != strategy_key:
+            data["strategy_key"] = analysis_display_id(strategy_key)
+            migrated = True
         missing = {k: defaults[k] for k in defaults if k not in data}
         if data.get("market_data_source") != BACKTEST_MARKET_SOURCE:
             data["market_data_source"] = BACKTEST_MARKET_SOURCE
@@ -57,7 +62,9 @@ def load_backtest_json() -> dict[str, Any]:
 
 
 def save_backtest_json(data: dict[str, Any]) -> None:
-    """整体写回配置文件。"""
+    """整体写回配置文件，策略键使用界面编号。"""
+    if isinstance(data.get("strategy_key"), str):
+        data = {**data, "strategy_key": analysis_display_id(data["strategy_key"])}
     BACKTEST_CONFIG_PATH.parent.mkdir(parents=True, exist_ok=True)
     BACKTEST_CONFIG_PATH.write_text(
         json.dumps(data, ensure_ascii=False, indent=2),
@@ -77,7 +84,8 @@ def dict_to_job(data: dict[str, Any]) -> BacktestJobConfig:
     mode_raw = str(data.get("backtest_mode") or "vector").strip().lower()
     mode: BacktestMode = "vector" if mode_raw != "event" else "event"
     fk = resolve_factor_key(str(data.get("factor_key") or ""))
-    sk = resolve_strategy_key(str(data.get("strategy_key") or ""))
+    saved_strategy = resolve_strategy_key(str(data.get("strategy_key") or ""), fallback=False)
+    sk = saved_strategy or default_strategy_id()
     if not fk:
         fk = default_factor_id()
     if not sk:
@@ -92,7 +100,7 @@ def dict_to_job(data: dict[str, Any]) -> BacktestJobConfig:
         backtest_mode=mode,
         market_data_source=BACKTEST_MARKET_SOURCE,
         dataset_id=f"market-{BACKTEST_MARKET_SOURCE}-1d",
-        strategy_params=dict(data.get("strategy_params") or {}),
+        strategy_params=dict(data.get("strategy_params") or {}) if saved_strategy else {},
     )
 
 

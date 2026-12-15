@@ -6,17 +6,18 @@ import pandas as pd
 from BackTest.models import BacktestResult
 from BackTest.ma_breakout_backtest_runner import load_panel, save_run, ROOT, WARNING
 from BackTest.qixingaozhao_backtest_runner import _fetch_panel
-from InnerStrategy.strategies.S000006_slope_filtered_breakout import SlopeFilteredBreakoutStrategy
 from quant.engine.close_signal_backtest import replay
 
 
 def run_slope_filtered_breakout_backtest(job, *, progress=None):
     log = progress or (lambda text: None)
     try:
-        from InnerStrategy.strategies.S000007_breakout_seven import SignalSeven
-        from InnerStrategy.strategies.ES000007_breakout_seven import EventSeven
-        strategy = {'S000006': SlopeFilteredBreakoutStrategy, 'S000007': SignalSeven,
-                    'ES000007': EventSeven}[job.strategy_key](job.effective_strategy_params())
+        from quant.strategy.registry import get_strategy_spec
+
+        spec = get_strategy_spec(job.strategy_key)
+        if spec is None:
+            raise ValueError(f'策略未注册：{job.strategy_key}')
+        strategy = spec.load_strategy_class()(job.effective_strategy_params())
         policy = {'S000007':'independent_lots', 'ES000007':'smallest_cap'}.get(job.strategy_key, 'portfolio')
         minute_reader = None
         if job.execution_period == '1m':

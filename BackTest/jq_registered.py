@@ -10,7 +10,7 @@ from pathlib import Path
 
 import pandas as pd
 
-from .jq_run_service import ENGINE_ID, ROOT, data_stamp, new_run, record_status, validate_job, worker_command
+from .jq_run_service import engine_for, ROOT, data_stamp, new_run, record_status, validate_job, worker_command
 from .models import BacktestResult
 
 
@@ -19,27 +19,40 @@ def prepare(job, log, cancelled):
     spec = get_strategy_spec(job.strategy_key)
     if spec is None:
         raise ValueError(f'未注册的内部策略：{job.strategy_key}')
-    strategy_class = spec.load_strategy_class()
     if job.strategy_key in SMALL_CAP_EVENT_KEYS:
         if getattr(job, 'single_stock_symbol', None) or job.execution_period != '1m' or job.backtest_mode != 'event':
             raise ValueError(f'{job.strategy_key} 仅支持全市场截面组合、分钟事件回测')
         start, end = pd.Timestamp(job.start_date), pd.Timestamp(job.end_date)
         if start > end or not math.isfinite(job.initial_capital) or job.initial_capital <= 0:
             raise ValueError('检查回测日期和初始资金')
-        params = strategy_class.parameter_schema.validate(job.effective_strategy_params())
+        params = spec.parameter_schema.validate(job.effective_strategy_params())
         cfg = dict(start=str(start.date()), end=str(end.date()), cash=job.initial_capital,
                    source='T', frequency='minute', execution_profile='native-intraday-callbacks',
                    strategy_key=job.strategy_key, parameters=params, dataset_id=job.dataset_id,
-                   universe_id='all-stocks-as-of-previous-date', universe=[], data_stamp=data_stamp(),
+                   universe_id='all-stocks-as-of-previous-date', universe=[], data_stamp=data_stamp(job.strategy_key),
                    snapshot_validation=True, stock_gap_policy=job.stock_gap_policy, industry_reconstruction=params['reconstruct_industry'], corporate_actions=False)
-        if getattr(job, 'es8_decision_trace', False):
+        from quant.strategy.small_cap_event import ES11_JQ_KEY, SESSION_JQ_KEYS
+        if job.strategy_key == ES11_JQ_KEY:
+            cfg['bulk_daily'] = True
+            cfg['report_benchmark'] = '000300.SH（引擎默认基准）'
+        if job.strategy_key in SESSION_JQ_KEYS:
+            from quant.gateway.security_status import HistoricalSecurityStatus, POLICY
+            cfg.update(security_status_policy=POLICY, security_status_stamp=HistoricalSecurityStatus.configured().stamp)
+        if getattr(job, 'es8_decision_trace', False) or job.strategy_key in SESSION_JQ_KEYS:
             cfg['es8_decision_trace'] = True
             cfg['es8_observed_symbols'] = list(getattr(job, 'observed_symbols', ()))
         log(f'{job.strategy_key} 使用昨日全市场股票池，不按主窗口股票数量截断。')
         if params['reconstruct_industry']:
             log('已允许后期行业资料回溯，仅可作近似研究，非当时可见。')
-        return new_run(cfg, strategy_class.frozen_script(params)), None
+        if spec.script_source is not None:
+            from quant.strategy.es10_variants import freeze_joinquant
+            script = freeze_joinquant(params, source=spec.script_source)
+            cfg.update(backend_key='joinquant', strategy_source=spec.script_source)
+        else:
+            script = spec.load_strategy_class().frozen_script(params)
+        return new_run(cfg, script), None
     from .ma_breakout_backtest_runner import load_panel
+    strategy_class = spec.load_strategy_class()
     strategy = strategy_class(job.effective_strategy_params())
     params = strategy.params
     start, end = pd.Timestamp(job.start_date), pd.Timestamp(job.end_date)
@@ -111,6 +124,8 @@ def report(job, folder, features, *, diagnostic=False):
     orders = read_csv(ledger/'orders.csv')
     audit = pd.DataFrame({'datetime':pd.to_datetime(orders.add_time).dt.normalize(), 'vt_symbol':symbol(orders.security.astype(str)),
                           'side':orders.is_buy.map({True:'BUY',False:'SELL'}).mask(orders.amount.lt(0),'SELL'), 'reason':orders.status.replace({'filled':'成交'})})
+    if 'reason' in orders:
+        audit['reason'] = orders.reason.replace({'halted':'引擎：停牌禁止撮合', 'outside_listing':'引擎：不在上市区间'}).fillna(audit.reason)
     score = float(nav.iloc[-1]-1)
     metrics = dict(simple_return_vs_initial_capital=score,final_equity=float(daily.total_value.iloc[-1]),
                    total_round_trips=int((trades.side=='SELL').sum()),turnover=float((trades.price*trades.volume).sum()/job.initial_capital),
@@ -120,10 +135,11 @@ def report(job, folder, features, *, diagnostic=False):
         cfg['report_status'] = 'diagnostic'
         cfg['diagnostic_reason'] = json.loads((folder/'result.json').read_text(encoding='utf8'))['reason']
         metrics.update(report_status='diagnostic', diagnostic_reason=cfg['diagnostic_reason'])
-    if job.strategy_key in SMALL_CAP_EVENT_KEYS and 'benchmark_returns_pct' in daily:
-        equity['benchmark_nav'] = 1 + daily.benchmark_returns_pct / 100
-        # set_benchmark in the ES8 script is independent of the editable timing MA index.
-        equity['benchmark_name'] = '399101.SZ（策略基准）'
+    if job.strategy_key in SMALL_CAP_EVENT_KEYS:
+        if 'benchmark_returns_pct' in daily:
+            equity['benchmark_nav'] = 1 + daily.benchmark_returns_pct / 100
+            # set_benchmark in the ES8 script is independent of the editable timing MA index.
+            equity['benchmark_name'] = cfg.get('report_benchmark', '399101.SZ（策略基准）')
         engine_summary = json.loads((ledger/'summary.json').read_text(encoding='utf8'))
         for name, label in [('annualized_return','策略年化收益'), ('all_round_trips_win_rate','交易胜率'), ('annualized_sharpe','夏普比率')]:
             raw_value = str(engine_summary.get(label, '')).strip()
@@ -150,7 +166,7 @@ def report(job, folder, features, *, diagnostic=False):
     if gap_count:
         message += f' 个股数据警告：{gap_count} 条查询记录，见 {folder / "minute_data_issues.csv"}。'
     if not diagnostic and getattr(job,'compact_report',False):
-        return BacktestResult(True,message,str(directory/'metrics.json'),engine_id=ENGINE_ID,total_return=score)
+        return BacktestResult(True,message,str(directory/'metrics.json'),engine_id=engine_for(job.strategy_key),total_return=score)
     path = directory/'report.xlsx'
     with pd.ExcelWriter(path) as writer:
         for frame,sheet in [(trades,'逐笔买卖明细'),(positions,'持仓快照'),(equity,'净值曲线'),(audit,'入场执行诊断'),
@@ -159,9 +175,9 @@ def report(job, folder, features, *, diagnostic=False):
             frame.to_excel(writer,sheet_name=sheet,index=False)
     if diagnostic:
         return BacktestResult(False, f"本次回放仅供诊断，不参与收益排名：{cfg['diagnostic_reason']}\n记录：{folder}",
-                              engine_id=ENGINE_ID, diagnostic_report_path=str(path))
+                              engine_id=engine_for(job.strategy_key), diagnostic_report_path=str(path))
     return BacktestResult(True,message,str(path),
-                          engine_id=ENGINE_ID,total_return=score)
+                          engine_id=engine_for(job.strategy_key),total_return=score)
 
 
 # The outer timestamp is wall time. Only the bracketed engine clock is simulated time.

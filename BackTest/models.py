@@ -4,7 +4,7 @@
 """
 from __future__ import annotations
 
-from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
+from quant.strategy.small_cap_event import ES10_PTR_KEY, FIXED_ANALYSIS_BACKENDS, SMALL_CAP_EVENT_KEYS
 from dataclasses import dataclass, field
 from typing import Any, Literal, TYPE_CHECKING
 
@@ -35,8 +35,14 @@ class BacktestJobConfig:
     random_seed: int = 0
 
     execution_period: str | None = None  # 成交撮合周期；不改变策略信号频率
+    backend_key: str = 'joinquant'
+    ptrade_source_variant: Literal['analysis', 'platform'] = 'analysis'
 
     def __post_init__(self):
+        self.backend_key = FIXED_ANALYSIS_BACKENDS.get(self.strategy_key, self.backend_key)
+        if self.backend_key != 'joinquant':
+            self.execution_period = self.execution_period or ('1m' if self.strategy_key == ES10_PTR_KEY else '1d')
+            return
         if self.strategy_key in SMALL_CAP_EVENT_KEYS:
             # Persist in analysis context: older strict/estimated-limit runs are not comparable.
             self.stock_gap_policy = 'skip-unusable-stock-query-v1'

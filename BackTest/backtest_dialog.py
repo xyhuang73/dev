@@ -4,7 +4,7 @@ BackTest 子窗口：配置与 UI 同步、因子/策略下拉、向量/事件�
 """
 from __future__ import annotations
 
-from quant.strategy.small_cap_event import SMALL_CAP_EVENT_KEYS
+from quant.strategy.small_cap_event import FIXED_ANALYSIS_BACKENDS, SMALL_CAP_EVENT_KEYS, analysis_display_id
 import json
 import sys
 import traceback
@@ -12,7 +12,7 @@ from pathlib import Path
 from typing import Union
 
 import pandas as pd
-from PySide6.QtCore import QObject, QThread, QThreadPool, QDate, QTimer, Signal, Slot, Qt
+from PySide6.QtCore import QObject, QThread, QThreadPool, QDate, QTimer, Signal, Slot, Qt, QEvent, QSignalBlocker, QItemSelectionModel
 from PySide6.QtWidgets import (
     QApplication,
     QComboBox,
@@ -20,6 +20,7 @@ from PySide6.QtWidgets import (
     QLabel,
     QLineEdit,
     QMainWindow,
+    QMenu,
     QMessageBox,
     QPlainTextEdit,
     QPushButton,
@@ -240,10 +241,13 @@ def _latest_strategy_report_path(
     # ``Path.glob`` 不递归，会漏掉这些报告，所以这里必须用 ``rglob``。
     # 文件名匹配 ``strategy_backtest_*.xlsx`` 已自动排除 ``trades_<symbol>.xlsx`` 这类单票文件。
     report_dir = _project_root() / "reports" / "strategy"
+    ptrade_paths = ((report_dir.parent / "ptrade_local").glob("*/metrics.json")
+                    if FIXED_ANALYSIS_BACKENDS.get(strategy_key) == "ptrade" else ())
     paths = sorted(
         [*report_dir.rglob("strategy_backtest_*.xlsx"),
          *(report_dir.parent / "jq_local").glob("*/analysis/report.xlsx"),
-         *(report_dir.parent / "jq_local").glob("*/diagnostic/analysis/report.xlsx")],
+         *(report_dir.parent / "jq_local").glob("*/diagnostic/analysis/report.xlsx"),
+         *ptrade_paths],
         key=lambda p: p.stat().st_mtime,
         reverse=True,
     )
@@ -254,6 +258,12 @@ def _latest_strategy_report_path(
                 continue
             if not report_strategy and strategy_key not in path.name:
                 continue
+        expected_backend = FIXED_ANALYSIS_BACKENDS.get(report_strategy)
+        report_config = _jq_report_config(path) if expected_backend else {}
+        if expected_backend and report_config.get("backend_key", "joinquant") != expected_backend:
+            continue
+        if expected_backend == "ptrade" and report_config.get("strategy_source_variant") == "platform":
+            continue
         if backtest_mode and report_mode and report_mode != backtest_mode:
             continue
         if require_stock_detail and not _report_has_stock_detail(path):
@@ -353,6 +363,14 @@ def _clear_bound_charts(sub, result_widget, message):
             combo.blockSignals(previous)
     _render_finance_plot(sub, result_widget)
     _render_k_plot(sub, result_widget)
+
+
+def _show_selected_report(sub, result_widget, path):
+    if path and _load_stock_list_to_combo_from_latest_report(sub, result_widget, path):
+        _render_finance_plot(sub, result_widget)
+        _render_k_plot(sub, result_widget)
+    else:
+        _clear_bound_charts(sub, result_widget, '所选参数记录无可用报告')
 
 
 def _restore_report_for_current_selection(
@@ -833,7 +851,7 @@ def _render_finance_plot(sub: QWidget, result_widget: ResultWidget | None) -> No
     source_label = _market_source_label(_bound_market_data_source(sub))
     config = getattr(sub, '_jq_chart_config', {})
     badge = '【仅供诊断·非有效业绩】' if config.get('report_status') == 'diagnostic' else ''
-    report_label = f"{config.get('strategy_key', '')} {config.get('start', '')}～{config.get('end', '')}｜" if config else ''
+    report_label = f"{analysis_display_id(config.get('strategy_key', ''))} {config.get('start', '')}～{config.get('end', '')}｜" if config else ''
     ax.set_title(f"{badge}{report_label}{source_label}｜组合净值对比｜基准：{benchmark_label}\n{metrics}", fontsize=9.5)
     ax.set_ylabel("净值", fontsize=9)
     ax.grid(alpha=0.22, linestyle="--")
@@ -1106,7 +1124,7 @@ def present_strategy_result(sub, job, result):
     tail = "\n—— 回测汇总 ——\n" + result.message
     report_loaded = False
     if excel_path:
-        tail += f"\n\nExcel 报告已生成:\n{excel_path}"
+        tail += f"\n\n回测报告已生成:\n{excel_path}"
     _append_result_text(result_widget, tail)
     # 只有包含股票汇总/交易明细的报告才能替换当前展示。事件占位、失败或
     # 损坏报告不显示为当前结果。
@@ -1121,6 +1139,94 @@ def present_strategy_result(sub, job, result):
     else:
         _clear_bound_charts(sub, result_widget, '本次报告未能加载')
         _append_result_text(result_widget, '未能读取本次报告；未展示历史回测数据。')
+
+class _StrategyListMenu(QObject):
+    """Use the clicked popup row, not the combo's currently selected strategy."""
+
+    def __init__(self, combo, delete):
+        super().__init__(combo)
+        self.combo = combo
+        self.delete = delete
+        combo.view().viewport().installEventFilter(self)
+
+    def eventFilter(self, watched, event):
+        event_type = event.type()
+        if event_type == QEvent.Type.ContextMenu:
+            return True
+        if (event_type not in (QEvent.Type.MouseButtonPress, QEvent.Type.MouseButtonRelease)
+                or event.button() != Qt.MouseButton.RightButton):
+            return super().eventFilter(watched, event)
+        if event_type == QEvent.Type.MouseButtonPress:
+            return True
+        view = self.combo.view()
+        index = view.indexAt(event.position().toPoint())
+        if not index.isValid():
+            return True
+        key, label = index.data(Qt.ItemDataRole.UserRole), index.data(Qt.ItemDataRole.DisplayRole)
+        # Highlight only the popup row; don't commit it as the active strategy.
+        view.selectionModel().setCurrentIndex(index, QItemSelectionModel.SelectionFlag.ClearAndSelect)
+        menu = QMenu(view.window())
+        menu.setAttribute(Qt.WidgetAttribute.WA_DeleteOnClose)
+        action = menu.addAction(f'删除策略及源码：{label}…')
+        action.triggered.connect(lambda _checked=False: self.delete(key, label))
+        menu.popup(event.globalPosition().toPoint())
+        return True
+
+
+def _remove_strategy_from_panel(sub, combo, key, label):
+    from InnerStrategy.strategy_deletion import delete_analysis_strategy, strategy_files_for_deletion
+
+    def matching_windows():
+        return [dialog for dialog in getattr(sub, '_strategy_analysis_windows', ())
+                if dialog.job.strategy_key == key]
+
+    def running():
+        return any(worker is not None and worker.isRunning()
+                   for dialog in matching_windows() for worker in (dialog.worker, dialog.single_stock.worker))
+
+    try:
+        files = strategy_files_for_deletion(key)
+        if running():
+            raise ValueError('该策略正在运行，请先停止回测或寻参。')
+    except (OSError, ValueError) as exc:
+        QMessageBox.warning(sub, '不能删除策略', str(exc))
+        return
+    names = '\n'.join(f'  {path.name}' for path in files)
+    if QMessageBox.question(sub, '删除策略',
+                            f'删除 {label}？\n\n以下分析源码将移到项目内的回收目录：\n{names}\n\n'
+                            '不会删除平台版源码、参数标签或历史报告。',
+                            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+                            QMessageBox.StandardButton.No) != QMessageBox.StandardButton.Yes:
+        return
+    try:
+        if running():
+            raise ValueError('该策略正在运行，请先停止回测或寻参。')
+        archive = delete_analysis_strategy(key, files)
+    except (OSError, ValueError, RuntimeError) as exc:
+        QMessageBox.warning(sub, '删除策略失败', str(exc))
+        return
+    for dialog in matching_windows():
+        dialog.close()
+    if combo.currentData() == key:
+        # Normal index-change signals resync the engine, config and bound report.
+        combo.removeItem(combo.findData(key))
+    else:
+        # A row removed before the current one changes its index, not its strategy.
+        with QSignalBlocker(combo):
+            combo.removeItem(combo.findData(key))
+    _append_result_text(_find_result_widget(sub), f'已删除 {label}；源码回收位置：{archive}')
+
+
+def _sync_strategy_mode(root, strategy_combo, mode_combo):
+    key = strategy_combo.currentData()
+    cash_input = root.findChild(QLineEdit, 'lineEdit_crash')
+    if cash_input is not None:
+        cash_input.setEnabled(key != 'S000007')
+    backend = FIXED_ANALYSIS_BACKENDS.get(key, 'joinquant')
+    mode_combo.setItemText(mode_combo.findData('event'),
+                           'PTrade 回测（事件策略）' if backend == 'ptrade' else '聚宽兼容回测（事件策略）')
+    mode_combo.setCurrentIndex(mode_combo.findData('event' if str(key).startswith('ES') else 'vector'))
+
 
 def _populate_combos(sub: QWidget) -> None:
     """扫描 InnerStrategy 填充因子、策略；回测方式固定为向量/事件两种。"""
@@ -1141,13 +1247,10 @@ def _populate_combos(sub: QWidget) -> None:
         cm.addItem("聚宽兼容回测（日线信号）", "vector")
         cm.addItem("聚宽兼容回测（事件策略）", "event")
         if cs is not None:
-            def sync_mode(*_):
-                cash_input = root.findChild(QLineEdit, 'lineEdit_crash')
-                if cash_input is not None:
-                    cash_input.setEnabled(cs.currentData() != 'S000007')
-                cm.setCurrentIndex(cm.findData('event' if str(cs.currentData()).startswith('ES') else 'vector'))
-            cs.currentIndexChanged.connect(sync_mode)
-            sync_mode()
+            if not getattr(cs, '_mode_sync_connected', False):
+                cs.currentIndexChanged.connect(lambda *_: _sync_strategy_mode(root, cs, cm))
+                cs._mode_sync_connected = True
+            _sync_strategy_mode(root, cs, cm)
             cm.setEnabled(False)  # strategy namespace determines execution mode
 
 
@@ -1180,8 +1283,8 @@ def apply_backtest_config_to_ui(sub: QWidget) -> None:
         _set_combo_current_by_data(cf, job.factor_key)
     if cs is not None and cs.count():
         _set_combo_current_by_data(cs, job.strategy_key)
-    if cm is not None and cm.count():
-        _set_combo_current_by_data(cm, 'event' if job.strategy_key.startswith('ES') else 'vector')
+    if cs is not None and cm is not None and cm.count():
+        _sync_strategy_mode(root, cs, cm)
 
 
     sp = root.findChild(QSpinBox, "spinBox_factor_front_n")
@@ -1229,7 +1332,7 @@ def read_ui_to_job(sub: QWidget):
     # M10 动态参数控件完成前，保留 Config/backtest.json 中与当前策略匹配的
     # 手工参数覆盖，避免用户点击回测或修改日期时被空字典覆盖。
     saved = load_backtest_json()
-    saved_strategy = resolve_strategy_key(str(saved.get("strategy_key") or ""))
+    saved_strategy = resolve_strategy_key(str(saved.get("strategy_key") or ""), fallback=False)
     strategy_params = dict(saved.get("strategy_params") or {}) if saved_strategy == str(sk) else {}
 
     return BacktestJobConfig(
@@ -1424,6 +1527,7 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
     if cf is not None:
         cf.currentIndexChanged.connect(lambda *_: _on_field_changed())
     if cs is not None:
+        sub._strategy_list_menu = _StrategyListMenu(cs, lambda key, label: _remove_strategy_from_panel(sub, cs, key, label))
         cs.currentIndexChanged.connect(lambda *_: _on_strategy_or_mode_changed())
     if cm is not None:
         cm.currentIndexChanged.connect(lambda *_: _on_strategy_or_mode_changed())
@@ -1445,7 +1549,10 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
         analysis_job = read_ui_to_job(sub)
         dialog = StrategyAnalysisDialog(analysis_job, sub)
         bound = getattr(sub, '_latest_strategy_excel_path', None)
-        if bound:
+        # The initial tag may have been selected before the signal was connected.
+        if dialog.tags.currentIndex() >= 0:
+            _show_selected_report(sub, result_widget, dialog.tag_report_path())
+        elif bound and dialog.job.backend_key == 'joinquant' and _jq_report_config(Path(bound)).get('backend_key', 'joinquant') == 'joinquant':
             selected = combo_stock.currentText() if combo_stock is not None else ''
             dialog.single_stock.bind_report(bound, selected)
         elif getattr(sub, "_chart_empty_reason", None):
@@ -1456,13 +1563,7 @@ def wire_backtest_dialog(sub: QWidget, _main_window: QWidget) -> None:
             _set_result_text(result_widget, '—— 策略回测 ——\n'+job.describe())
         dialog.run_started.connect(on_run_started)
         dialog.run_progress.connect(lambda text: _append_result_text(_find_result_widget(sub), text))
-        def show_selected_report(path):
-            if path and _load_stock_list_to_combo_from_latest_report(sub, result_widget, path):
-                _render_finance_plot(sub, result_widget)
-                _render_k_plot(sub, result_widget)
-            else:
-                _clear_bound_charts(sub, result_widget, '所选参数记录无可用报告')
-        dialog.report_selected.connect(show_selected_report)
+        dialog.report_selected.connect(lambda path: _show_selected_report(sub, result_widget, path))
         dialog.run_completed.connect(lambda job, result: present_strategy_result(sub, job, result))
         if not hasattr(sub, '_strategy_analysis_windows'):
             sub._strategy_analysis_windows = []
