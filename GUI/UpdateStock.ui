@@ -281,7 +281,7 @@
      </rect>
     </property>
     <property name="text">
-     <string>行业板块分钟数据</string>
+     <string>行业概念板块分钟数据</string>
     </property>
    </widget>
    <widget class="QLineEdit" name="lineEdit_path_sector">

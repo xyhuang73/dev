@@ -1102,6 +1102,48 @@
       "version": "1.0.0"
     },
     {
+      "id": "ES000019",
+      "label": "ES_JQ_13_V3 | 双候选池与动态整仓止盈",
+      "module": "ES13_V3_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000018",
+      "label": "ES_JQ_13_V2 | 双候选池与相对强势试探",
+      "module": "ES13_V2_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000017",
+      "label": "ES_JQ_13 | 小市值双排名与独立试探仓",
+      "module": "ES13_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000016",
+      "label": "ES_JQ_11_V4 | ES11_V4 试探仓独立名额",
+      "module": "ES11_V4_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000015",
+      "label": "ES_JQ_11_V3 | ES11_V3 双排名提前修复",
+      "module": "ES11_V3_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
+      "id": "ES000014",
+      "label": "ES_JQ_12 | 小市值双排名与扩散恢复",
+      "module": "ES12_dark_jq",
+      "class": "",
+      "version": "1.0.0"
+    },
+    {
       "id": "ES000012",
       "label": "ES_JQ_11 | 小市值双排名与扩散恢复",
       "module": "ES11_dark_jq",

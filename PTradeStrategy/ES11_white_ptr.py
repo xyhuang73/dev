@@ -3,6 +3,24 @@ ES000012 / PS-ES000012-af624b9e1df42dab，2021 同区间已完成敏感性样本
 首日重建 140 个交易日的独立观察池，需历史估值、状态与复权行情权限。
 观察池 800，选股池 840，四态限仓，修正双排名前四再行业去重。
 PTrade HY 分类可能仅反映当前行业；税费和撮合以券商回测配置为准。
+
+【策略说明】
+以小市值股的上涨占比和均线宽度控制仓位，按市值、启动价偏离和相对强度选股。
+以下为源码默认规则，参数覆盖以实际运行配置为准。
+
+【买入条件】
+1. 盘前观察 800 只小市值股。近 5 日上涨占比低于 20% 进入弱势。日历防御优先，数据不足时不新买。
+2. 强势要求站上 MA20 的占比和上涨占比均达到 50%，目标 4 只。否则扩散快线高于慢线且上涨占比达到 40% 时为修复，目标 2 只。
+3. 其余情况下，均线宽度达到 35% 或上涨占比达到 40% 为退潮，否则为弱势。两者均暂停常规买入。
+4. 09:55 检查建仓和补缺，强势时隔周周五换股。过滤停牌、风险警示、新股及不可买标的，按近 452 日涨停次数保留有涨停记录者的前 15%。
+5. 按总市值与现价相对启动价的比例双排名，结合 5 日相对强弱并按行业分散。止损股冷却 5 个自然日，当天 2 只触发止损后暂停买入。
+
+【卖出条件】
+1. 调仓时卖出落选且未受昨日涨停保护的持仓。昨日涨停股在午后检查时开板则退出。
+2. 成本检查时价格低于买入成本的 94% 则止损。
+3. 持仓盈利达到 150% 时按持仓量的 50% 提交减仓，实际成交受可卖数量和交易规则限制。
+4. 午后检查换手率，跳过停牌、不可卖或接近涨停的股票。历史平均换手过低，或当日换手及相对倍数同时超过阈值时退出。
+5. 进入防御状态时清理可卖股票，按配置转入防御资产。恢复交易前退出防御资产。
 """
 from types import SimpleNamespace
 import traceback
@@ -73,11 +91,17 @@ def _batches(codes, size=200):
 
 
 def _bar_frame(data, fields):
-    pieces = [pd.DataFrame.from_records(rows).assign(code=_code(code))
-              for code, rows in (data or {}).items() if len(rows)]
-    if not pieces:
+    items = [(_code(code), rows) for code, rows in (data or {}).items() if len(rows)]
+    if not items:
         return pd.DataFrame(columns=['time', 'code', *fields])
-    frame = pd.concat(pieces, ignore_index=True)
+    # 结构化数组一次合并，避免每只股票各建一张表。
+    dtype = getattr(items[0][1], 'dtype', None)
+    if getattr(dtype, 'names', None) and all([getattr(r, 'dtype', None) == dtype for _, r in items]):
+        frame = pd.DataFrame.from_records(np.concatenate([r for _, r in items]))
+        frame['code'] = np.repeat([c for c, _ in items], [len(r) for _, r in items])
+    else:
+        frame = pd.concat([pd.DataFrame.from_records(r).assign(code=c) for c, r in items],
+                          ignore_index=True)
     times = frame.pop('datetime').astype(str).str.replace(r'\.0$', '', regex=True)
     dates = pd.Series(pd.NaT, index=frame.index, dtype='datetime64[ns]')
     for width, fmt in ((8, '%Y%m%d'), (12, '%Y%m%d%H%M'), (14, '%Y%m%d%H%M%S'), (17, '%Y%m%d%H%M%S%f')):
@@ -321,71 +345,116 @@ def _history_windows(end, warmup):
             if last is None or days[i] > last]
 
 
-def _historical_halt(code, day):
-    flags = get_stock_status([code], 'HALT', query_date=day.strftime('%Y%m%d')) or {}
-    for key, value in flags.items():
-        if _code(key) == code and isinstance(value, (bool, np.bool_, int, np.integer)):
-            return value == 1
-    return False
+def _halt_batch(codes, day):
+    return get_stock_status(codes, 'HALT', query_date=day.strftime('%Y%m%d')) or {}
 
 
-def _retry_daily(code, start, end):
-    frame = _price([code], start_date=start, end_date=end, fields=['close', 'volume'],
-                   fq='pre', panel=False)
-    frame = frame.loc[frame.code == code].copy()
-    frame.index = pd.to_datetime(frame.time).dt.date
-    return frame
+def _confirmed_halts(codes, day):
+    cache = g._halt_cache.setdefault(day, {})
+    missing = [c for c in codes if c not in cache]
+    g._halt_hits += len(codes) - len(missing)
+    for batch in _batches(missing):
+        flags = _timed_history_query('历史停牌', _halt_batch, batch, day)
+        for key, value in flags.items():
+            if isinstance(value, (bool, np.bool_, int, np.integer)) and value in (0, 1):
+                cache[_code(key)] = bool(value)
+    return {c for c in codes if cache.get(c, False)}
+
+
+def _retry_daily(codes, start, end):
+    return _price(codes, start_date=start, end_date=end, fields=['close', 'volume'],
+                  fq='pre', panel=False)
+
+
+def _load_missing(cache, codes, start, end, upper):
+    # cache 仅属于当前复权截止日。扩大查询区间时只加入未扫描的日期。
+    for batch in _batches(codes):
+        rows = _timed_history_query('行情补查', _retry_daily, batch, start, end)
+        if rows.empty:
+            continue
+        days = pd.to_datetime(rows.time).dt.date
+        mask = (days >= start) & (days < upper)
+        for code, day, price, volume in zip(rows.code[mask], days[mask], rows.close[mask], rows.volume[mask]):
+            cache[code, day] = (price, volume)
 
 
 def _valid_close(value):
     return pd.notna(value) and np.isfinite(value) and value > 0
 
 
-def _repair_window(code, window, original):
-    # 显式日期补查。始终以同一历史日为复权截止日。
-    rows = _timed_history_query('单股补查', _retry_daily, code, window[0], window[-1])
-    values = original.copy()
-    prior = np.nan
+def _prior_prices(codes, window, cache):
+    # 每轮只检查更早的一段。缺价且未证实停牌即停止追溯该股。
+    pending = list(codes)
+    prior = {}
+    upper = window[0]
+    span = 20
+    while pending:
+        sessions = _sessions(upper, span + 1)
+        if len(sessions) < 2 or sessions[-1] != upper:
+            break
+        _load_missing(cache, pending, sessions[0], window[-1], upper)
+        for day in reversed(sessions[:-1]):
+            missing = []
+            for code in pending:
+                price = cache.get((code, day), (np.nan,))[0]
+                if _valid_close(price):
+                    prior[code] = price
+                else:
+                    missing.append(code)
+            pending = _confirmed_halts(missing, day) if missing else []
+            if not pending:
+                break
+        if len(sessions) < span + 1:
+            break
+        upper = sessions[0]
+        span *= 2
+    return prior
+
+
+def _repair_windows(pool, window, close):
+    invalid = ~np.isfinite(close) | (close <= 0)
+    cols = np.flatnonzero(invalid.any(axis=0))
+    if not len(cols):
+        return
+    cache = {}
+    _load_missing(cache, [pool[j] for j in cols], window[0], window[-1], window[-1] + timedelta(days=1))
+    retried = set()
     for i, day in enumerate(window):
-        if _valid_close(values[i]):
-            prior = values[i]
+        missing = {}
+        for j in np.flatnonzero(invalid[i]):
+            code = pool[j]
+            price = cache.get((code, day), (np.nan,))[0]
+            if _valid_close(price):
+                close[i, j] = price
+            else:
+                missing[code] = j
+        if not missing:
             continue
-        row = rows.loc[day] if day in rows.index else None
-        price = row['close'] if row is not None else np.nan
-        volume = row['volume'] if row is not None else np.nan
-        if _valid_close(price):
-            values[i] = price
-        elif _historical_halt(code, day):
-            if i == 0:
-                # 从窗口前一交易日倒查；任何未经证实的缺口都会切断延续。
-                span = 21
-                while True:
-                    sessions = _sessions(day, span)
-                    if not sessions or sessions[-1] != day or len(sessions) < 2:
-                        break
-                    earlier = _timed_history_query('单股补查', _retry_daily, code, sessions[0], window[-1])
-                    blocked = False
-                    for prev in reversed(sessions[:-1]):
-                        candidate = earlier.at[prev, 'close'] if prev in earlier.index else np.nan
-                        if _valid_close(candidate):
-                            prior = candidate
-                            break
-                        if not _historical_halt(code, prev):
-                            blocked = True
-                            break
-                    if blocked or _valid_close(prior) or len(sessions) < span:
-                        break
-                    span *= 2
-            values[i] = prior
-        else:
-            values[i] = np.nan
-        if not _valid_close(values[i]):
-            prev_day = window[i-1] if i else 'before_window'
-            reason = 'missing_row' if row is None else 'invalid_close'
+        halted = _confirmed_halts(list(missing), day)
+        prior = _prior_prices(halted, window, cache) if i == 0 else {}
+        for code, j in missing.items():
+            previous = close[i-1, j] if i else prior.get(code, np.nan)
+            if code in halted and _valid_close(previous):
+                close[i, j] = previous
+                continue
+            # 批量补查仍有未知缺口时，保留原单股查询，每股每窗口最多一次。
+            if len(cols) > 1 and code not in retried:
+                retried.add(code)
+                single = {}
+                _load_missing(single, [code], window[0], window[-1], window[-1] + timedelta(days=1))
+                for key, item in single.items():
+                    if _valid_close(item[0]):
+                        cache[key] = item
+                price = cache.get((code, day), (np.nan,))[0]
+                if _valid_close(price):
+                    close[i, j] = price
+                    continue
+            price, volume = cache.get((code, day), (np.nan, np.nan))
+            reason = 'invalid_close' if (code, day) in cache else 'missing_row'
             log.warning('[扩散行情缺口] asof=%s code=%s prev=%s prev_close=%s day=%s original=%s retry_close=%s volume=%s reason=%s' %
-                        (window[-1], code, prev_day, prior, day, original[i], price, volume, reason))
-        prior = values[i]
-    return values
+                        (window[-1], code, window[i-1] if i else 'before_window', previous, day,
+                         close[i, j], price, volume, reason))
+            close[i, j] = np.nan
 
 
 def _timed_history_query(label, func, *args):
@@ -406,6 +475,9 @@ def _timed_history_query(label, func, *args):
 def _market_slice(day, window, min_age, size):
     started = monotonic()
     g._history_timings = {}
+    g._halt_hits = 0
+    if not hasattr(g, '_halt_cache'):
+        g._halt_cache = {}
     ranked = _timed_history_query('市值排名', _ranked_universe, day, min_age)
     pool, pieces = [], []
     for batch in _batches(ranked):
@@ -422,18 +494,17 @@ def _market_slice(day, window, min_age, size):
             continue
         close = bars.assign(session=dates).pivot(index='session', columns='code', values='close')
         close = close.reindex(index=window, columns=codes).values.astype(float)
-        invalid = ~np.isfinite(close) | (close <= 0)
-        for col in np.flatnonzero(invalid.any(axis=0)):
-            close[:, col] = _repair_window(codes[col], window, close[:, col])
-        pieces.append(close[1:] / close[:-1])
+        pieces.append(close)
         pool.extend(codes)
         if len(pool) == size:
             break
+    prices = np.hstack(pieces) if pieces else np.empty((len(window), 0))
+    _repair_windows(pool, window, prices)
     summary = '，'.join(['%s %s次/%.1f秒' % (k, v[0], v[1])
                         for k, v in g._history_timings.items()])
-    log.info('[ES11 预热] %s 完成，池=%s，总耗时 %.1f 秒，%s' %
-             (day, len(pool), monotonic() - started, summary))
-    return pool, np.hstack(pieces) if pieces else np.empty((20, 0))
+    log.info('[ES11 预热] %s 完成，池=%s，总耗时 %.1f 秒，停牌缓存命中=%s，%s' %
+             (day, len(pool), monotonic() - started, g._halt_hits, summary))
+    return pool, prices[1:] / prices[:-1]
 
 
 def initialize(context):
@@ -484,10 +555,12 @@ def initialize(context):
     g.no_trading_hold_signal = False
     g.no_trading_today_signal = False
 
-    run_daily(context, _scheduled_rebalance, time='09:45')
+    run_daily(context, exit_defensive_allocation, time='09:31')
+    run_daily(context, check_fund_and_rebalance, time='09:45')
     run_daily(context, dispatch, time='09:55')
     run_daily(context, check_cost_based_exits, time='09:56')
     run_daily(context, retry_after_fund_exit, time='10:05')
+    run_daily(context, confirm_fund_exit, time='10:10')
     run_daily(context, cancel_open_orders_and_trim_positions, time='10:12')
     run_daily(context, run_afternoon_exit_and_refill, time='14:20')
     run_daily(context, enter_defensive_allocation, time='14:50')
@@ -540,6 +613,7 @@ def diffusion_state(context):
     fields = {'diff_ok': None}
     log.info('[ES11 预热] 开始查询交易日历，截止日=%s' % context.previous_date)
     started = monotonic()
+    g._halt_cache = {}
     windows = _history_windows(context.previous_date, warmup)
     log.info('[ES11 预热] 日历返回，本次处理 %s 个历史日，耗时 %.1f 秒' %
              (len(windows), monotonic() - started))
@@ -563,6 +637,7 @@ def diffusion_state(context):
         fields.update(fast=fast, slow=slow, samples=g.samples)
         if g.samples >= warmup:
             fields['diff_ok'] = fast > slow
+    g._halt_cache.clear()
     if fields.get('asof') != str(pd.Timestamp(context.previous_date).date()):
         return {'diff_ok': None}
     # 复用 T-1 的日收益截面；不使用当日收盘，也不额外请求历史行情。
@@ -631,8 +706,7 @@ def prepare_trading_day(context):
     if g.allow is not None:
         g.last_allow = g.allow
     g.signal_day = today
-    if g.buy_slots:
-        exit_defensive_allocation(context)
+    # 盘前只生成信号，防御资产从 09:31 开始退出。
 
     # 清理过期的止损冷却记录
     today_str = _now(context).strftime('%Y-%m-%d')
@@ -950,13 +1024,27 @@ def dispatch(context):
         execute_plan(context)
 
 
+def check_fund_and_rebalance(context):
+    _scheduled_rebalance(context)
+    exit_defensive_allocation(context)
+
+
 def retry_after_fund_exit(context):
     if g.pending_fund and g.plan_day == _now(context).date() and g.allow:
+        exit_defensive_allocation(context)
+        confirm_fund_exit(context)
+
+
+def confirm_fund_exit(context):
+    # 补单可能在下一分钟才成交。只在持仓和在途委托均清空后执行一次。
+    if not (g.pending_fund and g.plan_day == _now(context).date() and g.allow):
+        return
+    ready = not fund_pending(context)
+    audit(context, event='fund_recheck', ready=ready)
+    if ready:
         g.pending_fund = False
-        ready = not fund_pending(context)
-        audit(context, event='fund_recheck', ready=ready)
-        if ready:
-            execute_plan(context)
+        g.no_trading_hold_signal = False
+        execute_plan(context)
 
 
 def execute_plan(context):
@@ -1324,12 +1412,33 @@ def enter_defensive_allocation(context):
 
 
 def exit_defensive_allocation(context):
-    if g.no_trading_hold_signal or fund_pending(context):
-        selling = {_order_code(o) for o in open_orders() if not _order_buy(o)}
-        for stock in g.defensive_assets:
-            if stock not in selling and stock in _positions(context):
-                position = _positions(context)[stock]
-                submit_full_exit(position)
-                log.info("结束空仓，卖出防御性资产[%s]" % stock)
+    now = _now(context)
+    if (g.signal_day != now.date() or not g.allow or not g.buy_slots
+            or not time(9, 31) <= now.time() <= time(10, 5)):
+        return
+    positions = _positions(context)
+    pending = {_order_code(o) for o in open_orders()}
+    for stock in g.defensive_assets:
+        position = positions.get(stock)
+        remaining = position.total_amount if position else 0
+        if stock in pending:
+            log.info('[防御退出] %s 有在途委托，剩余持仓=%s' % (stock, remaining))
+            continue
+        if not position:
+            continue
+        if position.closeable_amount <= 0:
+            log.warning('[防御退出] %s 暂不可卖，剩余持仓=%s' % (stock, remaining))
+            continue
+        order_id = order_target_value(stock, 0)
+        if order_id is None:
+            log.warning('[防御退出] %s 卖单未受理，剩余持仓=%s' % (stock, remaining))
+            continue
+        reports = get_order(order_id) or []
+        current = _positions(context).get(stock)
+        audit(context, event='fund_exit', stock=stock, order_id=order_id,
+              status=[str(o.status) for o in reports], filled=[o.filled for o in reports],
+              remaining=current.total_amount if current else 0)
+    if g.no_trading_hold_signal and not fund_pending(context):
         g.no_trading_hold_signal = False
+        log.info('[防御退出] 已确认无防御持仓及在途委托')
 

@@ -1,4 +1,15 @@
-"""S000004: causal close/SMA crossover signals, independent of execution."""
+"""S000004: causal close/SMA crossover signals, independent of execution.
+
+【策略说明】
+单均线突破，买卖均线周期可以分别设置。
+以下为源码默认规则，参数覆盖以实际运行配置为准。
+
+【买入条件】
+1. 收盘价上穿买入均线，下一可成交开盘买入。
+
+【卖出条件】
+1. 收盘价下穿卖出均线，下一可成交开盘退出。
+"""
 import math
 import pandas as pd
 from quant.strategy.parameters import ParameterSchema, ParameterDefinition as P

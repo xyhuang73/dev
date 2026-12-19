@@ -5,7 +5,7 @@ import hashlib
 import json
 from pathlib import Path
 
-from quant.strategy.small_cap_event import SESSION_JQ_KEYS, ES11_JQ_KEY, ES10_PTR_KEY
+from quant.strategy.small_cap_event import SESSION_JQ_KEYS, DIFFUSION_JQ_KEYS, ES10_PTR_KEY
 
 class SearchCheckpoint:
     def __init__(self, directory, job, base, space, algorithm, seed):
@@ -40,13 +40,13 @@ class SearchCheckpoint:
                           'quant/strategy/small_cap_event.py', 'quant/gateway/jq_snapshot_metadata.py',
                           'quant/gateway/jq_daily_valuation.py')
         if job.strategy_key in SESSION_JQ_KEYS:
-            from quant.strategy.es10_variants import ES11_SOURCE, SOURCES
+            from quant.strategy.registry import get_strategy_spec
             code_files = ('BackTest/parameter_search.py', 'quant/strategy/es10_variants.py',
-                          (ES11_SOURCE if job.strategy_key == ES11_JQ_KEY else SOURCES['joinquant']).as_posix(), 'quant/gateway/jq_snapshot_metadata.py',
+                          get_strategy_spec(job.strategy_key).script_source, 'quant/gateway/jq_snapshot_metadata.py',
                           'quant/gateway/security_status.py', 'quant/gateway/session_securities.py',
                           'quant/gateway/jq_listing_directory.py', 'quant/gateway/jq_trade_basics.py',
                           'quant/gateway/jq_daily_valuation.py')
-        if job.strategy_key == ES11_JQ_KEY:
+        if job.strategy_key in DIFFUSION_JQ_KEYS:
             code_files += ('quant/gateway/jq_market_history.py', 'quant/gateway/jq_bulk_provider.py')
         code_files += ('BackTest/jq_registered.py','BackTest/jq_signal_strategy.py','scripts/jq_offline_run.py','quant/gateway/jq_local_provider.py')
         spec['code']={name:hashlib.sha256((root/name).read_bytes()).hexdigest() for name in code_files}

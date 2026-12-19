@@ -1,5 +1,5 @@
 """Shared immutable input and process specification for both Qt and headless runs."""
-from quant.strategy.small_cap_event import ES11_JQ_KEY, SESSION_JQ_KEYS, ES10_PTR_KEY, ES11_PTR_KEY, SMALL_CAP_EVENT_KEYS
+from quant.strategy.small_cap_event import DIFFUSION_JQ_KEYS, SESSION_JQ_KEYS, ES10_PTR_KEY, ES11_PTR_KEY, SMALL_CAP_EVENT_KEYS
 import hashlib
 import json
 from importlib.metadata import version
@@ -15,7 +15,7 @@ SUPPORTED = {'S000004', 'S000005', 'S000006', 'ES000007'} | SMALL_CAP_EVENT_KEYS
 
 
 def engine_for(key):
-    if key == ES11_JQ_KEY:
+    if key in DIFFUSION_JQ_KEYS:
         return 'bullettrade-local-v4-bulk/' + BULLET_VERSION
     return 'bullettrade-local-v3/' + BULLET_VERSION if key in SESSION_JQ_KEYS else ENGINE_ID
 

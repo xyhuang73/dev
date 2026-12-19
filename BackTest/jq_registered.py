@@ -26,13 +26,18 @@ def prepare(job, log, cancelled):
         if start > end or not math.isfinite(job.initial_capital) or job.initial_capital <= 0:
             raise ValueError('检查回测日期和初始资金')
         params = spec.parameter_schema.validate(job.effective_strategy_params())
+        from scripts.local_coverage_map import check_history
+        from quant.strategy.small_cap_event import DIFFUSION_JQ_KEYS
+        warmup = max(140, 5 * params['diff_slow']) + 19 if job.strategy_key in DIFFUSION_JQ_KEYS else 1
+        log(f'检查股票日线、分钟行情及此前 {warmup} 个交易日的日线')
+        check_history(str(start.date()), str(end.date()), int(warmup))
         cfg = dict(start=str(start.date()), end=str(end.date()), cash=job.initial_capital,
                    source='T', frequency='minute', execution_profile='native-intraday-callbacks',
                    strategy_key=job.strategy_key, parameters=params, dataset_id=job.dataset_id,
                    universe_id='all-stocks-as-of-previous-date', universe=[], data_stamp=data_stamp(job.strategy_key),
                    snapshot_validation=True, stock_gap_policy=job.stock_gap_policy, industry_reconstruction=params['reconstruct_industry'], corporate_actions=False)
-        from quant.strategy.small_cap_event import ES11_JQ_KEY, SESSION_JQ_KEYS
-        if job.strategy_key == ES11_JQ_KEY:
+        from quant.strategy.small_cap_event import DIFFUSION_JQ_KEYS, SESSION_JQ_KEYS
+        if job.strategy_key in DIFFUSION_JQ_KEYS:
             cfg['bulk_daily'] = True
             cfg['report_benchmark'] = '000300.SH（引擎默认基准）'
         if job.strategy_key in SESSION_JQ_KEYS:

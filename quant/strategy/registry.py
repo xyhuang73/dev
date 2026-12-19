@@ -175,18 +175,24 @@ def _registry() -> dict[str, StrategySpec]:
             display_name='事件·小市值择时（模块化）', module='ES000009_modular_small_cap',
             class_name='ModularSmallCapTiming', vector_runner='', event_runner='BackTest.jq_registered.run_registered',
             parameter_schema=ModularSmallCapTiming.parameter_schema, supported_modes=('event',)),)
-    from .es10_variants import ES11_SOURCE, PARAMETER_SCHEMA, SOURCES, joinquant_schema
-    from .small_cap_event import ES10_JQ_KEY, ES10_PTR_KEY, ES11_JQ_KEY
+    from .es10_variants import ES13_V3_SOURCE, ES13_V2_SOURCE, ES13_SOURCE, ES11_V4_SOURCE, ES11_V3_SOURCE, ES12_SOURCE, ES11_SOURCE, PARAMETER_SCHEMA, SOURCES, joinquant_schema
+    from .small_cap_event import ES10_JQ_KEY, ES10_PTR_KEY, ES13_V3_KEY, ES13_V2_KEY, ES13_JQ_KEY, ES11_V4_KEY, ES11_V3_KEY, ES12_JQ_KEY, ES11_JQ_KEY
 
-    for key, backend, runner in (
-        (ES10_JQ_KEY, 'joinquant', 'BackTest.jq_registered.run_registered'),
-        (ES10_PTR_KEY, 'ptrade', 'BackTest.ptrade_runner.run_ptrade'),
-        (ES11_JQ_KEY, 'joinquant', 'BackTest.jq_registered.run_registered'),
+    for key, backend, source, title in (
+        (ES10_JQ_KEY, 'joinquant', SOURCES['joinquant'], '小市值择时'),
+        (ES10_PTR_KEY, 'ptrade', SOURCES['ptrade'], '小市值择时'),
+        (ES13_V3_KEY, 'joinquant', ES13_V3_SOURCE, '双候选池与动态整仓止盈'),
+        (ES13_V2_KEY, 'joinquant', ES13_V2_SOURCE, '双候选池与相对强势试探'),
+        (ES13_JQ_KEY, 'joinquant', ES13_SOURCE, '小市值双排名与独立试探仓'),
+        (ES11_V4_KEY, 'joinquant', ES11_V4_SOURCE, 'ES11_V4 试探仓独立名额'),
+        (ES11_V3_KEY, 'joinquant', ES11_V3_SOURCE, 'ES11_V3 双排名提前修复'),
+        (ES12_JQ_KEY, 'joinquant', ES12_SOURCE, '小市值双排名与扩散恢复'),
+        (ES11_JQ_KEY, 'joinquant', ES11_SOURCE, '小市值双排名与扩散恢复'),
     ):
-        source = ES11_SOURCE if key == ES11_JQ_KEY else SOURCES[backend]
+        runner = 'BackTest.jq_registered.run_registered' if backend == 'joinquant' else 'BackTest.ptrade_runner.run_ptrade'
         if _source_exists(source.stem):
             specs += (StrategySpec(strategy_id=key, strategy_version='1.0.0', module=source.stem, class_name='',
-                display_name='小市值双排名与扩散恢复' if key == ES11_JQ_KEY else '小市值择时', vector_runner='', event_runner=runner, supported_modes=('event',),
+                display_name=title, vector_runner='', event_runner=runner, supported_modes=('event',),
                 parameter_schema=joinquant_schema(source=source) if backend == 'joinquant' else PARAMETER_SCHEMA,
                 script_source=source.as_posix()),)
     return {spec.strategy_id: spec for spec in specs}

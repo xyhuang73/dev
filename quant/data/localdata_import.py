@@ -425,12 +425,31 @@ def import_t_daily(start: str | None = None, end: str | None = None,
     return result
 
 
+def validate_minute_path(kind, path, start=None, end=None):
+    groups = {"t_equity_minute": ("A股_分时数据_沪深", "沪深股票"),
+              "t_index_minute": ("大盘指数", "A股_分时数据_指数"),
+              "market_stat": ("市场统计指数", "市场统计指数_分时数据"),
+              "sector": ("行业概念板块", "行业概念板块_分时数据")}
+    if kind == "t_delisted_minute":
+        kind = "t_equity_minute"
+    if kind not in groups:
+        return
+    folder = Path(path).resolve()
+    for category, names in groups.items():
+        if category != kind and set(folder.parts).intersection(names):
+            raise ValueError(f"分钟数据类别与目录不符，请选择{groups[kind][0]}目录：{folder}")
+    if start and end and re.fullmatch(r"\d{4}_1min", folder.name):
+        if folder.name[:4] != str(start)[:4] or folder.name[:4] != str(end)[:4]:
+            raise ValueError("年度目录与转换区间不符，跨年请选按年汇总父目录")
+
+
 def import_t_minute(year: int, start: str | None = None, end: str | None = None,
                     root: Path = T_MINUTE_ROOT, progress=None, max_symbols: int | None = None,
                     selected_symbols: set[str] | None = None, stock_progress=None,
                     skip_existing: bool = False, *, engine: str | None = None,
                     workers: int | None = None) -> dict[str, Any]:
     folder = root if re.fullmatch(r"\d{4}_1min", root.name) else root / f"{year}_1min"
+    validate_minute_path("t_equity_minute", folder, year, year)
     year_start = f"{year}0101"
     year_end = f"{year}1231"
     bounded_start = max(start, year_start) if start else year_start
@@ -456,6 +475,7 @@ def import_t_delisted_minutes(start: str, end: str, root: Path = T_DELISTED_MINU
     if not start or not end or pd.Timestamp(start) > pd.Timestamp(end):
         raise ValueError('请指定有效的转换起止日期')
     root = Path(root)
+    validate_minute_path("t_delisted_minute", root)
     files = sorted(p for p in root.rglob('*.csv')
                    if re.fullmatch(r'(sh|sz|bj)\d{6}', p.stem, re.I))
     if not files:
@@ -524,10 +544,48 @@ def _fully_covered_symbols(source: str, asset_type: str, period: str,
         con.close()
 
 
+def _profile_minute_files(root: Path, lo: date, hi: date):
+    """Collect code CSVs in annual, historical or daily trees, ignoring ZIPs."""
+    files = []
+    for folder, dirs, names in os.walk(root):
+        check_import_cancelled()
+        parent = Path(folder)
+        day = None
+        match = re.fullmatch(r"(\d{4}|\d{8})_1min", parent.name, re.I)
+        if match:
+            stamp = match[1]
+            if len(stamp) == 8:
+                day = date.fromisoformat(stamp)
+            if not lo.year <= int(stamp[:4]) <= hi.year or (day and not lo <= day <= hi):
+                dirs.clear()
+                continue
+        dirs.sort()
+        files.extend((parent / name, day) for name in sorted(names)
+                     if re.fullmatch(r"\d{6}(?:_.*)?\.csv", name, re.I))
+    return files
+
+
+def _profile_days_present(con, asset_type, lo, hi):
+    # A month with some published records may still be missing later daily files.
+    covered = set(con.execute("""
+        SELECT DISTINCT b.symbol, b.trading_day FROM bars b JOIN instruments i USING(symbol)
+        WHERE b.source='T' AND b.period='1m' AND i.asset_type=? AND b.trading_day BETWEEN ? AND ?
+    """, [asset_type, lo, hi]).fetchall())
+    paths = con.execute("""SELECT file_path FROM bar_partitions WHERE source='T'
+        AND period='1m' AND asset_type=? AND partition_month BETWEEN ? AND ?""",
+        [asset_type, lo.strftime("%Y%m"), hi.strftime("%Y%m")]).fetchall()
+    for (path,) in paths:
+        check_import_cancelled()
+        if path and Path(path).is_file():
+            covered.update(con.execute("""SELECT DISTINCT symbol, CAST(trading_day AS DATE)
+                FROM read_parquet(?) WHERE trading_day BETWEEN ? AND ?""", [path, lo, hi]).fetchall())
+    return covered
+
+
 def import_t_non_equity_minute(start: str, end: str, asset_type: str,
                                 progress=None, max_symbols: int | None = None, stock_progress=None,
                                 skip_existing: bool = False, root: Path | None = None) -> dict[str, Any]:
-    """Import index/market-stat/sector minute profiles from dynamically found annual folders."""
+    """Import index/market-stat/sector minute profiles from annual folders or nested profile CSVs."""
     roots = {
         "index": T_INDEX_MINUTE_ROOT,
         "market_stat": T_MARKET_STAT_MINUTE_ROOT,
@@ -536,19 +594,29 @@ def import_t_non_equity_minute(start: str, end: str, asset_type: str,
     if asset_type not in roots:
         raise ValueError(f"不支持的非股票标的类型：{asset_type}")
     root = root or roots[asset_type]
+    validate_minute_path("t_index_minute" if asset_type == "index" else asset_type, root, start, end)
     lo, hi = pd.to_datetime(start), pd.to_datetime(end)
     if lo > hi:
         raise ValueError("起始日期不能晚于终止日期")
-    if re.fullmatch(r"\d{4}_1min", root.name):
-        folder_year = int(root.name[:4])
-        folders = [(folder_year, root)] if lo.year <= folder_year <= hi.year else []
+    if asset_type in {"market_stat", "sector"}:
+        if progress:
+            progress(f"递归扫描分钟 CSV：{root}")
+        files = _profile_minute_files(root, lo.date(), hi.date())
+        years = sorted({day.year if day else int(path.parent.name[:4])
+                        for path, day in files if day or re.fullmatch(r"\d{4}_1min", path.parent.name)})
+        if files and not years:
+            years = list(range(lo.year, hi.year + 1))
     else:
-        folders = [(y, root / f"{y}_1min") for y in discover_t_minute_years(root)
-                   if lo.year <= y <= hi.year]
-    years = [year for year, _ in folders]
-    if not years:
-        raise FileNotFoundError(f"{root} 下未找到覆盖 {lo.year}~{hi.year} 的 *_1min 年目录")
-    files = [p for _, folder in folders for p in sorted(folder.glob("*.csv"))]
+        if re.fullmatch(r"\d{4}_1min", root.name):
+            folder_year = int(root.name[:4])
+            folders = [(folder_year, root)] if lo.year <= folder_year <= hi.year else []
+        else:
+            folders = [(y, root / f"{y}_1min") for y in discover_t_minute_years(root)
+                       if lo.year <= y <= hi.year]
+        years = [year for year, _ in folders]
+        if not years:
+            raise FileNotFoundError(f"{root} 下未找到覆盖 {lo.year}~{hi.year} 的 *_1min 年目录")
+        files = [(p, None) for _, folder in folders for p in sorted(folder.glob("*.csv"))]
     if not files:
         raise FileNotFoundError(f"未找到分钟 CSV：{root}")
     batch = uuid.uuid4().hex
@@ -557,11 +625,14 @@ def import_t_non_equity_minute(start: str, end: str, asset_type: str,
                 [batch, "T", "1m", str(root), lo.date(), hi.date()])
     read_n = written_n = files_ok = processed = rows_rejected = 0
     selected_symbols: set[str] = set()
-    covered_symbols = _fully_covered_symbols("T", asset_type, "1m", start, end) if skip_existing else set()
     skipped_files = 0
     rejects: list[str] = []
     try:
-        for ix, path in enumerate(files, 1):
+        covered_days = (_profile_days_present(con, asset_type, lo.date(), hi.date())
+                        if skip_existing and any(day for _, day in files) else set())
+        covered_symbols = (_fully_covered_symbols("T", asset_type, "1m", start, end)
+                           if skip_existing and any(day is None for _, day in files) else set())
+        for ix, (path, file_day) in enumerate(files, 1):
             check_import_cancelled()
             # Filenames are e.g. 000300_2021.csv; index identity uses explicit market mapping.
             stem_code = path.stem.split("_")[0]
@@ -570,7 +641,7 @@ def import_t_non_equity_minute(start: str, end: str, asset_type: str,
                           f"{stem_code.zfill(6)}.{ 'MKT' if asset_type == 'market_stat' else 'SEC' }")
                 if max_symbols is not None and symbol not in selected_symbols and len(selected_symbols) >= max_symbols:
                     continue
-                if symbol in covered_symbols:
+                if ((symbol, file_day) in covered_days if file_day else symbol in covered_symbols):
                     skipped_files += 1
                     selected_symbols.add(symbol)
                     continue
@@ -580,11 +651,15 @@ def import_t_non_equity_minute(start: str, end: str, asset_type: str,
                 for chunk in chunks:
                     check_import_cancelled()
                     rows = []
+                    chunk["时间"] = pd.to_datetime(chunk["时间"], errors="coerce", format="mixed")
                     for rec in chunk.to_dict("records"):
                         check_import_cancelled()
                         read_n += 1
                         try:
-                            ts = pd.to_datetime(rec["时间"], errors="raise")
+                            ts = rec["时间"]
+                            if pd.isna(ts):
+                                rows_rejected += 1
+                                continue
                             day = ts.date()
                             if day < lo.date() or day > hi.date():
                                 continue

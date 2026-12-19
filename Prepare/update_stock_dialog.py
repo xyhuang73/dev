@@ -296,6 +296,8 @@ class _LocalDataReportWorker(QObject):
 def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
     """Initialize the LocalData controls and connect their actions once."""
     if getattr(sub, "_prepare_dialog_wired", False):
+        if hasattr(sub, "_coverage_panel") and not sub.isVisible():
+            sub._coverage_panel.reload()
         return
 
     local_info_btn = sub.findChild(QPushButton, "pushButton_local_stock_info")
@@ -337,7 +339,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
         ("t_delisted_minute", "T退市股票分钟补缺", "folder"),
         ("t_index_minute", "T指数分钟", "folder"),
         ("market_stat", "市场统计分钟", "folder"),
-        ("sector", "行业板块分钟", "folder"),
+        ("sector", "行业概念板块分钟", "folder"),
         ("index_members", "指数股票列表", "folder"),
         ("trade_basics", "T停复牌 / 涨跌停价", "folder"),
         ("sw_pack", "申万行业 / 大盘指数资料包", "folder"),
@@ -432,6 +434,20 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             path_edit.textEdited.connect(persist_localdata_preferences)
             check.toggled.connect(persist_localdata_preferences)
 
+            def mark_mismatch(value, field=path_edit, kind=key):
+                from quant.data.localdata_import import validate_minute_path
+                try:
+                    validate_minute_path(kind, value)
+                except ValueError as exc:
+                    field.setStyleSheet("background:#ffe3df;color:#942217")
+                    field.setToolTip(str(exc))
+                else:
+                    field.setStyleSheet("")
+                    field.setToolTip("")
+
+            path_edit.textChanged.connect(mark_mismatch)
+            mark_mismatch(path_edit.text())
+
             def choose_path(_checked=False, *, field=path_edit, mode=picker, title=label):
                 current = field.text().strip()
                 if mode == "file":
@@ -457,6 +473,9 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             sub._stock_count_controller = _StockCountController(
                 sub, convert_start, convert_end, master_path, count_label)
 
+        from .coverage_panel import CoveragePanel
+        sub._coverage_panel = CoveragePanel(sub, convert_start)
+
         def on_local_import_clicked() -> None:
             start_s = convert_start.date().toString("yyyyMMdd")
             end_s = convert_end.date().toString("yyyyMMdd")
@@ -472,6 +491,13 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
                 if value is None or not value.exists() or (mode == "file" and not value.is_file()) \
                         or (mode == "folder" and not value.is_dir()):
                     append_main_log(main_window, f"{label}路径无效，请重新选择：{value or '(空)'}")
+                    return
+                from quant.data.localdata_import import validate_minute_path
+                try:
+                    validate_minute_path(key, value, start_s, end_s)
+                except ValueError as exc:
+                    from PySide6.QtWidgets import QMessageBox
+                    QMessageBox.warning(sub, "请检查导入目录", str(exc))
                     return
                 if selected:
                     jobs.append({"kind": key, "label": label, "path": str(value),
@@ -518,6 +544,7 @@ def wire_update_stock_dialog(sub: QWidget, main_window: QWidget) -> None:
             thread.started.connect(worker.run)
             worker.progress.connect(relay.on_progress, Qt.ConnectionType.QueuedConnection)
             worker.finished.connect(relay.on_finished, Qt.ConnectionType.QueuedConnection)
+            thread.finished.connect(sub._coverage_panel.reload)
             worker.stock_progress.connect(relay.on_stock_progress, Qt.ConnectionType.QueuedConnection)
             worker.finished.connect(thread.quit)
             thread.finished.connect(worker.deleteLater)

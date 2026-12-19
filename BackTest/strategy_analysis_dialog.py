@@ -429,13 +429,16 @@ class StrategyAnalysisDialog(QDialog):
         scroll.setWidget(self.sensitivity_charts); sensitivity_layout.addWidget(scroll)
         self.tabs.addTab(self.sensitivity_tab,'参数敏感性分析')
         self.log=QTextBrowser(); self.log.document().setMaximumBlockCount(2500); self.tabs.addTab(self.log,'运行日志')
-        self.table.itemSelectionChanged.connect(self.show_help)
+        self.tabs.currentChanged.connect(lambda *_: self.show_help() if self.tabs.currentWidget() is self.help else None)
         from .single_stock_widget import SingleStockWidget
         self.single_stock=SingleStockWidget(self)
         self.tabs.addTab(self.single_stock,'单股分析')
         from .trade_details_widget import TradeDetailsWidget
         self.trade_details = TradeDetailsWidget(self)
         self.tabs.addTab(self.trade_details, '交易详情')
+        from .profit_analysis_widget import ProfitAnalysisWidget
+        self.profit_analysis = ProfitAnalysisWidget(self)
+        self.tabs.addTab(self.profit_analysis, '利润分析')
         self.table.itemChanged.connect(lambda item: self.single_stock.mark_stale() if item.column()!=6 else None)
         if job.strategy_key not in FLAT_ANALYSIS_KEYS:
             from .model_training_widget import ModelTrainingWidget
@@ -470,7 +473,7 @@ class StrategyAnalysisDialog(QDialog):
         # Restore only a successful report of this strategy, not the highest-return tag.
         last = next((r for r in reversed(self.runs) if r.get('status')=='成功' and
                      r.get('context',{}).get('strategy_key')==job.strategy_key and r.get('path') and Path(r['path']).is_file()), None)
-        if last: self.single_stock.bind_report(last['path'])
+        if last: self.bind_analysis_views(last['path'])
         self.refresh_tags()
         self.tags.currentIndexChanged.connect(self.load_tag)
         self.table.itemChanged.connect(self.parameters_changed)
@@ -533,6 +536,7 @@ class StrategyAnalysisDialog(QDialog):
             self.remember_search_selection()
             return
         self._parameters_dirty=True
+        self.profit_analysis.bind_report(None)
         if self.trade_details.isVisible(): self.trade_details.refresh()
         self.parameter_status.setText('已修改，未保存：运行使用表格当前值；保存为新标签可保留修改，原标签不变。')
         index=self.tags.currentIndex()
@@ -658,7 +662,8 @@ class StrategyAnalysisDialog(QDialog):
         if self.job.backend_key == 'ptrade':
             from .ptrade_runner import params_for
             return params_for(c, self.job.strategy_key)
-        validate(c); return c
+        validate(c, strategy_key=self.job.strategy_key)
+        return c
 
     def check(self):
         try: self.values(); QMessageBox.information(self,'参数校验','校验通过')
@@ -1533,7 +1538,7 @@ class StrategyAnalysisDialog(QDialog):
             last = next((r['path'] for r in reversed(self.runs) if r.get('status')=='成功' and
                          r.get('context',{}).get('strategy_key')==self.job.strategy_key and
                          r.get('path') and Path(r['path']).is_file()), None)
-            self.single_stock.bind_report(last)
+            self.bind_analysis_views(last)
         for name in ('training','inspector','coefficients'):
             if hasattr(self, name):
                 self.tabs.setTabEnabled(self.tabs.indexOf(getattr(self,name)), not ptrade)
@@ -1607,7 +1612,7 @@ class StrategyAnalysisDialog(QDialog):
             elif self.job.strategy_key in FLAT_ANALYSIS_KEYS: params=c
             job=replace(self.job,strategy_params=params,backtest_mode='event' if self.job.strategy_key.startswith('ES') else 'vector')
             self.active_job=job
-            self.single_stock.bind_report(None)
+            self.bind_analysis_views(None)
             self.run_started.emit(job)
             self.run_button.setEnabled(False); self.search_button.setEnabled(False); self.stop_button.setEnabled(True); self.worker=Worker(job,self)
             self.show_replay_progress(0, '准备数据中')
@@ -1634,7 +1639,7 @@ class StrategyAnalysisDialog(QDialog):
                 status = '仅供诊断' if result.diagnostic_report_path else ('已停止' if self.worker.isInterruptionRequested() or result.message == '回测已停止' else '失败')
                 self.show_replay_progress(self.replay_bar.value(), status)
         if not isinstance(self.worker, SearchWorker):
-            self.single_stock.bind_report(result.excel_path if result.ok else result.diagnostic_report_path)
+            self.bind_analysis_views(result.excel_path if result.ok else result.diagnostic_report_path)
             self.run_completed.emit(getattr(self,'active_job',self.job),result)
         if self.job.strategy_key not in EDITABLE_ANALYSIS_KEYS:
             self.log.append(result.message)
@@ -1809,9 +1814,13 @@ class StrategyAnalysisDialog(QDialog):
             return None
         return record.get('path')
 
+    def bind_analysis_views(self, path):
+        self.single_stock.bind_report(path)
+        self.profit_analysis.bind_report(path)
+
     def bind_selected_report(self,path):
         path=str(path) if path and Path(path).is_file() else ''
-        self.single_stock.bind_report(path or None)
+        self.bind_analysis_views(path or None)
         self.report_selected.emit(path)
 
     def compare_reports(self):
@@ -1852,44 +1861,24 @@ class StrategyAnalysisDialog(QDialog):
         if row>=0 and self.runs[row]['path']: QDesktopServices.openUrl(QUrl.fromLocalFile(self.runs[row]['path']))
 
     def show_help(self):
+        from .strategy_rules import rules_text
+
+        text = rules_text(self.job.strategy_key, self.base)
         if self.job.backend_key == 'ptrade':
             from .ptrade_runner import unavailable
-            self.help.setPlainText(unavailable(self.job.strategy_key) or (
-                'LocalData-T 分钟近似回放；使用回调分钟收盘价模拟成交。' if self.job.strategy_key == ES10_PTR_KEY
-                else 'LocalData-T 日线；收盘生成信号，下一根日线开盘撮合。'))
-            return
-        if self.job.strategy_key not in SUPPORTED:
-            self.help.setPlainText('此策略尚未适配聚宽账户回测；原研究参数和历史报告保留，不生成新账户收益。')
-            return
-        if self.job.strategy_key in SMALL_CAP_EVENT_KEYS:
-            industry = ('默认允许按后期行业资料回溯，非历史时点可见。' if self.job.strategy_key == 'ES000009'
-                        else '默认行业仅用当日或更早快照。')
-            self.help.setPlainText(f'{self.job.strategy_key}：昨日全市场小市值选股（不受主窗口股票数量限制），行业分散，默认隔周周五 09:55 调仓。以前收盘与 MA20/MA5 择时，盘中执行止损、开板检查与防御。默认启用450日涨停历史筛选；{industry}')
-            return
-        if self.job.strategy_key == 'ES000007':
-            execution = '下一交易日09:31–09:35按个股分钟行情撮合。' if self.job.execution_period=='1m' else '下一交易日按日线开盘价和滑点撮合。'
-            self.help.setPlainText('日线收盘确认信号，'+execution+('S7：每笔100股，不限资金和持仓数。' if self.job.strategy_key=='S000007' else 'ES7：信号日总市值最小者优先，同市值按代码，不递补；按实际成交和期末估值统计账户收益。'))
-            return
-        if self.job.strategy_key=='S000006':
-            self.help.setPlainText('S6：继承S5搜索最优参数。收盘高于买入均线，信号日前N日负斜率占比≤阈值，信号日最新斜率≥负容忍度；缺失历史拒绝买入。A资格、量价突破和次日成交规则沿用S5。斜率单位为每日比例，0.0005=0.05%/日。默认值未经S6样本外验证。')
-            return
-        if self.job.strategy_key=='S000005':
-            self.help.setPlainText('S5：收盘上穿建立A资格；连续跌破或深跌取消资格。A有效且放量突破前高、均线向上、强势收盘，才发出买入信号；次日开盘尝试成交，拒单过期。持仓不加仓，卖出不重置A。state_start为统一状态起点，不晚于回测开始；初始化历史不足会明确报告。下穿卖出均线退出，A失效不等于止损。参数未经样本外验证，当前寻参为样本内扣费收益比较。')
-            return
-        if self.job.strategy_key in FLAT_ANALYSIS_KEYS:
-            self.help.setPlainText('S4 均线突破：收盘价上穿买入均线产生买入信号，下穿卖出均线产生退出信号，下一可成交开盘执行。买入周期 ma_window 和卖出周期 sell_ma_window 可分别编辑、参与寻参；无需模型训练。旧标签缺少卖出周期时沿用其买入周期。通用寻参以当前区间扣费总收益最大为目标，属于样本内比较，不是独立样本外验证。')
-            return
-        if 'decision' in self.base:
-            self.help.setPlainText('S3 v3：买入B=μ−κb×s−往返成本，B>买入阈值；卖出S=−μ+κs×s−卖出成本，S>卖出阈值。强制退出优先：固定止损、最高收盘价回撤、持有到期、预测持续缺失。下一可成交开盘执行。H仅是预测周期。训练与滚动模式共享四特征和日期块集成岭回归。寻优以扣费总利润最大为目标，MSE仅作诊断。参数完整说明见项目skill s3-profit-objective。')
-            return
-        if self.base.get('trained_model'):
-            self.help.setPlainText('独立训练模型：共享训练特征m/z/mz/d/q。预测毛收益减去估计交易成本及model.margin，结果大于0才候选；成交前重算成本。固定训练配置horizon日退出。此路径不使用滚动训练参数及kappa分歧惩罚。回测区间必须在模型验证结束日期之后。模型文件：'+self.base['trained_model'])
-            return
-        if 'model' in self.base:
-            self.help.setHtml('<h2>统一买入公式</h2><p>A = 预测平均毛收益 − 往返成本 − κ×模型预测标准差 − 额外收益门槛。</p><p>收盘仅对A&gt;0的股票排序；次日开盘按资金、整手和流动性限制计算股数，重新扣费，仍A&gt;0才买入。执行层保留停牌及涨跌幅拒单规则。</p><p>以未来H日开盘到开盘收益训练，标签退出日期必须早于训练时点。标准化岭回归与日期块重采样生成预测；分歧不是收益置信保证。</p><p>买入当天计第1日，第H日收盘发出卖出，下一可成交开盘退出。无法成交时延后，实际收益可能偏离训练标签。旧版突破门槛和动态止盈止损不参与此模型。</p><p>恢复默认载入v2；载入历史标签保留其原版规则。预测模型参数在model组，可保存标签、寻参。此默认值未经收益优化。</p>')
-            return
-        row=self.table.currentRow(); selected=self.table.item(row,0).text() if row>=0 else ''
-        self.help.setHtml('<h2>量价承接突破：交易过程</h2><p>选中参数：'+selected+'</p><p>历史股票池 → U/A/L/M排名 → 量价阈值 → 放量突破 → 次日开盘检查 → 风险预算及整手限制 → 买入。</p><pre>前期窗口      t日收盘     t+1开盘\n[量价承接] → [突破确认] → [允许区间内才成交]\n                        ↓\n                  E 入场价格\n                  SL=max(B−a,E−2a)\n                  R=E−SL\n                  TP1=E+2R，TP2=E+4R</pre><p>以上为默认值演示；修改参数后回测使用当前配置。</p><p>退出优先级：动态止损 → 突破失败 → 无推进 → 到期 → 第二目标 → 首次减半。止损只能上移，信号下一可成交日执行。</p><p>持有1～10/11～20/21～30日，默认ATR追踪倍数3/2.5/2，最终目标4R/3R/2R。10000元×10%仅1000元，价格超过10元通常不足一手。</p><p>探索回测仍缺少完整历史状态与复权校验。结果按参数快照和回测环境关联，自动优化算法留给后续接入；导出按钮提供搜索空间。</p>')
+            notice = unavailable(self.job.strategy_key) or (
+                'LocalData-T 分钟近似回放，使用回调分钟收盘价模拟成交。' if self.job.strategy_key == ES10_PTR_KEY
+                else 'LocalData-T 日线，收盘生成信号，下一根日线开盘撮合。')
+        elif self.job.strategy_key not in SUPPORTED:
+            notice = '此策略尚未适配聚宽账户回测，原研究参数和历史报告保留，不生成新账户收益。'
+        elif self.job.strategy_key == 'ES000007':
+            notice = ('下一交易日09:31–09:35按个股分钟行情撮合。' if self.job.execution_period == '1m'
+                      else '下一交易日按日线开盘价和滑点撮合。')
+        else:
+            notice = ''
+        content = '\n\n'.join(part for part in (text, notice) if part)
+        if self.help.toPlainText() != content:
+            self.help.setPlainText(content)
 
     def reject(self):
         # Escape bypasses closeEvent on a QDialog.

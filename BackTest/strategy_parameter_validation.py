@@ -13,11 +13,15 @@ def flatten(config,prefix=""):
         if isinstance(value,dict): yield from flatten(value,path)
         else: yield path,value
 
-def validate(c):
+def validate(c, strategy_key=None):
     if 'diff_pool' in c and 'rebalance_weeks' in c:
         from quant.strategy.registry import get_strategy_spec
-        from quant.strategy.small_cap_event import ES11_JQ_KEY
-        get_strategy_spec(ES11_JQ_KEY).parameter_schema.validate(c)
+        from quant.strategy.small_cap_event import DIFFUSION_JQ_KEYS, ES11_JQ_KEY, ES11_V4_KEY, ES13_V2_KEY, ES13_V3_KEY
+        key = strategy_key if strategy_key in DIFFUSION_JQ_KEYS else (
+            ES13_V3_KEY if 'dynamic_profit' in c else
+            ES13_V2_KEY if 'aux_enabled' in c else
+            ES11_V4_KEY if 'repair_half_budget' in c else ES11_JQ_KEY)
+        get_strategy_spec(key).parameter_schema.validate(c)
         return
     if 'rebalance_weeks' in c:
         from InnerStrategy.strategies.ES000008_small_cap_timing import SmallCapTiming

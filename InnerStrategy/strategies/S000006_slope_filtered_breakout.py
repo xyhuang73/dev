@@ -1,4 +1,17 @@
-"""S6: causal, persistent setup AND volume/price breakout. No account state."""
+"""S6: causal, persistent setup AND volume/price breakout. No account state.
+
+【策略说明】
+先建立突破资格，再用量价条件确认入场。
+以下为源码默认规则，参数覆盖以实际运行配置为准。
+
+【买入条件】
+1. 收盘上穿买入均线建立资格。连续跌破、深跌或超过有效期则取消资格。
+2. 资格有效时，要求放量突破前高、均线向上且收盘位置达到阈值，持仓不加仓。
+3. 收盘高于买入均线，历史负斜率占比不超过上限，最新斜率不低于负容忍度，历史不足不买。
+
+【卖出条件】
+1. 收盘下穿卖出均线发出退出信号。入场资格失效本身不触发卖出。
+"""
 import math
 from dataclasses import replace
 

@@ -1,9 +1,9 @@
 {
   "initial_capital": 10000.0,
   "start_date": "20210101",
-  "end_date": "20211230",
+  "end_date": "20211231",
   "factor_key": "F000001",
-  "strategy_key": "ES_JQ_11",
+  "strategy_key": "ES_JQ_13_V3",
   "backtest_mode": "event",
   "strategy_params": {},
   "market_data_source": "localdata_t",
